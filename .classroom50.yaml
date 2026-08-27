@@ -1,0 +1,13 @@
+schema: "classroom50/repo-config/v1"
+classroom: "pmv-ads-2026-2-e4-proj-infra-t7"
+assignment: "pmv-ads-2026-2-e4-proj-infra"
+secret: "s17tgz8x"
+owner:
+  username: "matheusbernardes16248"
+  id: 204411439
+  accepted_at: "2026-08-27T21:43:47Z"
+source:
+  owner: "ICEI-PUC-Minas-PMV-ADS"
+  owner_id: 80099293
+  repo: "DistApplicationProject-Template"
+  branch: "main"
