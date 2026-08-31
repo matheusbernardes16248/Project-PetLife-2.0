@@ -120,16 +120,29 @@ Esta tabela é a referência única de planejamento semanal do projeto, usada po
 
 | ID | Descrição do Requisito | Canal Prático (Onde ocorre?) | Prioridade | Rubrica Associada |
 | :---: | :--- | :---: | :---: | :---: |
-| `RF-101` | [Ex: Permitir que o gestor despache uma frota de entregadores] | Web | Alta | `H37a` |
-| `RF-102` | [Ex: Permitir que o entregador de campo aceite a corrida] | Móvel | Alta | `H38a` |
-| `RF-103` | [Ex: Expor serviços de geolocalização sincronizados] | API / Backend | Alta | `H36a` |
+| **RF-01** | O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma. | Web / Móvel | Alta | H37a, H38a |
+| **RF-02** | O sistema deve permitir o gerenciamento completo do cadastro de animais, armazenando informações fixas e variáveis. | Web / Móvel | Alta | H37a, H38a |
+| **RF-03** | O sistema deve permitir o gerenciamento completo do histórico de vacinação, incluindo registro de doses e upload de comprovantes digitais. | Web / Móvel | Alta | H37a, H38a |
+| **RF-04** | O sistema deve permitir o gerenciamento completo de tratamentos temporários, crônicos e recorrentes, incluindo a atualização do status de administração. | Web / Móvel | Alta | H37a, H38a |
+| **RF-05** | O sistema deve permitir o gerenciamento completo de um repositório digital para armazenamento de exames, cirurgias, diagnósticos e documentos médicos. | Web / Móvel | Alta | H37a, H38a |
+| **RF-06** | O sistema deve permitir o gerenciamento completo de registros de consultas clínicas. | Web / Móvel | Alta | H37a, H38a |
+| **RF-07** | O sistema deve permitir o gerenciamento completo de agendamentos no calendário, incluindo consultas e rotinas com suporte a recorrência automática. | Web / Móvel | Média | H37a, H38a |
+| **RF-08** | O sistema deve permitir o gerenciamento completo de um diário para o registro de ocorrências e observações rotineiras do animal. | Web / Móvel | Média | H37a, H38a |
+| **RF-09** | O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis. | Web / Móvel | Média | H37a, H38a |
+| **RF-10** | O sistema deve permitir a configuração e o disparo automático de notificações por e-mail e push sobre eventos importantes. | API / Backend | Média | H36a |
+| **RF-11** | O sistema deve permitir o gerenciamento completo da geração e exportação de relatórios baseados nas informações armazenadas. | Web | Baixa | H37a |
+| **RF-12** | O sistema deve permitir o gerenciamento completo de um módulo financeiro voltado para controle de receitas, despesas e faturamentos. | Web | Baixa | H37a |
 
 ### Requisitos Não Funcionais (RNF)
 
 | ID | Descrição do Requisito Técnico | Categoria | Prioridade | Rubrica Associada |
 | :---: | :--- | :---: | :---: | :---: |
-| `RNF-201` | [Ex: Sincronização offline-first das corridas no cliente móvel] | Disponibilidade | Alta | `H38a`, `H35a` |
-| `RNF-202` | [Ex: Tempo de resposta para requisições de leitura menor que 1.5s] | Desempenho | Alta | `H36a`, `H35a` |
+| **RNF-01** | O sistema deve operar de forma híbrida ou nativa nos sistemas operacionais móveis Android e iOS, além de ser acessível através dos principais navegadores web do mercado (Google Chrome, Safari, Firefox e Edge). | Portabilidade | Alta | H37a, H38a |
+| **RNF-02** | A interface da versão web deve ser totalmente responsiva (adaptando-se a resoluções de desktop, tablets e smartphones), enquanto o aplicativo móvel deve seguir as diretrizes de usabilidade e design de interface (UI/UX) específicas para telas de toque. | Usabilidade | Alta | H37a, H38a |
+| **RNF-03** | O sistema deve garantir a privacidade dos usuários em conformidade com a Lei Geral de Proteção de Dados (LGPD), utilizando criptografia ponta a ponta para o armazenamento de senhas e dados sensíveis de tutores e veterinários. | Segurança | Alta | H35a, H36a |
+| **RNF-04** | O sistema deve processar e retornar operações básicas de CRUD e transições de tela em um tempo máximo de 3 segundos, independentemente de o acesso estar sendo feito via web ou aplicativo móvel (considerando uma conexão de internet estável). | Desempenho | Alta | H35a, H36a |
+| **RNF-05** | O sistema deve utilizar uma arquitetura de banco de dados e armazenamento de arquivos (como fotos, exames e comprovantes de vacina) hospedada em nuvem, garantindo a sincronização em tempo real entre as plataformas web e mobile e permitindo a escalabilidade do servidor. | Arquitetura | Média | H35a |
+| **RNF-06** | O sistema deve possuir uma arquitetura que garanta alta disponibilidade, com um tempo de atividade (uptime) mínimo de 99,9% ao mês, assegurando que o histórico clínico e de emergências do pet estejam acessíveis sempre que necessário. | Disponibilidade | Baixa | H35a |
 
 ---
 
