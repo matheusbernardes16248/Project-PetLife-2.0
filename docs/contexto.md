@@ -117,21 +117,146 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 
 ## 1.2. Personas e Stakeholders
 
-[As personas e stakeholders ajudam a desenhar as interfaces de usuário da aplicação distribuída (Web e Mobile).]
+## 1. Médica veterinária de clínica geral
 
-### Persona 1: [Nome Fictício]
-- **Perfil e Atitude**: [Idade, profissão, nível de familiaridade com tecnologia e ferramentas móveis/web]
-- **Frustração com o Modelo Atual**: [O que o irrita no problema que estamos resolvendo?]
-- **Como a Solução o Ajuda**: [Qual software/aplicativo ele usará e qual o valor que extrai de maneira direta]
+**Nome:** Mariana Costa
+**Idade:** 34 anos
+**Experiência:** 9 anos
+**Contexto:** Trabalha em uma clínica veterinária de médio porte e atende aproximadamente 15 animais por dia.
 
-### Persona 2: [Nome Fictício]
-- **Perfil e Atitude**: [Ex: Gerente de Operações, Motorista parceiro, etc.]
-- **Frustração**: ...
-- **Como a Solução o Ajuda**: ...
+**Objetivos**
+- Consultar rapidamente o histórico dos pacientes.
+- Registrar informações durante ou após uma consulta.
+- Acompanhar tratamentos e medicamentos prescritos.
+- Verificar se vacinas estão atualizadas.
+- Organizar sua agenda de consultas.
 
-### Mapa de Interesses dos Stakeholders:
-- **Stakeholders Diretos (Atores principais)**: [Usuários web, usuários móveis]
-- **Stakeholders Indiretos (Quem é alterado pelo sistema)**: [Administradores de infraestrutura, fornecedores]
+**Dificuldades**
+- Informações dos pacientes ficam espalhadas entre fichas, mensagens e sistemas diferentes.
+- Perde tempo procurando resultados ou informações de consultas anteriores.
+- Tutores frequentemente não lembram quais medicamentos o animal está utilizando.
+
+**Necessidades no sistema**
+- Histórico de saúde centralizado.
+- Visualização rápida de medicamentos, vacinas e consultas.
+- Registro de diagnóstico e observações.
+- Agenda organizada por dia.
+
+**Uso de tecnologia:** Alto.
+
+## 2. Médico veterinário e proprietário de clínica
+
+**Nome:** Roberto Almeida
+**Idade:** 41 anos
+**Experiência:** 16 anos
+**Contexto:** Além de realizar atendimentos, administra uma clínica com outros veterinários.
+
+**Objetivos**
+- Tornar o atendimento mais organizado.
+- Evitar perda de informações dos pacientes.
+- Facilitar a continuidade do atendimento entre diferentes veterinários.
+- Reduzir registros em papel.
+
+**Dificuldades**
+- Um mesmo animal pode ser atendido por diferentes profissionais.
+- Informações podem ficar incompletas ou duplicadas.
+- A equipe perde tempo buscando fichas antigas.
+
+**Necessidades no sistema**
+- Prontuário centralizado.
+- Histórico atualizado.
+- Identificação clara das consultas realizadas.
+- Agenda de pacientes.
+
+**Uso de tecnologia:** Médio-alto.
+
+## 3. Professora aposentada
+
+**Nome:** Dona Helena Martins
+**Idade:** 63 anos
+**Pet:** Bob, cão de 11 anos
+**Contexto:** Bob é um animal idoso e possui problemas de saúde que exigem acompanhamento frequente e uso contínuo de medicamentos.
+
+**Objetivos**
+- Acompanhar o tratamento do Bob.
+- Consultar quais medicamentos ele utiliza.
+- Registrar mudanças no comportamento ou alimentação.
+- Acompanhar consultas frequentes.
+
+**Dificuldades**
+- Tem dificuldade para lembrar nomes de medicamentos.
+- Pode se confundir com diferentes horários e dosagens.
+- Não possui tanta familiaridade com sistemas complexos.
+
+**Necessidades no sistema**
+- Interface simples e legível.
+- Informações objetivas.
+- Histórico de medicamentos.
+- Registro fácil de observações.
+
+**Uso de tecnologia:** Médio-baixo.
+
+## 4. Família viajante
+
+**Nomes:** Fernanda e João Castro
+**Idades:** 29 e 31 anos
+**Contexto:** Casal de nômades digitais, tutores do "Zeus", um Border Collie que os acompanha em todas as trilhas e viagens, estão sempre cruzando fronteiras estaduais e frequentando novos ambientes com o pet.
+
+**Objetivos**
+- Ter acesso imediato à carteira de vacinação digital em aeroportos, hotéis e postos de fiscalização.
+- Garantir que a "Memória Clínica" do Zeus esteja disponível em qualquer cidade caso ele precise de atendimento urgente.
+- Centralizar resultados de exames de sangue e laudos para evitar repetições desnecessárias de procedimentos em novas clínicas.
+
+**Dificuldades**
+- Insegurança ao frequentar novos veterinários que não conhecem o histórico de alergias do Zeus.
+- Dificuldade em carregar pastas físicas de documentos durante as viagens.
+- Risco de atrasar diagnósticos por falta de comunicação entre diferentes clínicas de diferentes regiões.
+
+**Necessidades no sistema** 
+- Acesso rápido e offline-friendly ao histórico de saúde do pet.
+- Compartilhamento do perfil do pet com novos veterinários.
+- Repositório centralizado de exames e laudos.
+
+**Uso de tecnologia:** Alto. 
+
+## 5. Estudante universitária
+
+**Nome:** Ana Beatriz Santos
+**Idade:** 24 anos
+**Pet:** Luna, gata de 3 anos
+**Contexto:** Mora sozinha com sua gata e utiliza principalmente o celular para organizar compromissos.
+
+**Objetivos**
+- Acompanhar vacinas da Luna.
+- Marcar consultas pelo celular.
+- Registrar informações sobre comportamento e sintomas.
+- Consultar rapidamente recomendações do veterinário.
+
+**Dificuldades**
+- Esquece datas de vacinação.
+- Perde documentos físicos da clínica.
+- Nem sempre lembra quando determinado sintoma começou.
+
+**Necessidades no sistema**
+- Aplicativo mobile simples.
+- Histórico de saúde.
+- Anotações.
+- Agenda de consultas.
+- Informações sobre medicamentos e vacinas.
+
+**Uso de tecnologia:** Muito alto.
+
+## Mapa de Interesses dos Stakeholders 
+
+**Stakeholders Diretos (Atores principais):**
+- Tutores de pets (usuários mobile e web) — personas 3, 4 e 5.
+- Veterinários e clínicas veterinárias (usuários web) — personas 1 e 2.
+
+**Stakeholders Indiretos (Quem é impactado pelo sistema):**
+- Equipe de desenvolvimento (Devs 1–6) — responsáveis pela manutenção e evolução do sistema.
+- Administradores de infraestrutura (cloud/NoSQL) — responsáveis pela disponibilidade e escalabilidade.
+- Fornecedores de serviços de notificação (Firebase/SendGrid) — dependência para RF-10.
+- Instituição de ensino / tutoria da disciplina — avaliação e acompanhamento do projeto.
 
 ---
 
