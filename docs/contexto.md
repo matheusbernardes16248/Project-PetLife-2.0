@@ -70,25 +70,48 @@ Esta tabela é a referência única de planejamento semanal do projeto, usada po
 
 # 1. Introdução e Contexto
 
-[Esta seção introduz o contexto de negócios e define os limites do problema.]
+O cuidado com a saúde de animais de estimação passou a ser uma prioridade para diversas famílias, exigindo um acompanhamento tão rigoroso quanto o dedicado a seres humanos. Contudo, o panorama atual do cuidado animal é caracterizado pela pulverização de informações veterinárias e pela ausência de controle sobre quem manuseia esses dados médicos. A questão central está na desorganização e no extravio de dados relevantes, além do risco associado a tutores que administram posologias e prescrições sem o cuidado necessário, o que acarreta consequências diretas na saúde do animal. 
+
+Esse cenário ganhou peso legal com a Resolução nº 1.653/2025 do CFMV, que tornou o prontuário veterinário um documento técnico-legal obrigatório, exigindo evolução diária assinada eletronicamente pelo veterinário, anexação de laudos e prazo máximo de 5 dias úteis para entrega de cópias. Isso, somado à lógica de Saúde Única (One Health), torna a gestão manual ou descentralizada inviável. 
+
+Diante desse cenário, este projeto tem como propósito geral construir o "Prontuário Pet Inteligente", uma aplicação distribuída formada por versões Web e mobile que reúne toda a saúde do animal em um só lugar, com permissões de acesso rígidas que distinguem a observação cotidiana da prescrição médica. Essa distribuição entre diferentes perfis de usuário, meios de acesso e módulos funcionais independentes possibilita que o sistema funcione de forma desacoplada e escalável, preservando, ao mesmo tempo, um histórico único e coerente por animal. 
+
+A justificativa para este desenvolvimento sustenta-se na necessidade de eliminar falhas na imunização, prevenir erros de tratamento e fornecer dados precisos para diagnósticos. O público-alvo abrange tutores contemporâneos com necessidades variadas e médicos veterinários que prec
 
 ## 1.1. Problema, Objetivos e Justificativa
 
 * **O Problema**:
-  [Descreva a dor específica do mercado que gerou a necessidade deste sistema. Não fale sobre as soluções tecnológicas aqui; foque na atividade humana ou do negócio que está sofrendo a ineficiência.]
-  
-  *Exemplo de Orientação:* Para uma plataforma de logística urbana, o problema reside na latência de roteamento de pacotes pequenos e na falta de visibilidade em tempo real para os destinatários.
+
+No cenário atual da rotina de cuidados animais, a gestão da saúde do pet sofre com a descontinuidade da informação e a ausência de centralização. O tutor frequentemente perde ou não localiza informações essenciais, como carteiras de vacinação, registros de alergias ou resultados de exames anteriores em momentos críticos, o que compromete e atrasa os atendimentos de urgência. 
+
+Analisando de ponta a ponta, essa desorganização não é apenas uma questão burocrática, mas um sério gerador de risco clínico. Sem uma gestão bem definida, ocorrem falhas na imunização por descuido, necessidade de repetir exames invasivos sem necessidade real (com custo financeiro e físico duplicado) e, sobretudo, uma alta probabilidade de erros de tratamento, nos quais o tutor pode equivocar-se em doses ou horários de medicamentos prescritos. 
+
+Além disso, no cotidiano da casa do tutor, surge o problema da invisibilidade dos padrões. O dono do animal presencia acontecimentos isolados, como uma mudança na alimentação seguida de um episódio de vômito horas depois, mas não consegue organizar essas observações. Como resultado, o tutor toma decisões sem fundamento e o veterinário não recebe as informações necessárias para converter esses indícios em medicina preventiva e diagnósticos precisos. 
 
 * **Objetivo Geral**:
-  [O objetivo geral deve começar com um verbo no infinitivo (ex: Desenvolver, Implementar, Criar) e refletir a solução global do problema.]
+ Desenvolver uma aplicação distribuída, nos formatos Web e mobile, que atue como o dossiê de saúde definitivo do animal, solucionando o problema da fragmentação de registros através da centralização de dados dispersos em informação acionável e acessível em segundos.
 
 * **Objetivos Críticos Específicos (Mínimo de 3)**:
-  1. [Objetivo técnico focado em interoperabilidade/API distribuída]
-  2. [Objetivo operacional focado na experiência web ou móvel]
-  3. [Objetivo de infraestrutura focado em tolerância a falhas ou performance]
+  
+1.Garantir a segurança em tratamentos e imunizações através de governança de dados: Desenvolver módulos de "Vacinas" e "Medicamentos" onde a criação e edição das prescrições (posologia exata, frequência, cálculo de próxima dose) sejam de acesso exclusivo do perfil Veterinário, restabelecendo ao Tutor apenas a função de visualização e confirmação (check) da administração, mitigando os erros de tratamento. 
+
+2.Implementar um diário de Rotina: Criar um "Diário do Pet" gerido integralmente pelo tutor para o registro de sintomas e rotina diária (vômitos, coceiras), permitindo que o sistema ilumine padrões de causa e efeito que serão visualizados de forma estruturada pelo médico veterinário em consultas. 
+
+3.Estabelecer uma Memória Clínica interoperável: Construir um repositório digital de "Histórico Clínico e Exames" onde tanto tutores quanto veterinários possam adicionar documentos e eventos médicos colaborativamente, garantindo que o histórico acompanhe o animal de forma unificada e ágil. 
+
+4.Estruturar o módulo de Consulta: disponibilizar um módulo dedicado às consultas, no qual o Veterinário mantenha controle completo sobre os registros clínicos gerados, e o Tutor acesse as informações conforme as regras de permissão estabelecidas para o seu perfil. 
+
+5.Estruturar o módulo Financeiro: implementar o controle financeiro do sistema, de acesso exclusivo ao perfil Veterinário, com visibilidade concedida ao Tutor conforme a necessidade de cada situação. 
+
+6.Disponibilizar relatórios: permitir que tutores e veterinários gerem e acompanhem relatórios consolidados a partir dos dados registrados no sistema, apoiando decisões clínicas e o acompanhamento do histórico do animal. 
+
 
 * **Justificativa**:
-  [Por que este projeto é relevante sob o ponto de vista prático, social, ambiental, ou de otimização de TI? Use números, estatísticas ou justificativas de mercado.]
+A motivação principal para o desenvolvimento desta aplicação é transcender a simples "organização" para entregar segurança real e eliminar a ansiedade da gestão de saúde animal. O desenvolvimento de um sistema com permissões baseadas em papéis justifica-se pelo fato de que a ausência de gestão centralizada gera o risco real de erros de dose. Um problema que não é hipotético: um estudo conduzido no Hospital Veterinário da Universidade Federal Rural da Amazônia, que analisou 406 receituários eletrônicos prescritos por veterinários residentes, constatou que todas as prescrições continham pelo menos um erro, sendo os mais frequentes a ausência da quantidade total de medicamento, siglas e abreviaturas incorretas e falhas na concentração informada. Outra fonte técnica estima que erros de dosagem afetam cerca de 10% dos casos clínicos na rotina veterinária, reforçando que mesmo profissionais experientes estão sujeitos a falhas de cálculo sob pressão de tempo.
+
+Ao aprofundar a aplicação em restrições onde apenas o veterinário insere a dose exata e o tutor apenas consome o alerta ativo, o software elimina a dependência da memória do tutor, garantindo que o tratamento seja seguido à risca.  
+
+Além disso, a escolha de focar em um histórico médico colaborativo justifica-se pela premissa de que o "histórico acompanha o animal, não a clínica". Isso assegura aos donos a certeza de que, em uma emergência ou viagem, um novo veterinário de referência receberá imediatamente o perfil compartilhado completo com exames e cirurgias, tendo tudo o que precisa para salvar o animal; eliminando a fragmentação de dados entre diferentes clínicas que hoje compromete a continuidade do cuidado.
 
 ---
 
