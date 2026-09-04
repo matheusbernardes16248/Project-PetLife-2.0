@@ -421,40 +421,37 @@ _(Esta seção atende diretamente à rubrica **H35a**)_
 
 ## 4.1. Diagrama de Arquitetura
 
-[Insira aqui o link ou imagem do Diagrama de Componentes que demonstra fisicamente a distribuição do seu sistema. Mostre o fluxo de chamadas entre as interfaces Web e Mobile passando pelo API Gateway/API Backend, e a consequente comunicação com Bancos de Dados e Serviços de mensageria ou serviços externos.]
-
 ```mermaid
-graph TD
-    subgraph Clientes [Camada de Interface]
-        Web[Interface Web: React/Vue/HTML]
-        Mobile[Interface Móvel: React Native/Flutter]
+flowchart TD
+    subgraph clientes [Clientes]
+        mobile["Aplicativo mobile<br/>Expo / React Native"]
+        web["Aplicação web<br/>Next.js"]
     end
 
-    subgraph Roteamente [API Gateway / Roteador]
-        GW[Serviço Gateway / Proxy Reverso]
+    subgraph backend [Backend]
+        api["API REST<br/>.NET"]
+        domain["Serviços de domínio<br/>Pets e permissões"]
+        scheduler["Scheduler<br/>Jobs agendados"]
     end
 
-    subgraph Backend [Serviços Distribuídos]
-        Auth[Serviço de Autenticação - JWT]
-        Core[API Principal - Lógica de Negócio]
-        Notif[Serviço Assíncrono de Notificação]
+    subgraph externos [Serviços externos]
+        keycloak["Keycloak<br/>OIDC / JWT"]
+        mongo["MongoDB Atlas<br/>Banco principal"]
+        cloudinary["Cloudinary<br/>Upload assinado"]
+        notify["Notificações<br/>FCM + SendGrid"]
     end
 
-    subgraph Dados [Camada de Dados]
-        DB[Banco de Dados Relacionado: SQL Server/Postgres]
-        NoSQL[Banco Chave-Valor: Redis ou MongoDB]
-    end
-
-    Web -->|HTTPS| GW
-    Mobile -->|HTTPS / WSS| GW
-    GW -->|Internal Route| Auth
-    GW -->|Internal Route| Core
-    Core -->|Event/PubSub| Notif
-    Auth -->|Queries| DB
-    Core -->|Queries| DB
-    Core -->|Caching| NoSQL
+    mobile -->|"HTTPS / REST + JWT"| api
+    web -->|"HTTPS / REST + JWT"| api
+    mobile -->|"OIDC"| keycloak
+    web -->|"OIDC"| keycloak
+    api --> keycloak
+    api --> domain
+    api --> scheduler
+    domain --> mongo
+    domain --> cloudinary
+    scheduler --> notify
 ```
-
 ---
 
 ## 4.2. Tecnologias e Hospedagem
