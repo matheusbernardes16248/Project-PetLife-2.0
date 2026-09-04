@@ -120,6 +120,8 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 
 ## 1. Médica veterinária de clínica geral
 
+<img width="870" height="510" alt="layer-clinica-geral" src="https://github.com/user-attachments/assets/de23d07b-6161-48a0-a38c-14daef5f20b7" />
+
 **Nome:** Mariana Costa
 **Idade:** 34 anos
 **Experiência:** 9 anos
@@ -150,6 +152,8 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 
 ## 2. Médico veterinário e proprietário de clínica
 
+<img width="678" height="452" alt="images" src="https://github.com/user-attachments/assets/7ee3586c-7d51-4daf-a7c5-9c7ba7d8e62d" />
+
 **Nome:** Roberto Almeida
 **Idade:** 41 anos
 **Experiência:** 16 anos
@@ -178,6 +182,8 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 **Uso de tecnologia:** Médio-alto.
 
 ## 3. Professora aposentada
+
+<img width="547" height="365" alt="images (1)" src="https://github.com/user-attachments/assets/fc8bed4f-0ebf-45a6-a987-735de8ed4261" />
 
 **Nome:** Dona Helena Martins
 **Idade:** 63 anos
@@ -208,6 +214,8 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 
 ## 4. Família viajante
 
+<img width="713" height="429" alt="images (2)" src="https://github.com/user-attachments/assets/bba40d1e-c3e6-4e8d-b6c4-a2e475761395" />
+
 **Nomes:** Fernanda e João Castro
 **Idades:** 29 e 31 anos
 **Contexto:** Casal de nômades digitais, tutores do "Zeus", um Border Collie que os acompanha em todas as trilhas e viagens, estão sempre cruzando fronteiras estaduais e frequentando novos ambientes com o pet.
@@ -233,6 +241,8 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 **Uso de tecnologia:** Alto.
 
 ## 5. Estudante universitária
+
+<img width="711" height="431" alt="images (3)" src="https://github.com/user-attachments/assets/fa1acb33-a041-42b2-9783-7e8bc58d027b" />
 
 **Nome:** Ana Beatriz Santos
 **Idade:** 24 anos
@@ -266,16 +276,32 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 
 **Stakeholders Diretos (Atores principais):**
 
-- Tutores de pets (usuários mobile e web) — personas 3, 4 e 5.
-- Veterinários e clínicas veterinárias (usuários web) — personas 1 e 2.
+<img width="1968" height="1084" alt="mapa_stakeholders_pet_life (1)" src="https://github.com/user-attachments/assets/632dd5f6-e1b8-49fb-838a-b21df3725b67" />
 
-**Stakeholders Indiretos (Quem é impactado pelo sistema):**
+## 1.3.Histórias de Usuário
 
-- Equipe de desenvolvimento (Devs 1–6) — responsáveis pela manutenção e evolução do sistema.
-- Administradores de infraestrutura (cloud/NoSQL) — responsáveis pela disponibilidade e escalabilidade.
-- Fornecedores de serviços de notificação (Firebase/SendGrid) — dependência para RF-10.
-- Instituição de ensino / tutoria da disciplina — avaliação e acompanhamento do projeto.
-
+| ID | Eu como... | Quero/preciso... | Para... |
+|----|-----------|-------------------|---------|
+| **TUT-01** | Tutor | criar, visualizar, editar e excluir minha conta de tutor | administrar meus dados e utilizar as funcionalidades de acompanhamento dos meus pets. |
+| **TUT-02** | Tutor | criar, visualizar, editar e excluir o cadastro do meu pet, contendo nome, foto, peso, microchip, idade, espécie e raça | manter um perfil centralizado que conecte todas as informações de saúde e bem-estar do animal. |
+| **TUT-03** | Tutor | visualizar o histórico de vacinação e inserir vacinas anteriores ao primeiro uso do sistema | iniciar o acompanhamento com um histórico completo e reduzir o risco de falhas na imunização. |
+| **TUT-04** | Tutor | marcar como administrada cada dose de um medicamento prescrito | acompanhar diariamente o tratamento do meu pet sem alterar a prescrição realizada pelo veterinário. |
+| **TUT-05** | Tutor | enviar, visualizar, atualizar e excluir documentos clínicos, como exames, imagens e receitas | centralizar os documentos de saúde do meu pet e evitar a perda de informações importantes. |
+| **TUT-06** | Tutor | registrar e manter eventos médicos, como consultas, cirurgias e internações, na linha do tempo do pet | manter seu histórico de saúde completo e disponível para atendimentos futuros. |
+| **TUT-07** | Tutor | criar, visualizar, editar e excluir registros diários sobre sintomas e comportamentos, como vômitos, coceiras e alterações alimentares | identificar padrões e fornecer informações mais precisas ao veterinário. |
+| **TUT-08** | Tutor | criar, visualizar, editar e excluir eventos de rotina, como banho, tosa e outros cuidados recorrentes, incluindo agendamento e recorrência | organizar os cuidados de bem-estar do meu pet e evitar o esquecimento de compromissos. |
+| **TUT-09** | Tutor | cadastrar, editar e remover contatos de veterinários ou clínicas e conceder ou revogar o acesso deles ao perfil do meu pet | facilitar o compartilhamento das informações de saúde mantendo o controle sobre a privacidade dos dados. |
+| **TUT-10** | Tutor | agendar, visualizar e cancelar consultas veterinárias para meus pets | organizar os atendimentos de saúde sem precisar utilizar outros meios de comunicação com a clínica. |
+| **VET-01** | Veterinário | criar, visualizar, editar e excluir minha conta de veterinário | utilizar o sistema para acompanhar os pacientes sob meus cuidados. |
+| **VET-02** | Veterinário | visualizar os dados cadastrais do pet, como nome, espécie, raça, idade, peso e microchip | obter rapidamente o contexto necessário durante consultas e emergências sem alterar informações cadastradas pelo tutor. |
+| **VET-03** | Veterinário | registrar, editar e remover vacinas aplicadas, informando tipo e data, com cálculo da próxima dose e possibilidade de adicionar comprovantes | manter um histórico vacinal confiável e auxiliar o tutor no acompanhamento dos próximos reforços. |
+| **VET-04** | Veterinário | criar, editar e encerrar tratamentos, definindo medicamento, dose, frequência e duração, inclusive para medicamentos recorrentes | garantir que o tratamento prescrito seja registrado de maneira clara e reduzir o risco de erros durante sua execução. |
+| **VET-05** | Veterinário | adicionar, consultar, editar e remover exames e documentos clínicos do pet | manter uma base documental completa para apoiar diagnósticos e evitar a repetição desnecessária de exames. |
+| **VET-06** | Veterinário | registrar diagnósticos e eventos clínicos, como consultas, cirurgias e internações, na linha do tempo do paciente | consolidar seu histórico clínico e apoiar decisões em retornos e emergências. |
+| **VET-07** | Veterinário | visualizar as anotações realizadas pelo tutor no diário do pet | identificar padrões, sintomas ou gatilhos que possam contribuir para diagnósticos e condutas preventivas sem alterar os registros do tutor. |
+| **VET-08** | Veterinário | visualizar os eventos e cuidados registrados na rotina do pet | compreender seus hábitos e cuidados recorrentes para fornecer orientações mais adequadas sem modificar a agenda criada pelo tutor. |
+| **VET-09** | Veterinário | visualizar os perfis de pets cujo acesso foi compartilhado comigo | consultar rapidamente histórico, exames, vacinas e tratamentos dos pacientes autorizados pelo tutor. |
+| **VET-10** | Veterinário | visualizar minhas consultas agendadas e acessar o perfil do respectivo paciente | organizar meus atendimentos e consultar previamente as informações clínicas necessárias para cada consulta. |
 ---
 
 # 2. Especificações do Projeto
@@ -318,11 +344,60 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 | **RT-02** | Cada microsserviço deve possuir seu próprio banco de dados isolado. O acesso ou alteração de dados de um microsserviço por outro deve ser feito de forma indireta, sendo vetado o compartilhamento de um único banco de dados centralizado para todo o sistema. |
 | **RT-03** | A comunicação do front-end (aplicativo mobile e interface web) com os microsserviços, bem como a comunicação síncrona entre os próprios microsserviços, deve ocorrer exclusivamente através de APIs RESTful (utilizando protocolos HTTP/HTTPS e formato JSON). |
 
+## 2.2 Tabela de Rastreabilidade (Relacionamentos)
+
+Esta tabela rastreia cada história de usuário até os requisitos funcionais que ela origina e indica quais requisitos não funcionais se aplicam a ela.
+
+
+| ID | RF-01 | RF-02 | RF-03 | RF-04 | RF-05 | RF-06 | RF-07 | RF-08 | RF-09 | RF-10 | RF-11 | RF-12 | RNF-01 | RNF-02 | RNF-03 | RNF-04 | RNF-05 | RNF-06 | RNF-07 | RNF-08 |
+|----|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **TUT-01** | X |   |   |   |   |   |   |   |   |   |   |   |   | X |   | X |   | X | X |   |
+| **TUT-02** |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   | X |   |   |
+| **TUT-03** |   |   | X |   |   |   |   |   |   |   |   |   | X |   | X |   |   |   |   | X |
+| **TUT-04** |   |   |   | X |   |   |   |   |   |   |   |   | X |   | X |   |   |   |   | X |
+| **TUT-05** |   |   |   |   | X |   |   |   |   |   |   |   | X | X |   |   |   |   | X | X |
+| **TUT-06** |   |   |   |   |   | X |   |   |   |   |   |   | X |   |   |   |   |   |   | X |
+| **TUT-07** |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   | X |   |   |   |   |
+| **TUT-08** |   |   |   |   |   |   | X |   |   |   |   |   | X |   | X |   | X |   |   |   |
+| **TUT-09** |   |   |   |   |   |   |   |   | X |   |   |   |   | X |   |   |   |   | X |   |
+| **TUT-10** |   |   |   |   |   |   | X |   |   |   |   |   | X |   | X |   | X |   |   |   |
+| **VET-01** | X |   |   |   |   |   |   |   |   |   |   |   |   | X |   | X |   | X | X |   |
+| **VET-02** |   | X |   |   |   |   |   |   |   |   |   |   |   |   |   | X |   | X |   |   |
+| **VET-03** |   |   | X |   |   |   |   |   |   |   |   |   | X |   | X |   |   |   |   | X |
+| **VET-04** |   |   |   | X |   |   |   |   |   |   |   |   | X |   | X |   |   |   |   | X |
+| **VET-05** |   |   |   |   | X |   |   |   |   |   |   |   | X | X |   |   |   |   | X | X |
+| **VET-06** |   |   |   |   |   | X |   |   |   |   |   |   | X |   |   |   |   |   |   | X |
+| **VET-07** |   |   |   |   |   |   |   | X |   |   |   |   |   |   |   | X |   |   |   |   |
+| **VET-08** |   |   |   |   |   |   | X |   |   |   |   |   | X |   | X |   | X |   |   |   |
+| **VET-09** |   |   |   |   |   |   |   |   | X |   |   |   |   | X |   |   |   |   | X |   |
+| **VET-10** |   |   |   |   |   |   | X |   |   |   |   |   | X |   | X |   | X |   |   |   |
+
+
 ---
 
-## 2.2. Diagrama de caso de uso
+## 2.3. Diagrama de caso de uso
 
 ![alt text](<img/Diagrama de caso de uso prontuário pet 3.drawio.png>)
+
+##2.3. Gerenciamento de Projeto
+
+##2.3.1 Gerenciamento de Tempo
+
+Desenvolvemos um gráfico de Gantt no  para gerenciar o tempo do projeto. A ferramenta permite acompanhar o progresso das etapas por meio de um código de cores que indica o status das atividades, facilitando o monitoramento do cronograma e garantindo o cumprimento dos prazos ao longo dos 5 meses do projeto.
+
+<img width="8304" height="4090" alt="gantt_petlife_2026-2_legivel" src="https://github.com/user-attachments/assets/0cc64c29-4cdd-4596-8898-ce38f144c7ae" />
+
+##2.3.2 Gerenciamento de Equipe
+
+O gerenciamento adequado de tarefas contribuirá para que o projeto alcance altos níveis de produtividade. Por isso, é fundamental que ocorra a gestão de tarefas e de pessoas, de modo que os times envolvidos no projeto possam ser facilmente gerenciados.
+
+<img width="1585" height="1386" alt="Captura de tela 2026-08-18 182840" src="https://github.com/user-attachments/assets/65106bfe-a41a-49cf-a9ad-dcb578157485" />
+
+##2.3.1 Gestão de Orçamento
+
+Para um projeto com esse nível de governança de dados e perfis distintos, estimamos um cronograma de 18 semanas (aprox. 5 meses), considerando uma squad
+
+<img width="2253" height="1005" alt="Captura de tela 2026-08-18 175140" src="https://github.com/user-attachments/assets/ae5e250b-c493-4013-81c3-7e24bdcd6a28" />
 
 # 3. Catálogo de Serviços Web
 
