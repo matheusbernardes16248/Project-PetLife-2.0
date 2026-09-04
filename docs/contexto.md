@@ -12,34 +12,35 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 5 compet�
 2. **H26b-ADS-CST - Identificar os perfis de usuários, investigar suas necessidades e elaborar Personas.**: Identificar os perfis de usuários, investigar suas necessidades e elaborar Personas. (Medido na seção [Arquitetura da Solução](#-arquitetura-da-solucao)).
 3. **H26c-ADS-CST - Definir os requisitos funcionais e não funcionais do projeto de acordo com o contexto levantado**: Definir os requisitos funcionais e não funcionais do projeto de acordo com o contexto levantado (Medido na seção [Especificação de Contratos de APIs](#-especificacao-de-contratos-de-apis)).
 4. **H24a-ADS-CST - Definir e documentar a arquitetura da aplicação distribuída**: Definir e documentar a arquitetura da aplicação distribuída (Medido na seção [Projeto do Frontend Web](#-projeto-do-frontend-web)).
+
 ---
 
 ## 📅 Cronograma do Semestre (Semana → Período)
 
 Esta tabela é a referência única de planejamento semanal do projeto, usada por todas as Etapas. Ela usa **número relativo de semana** (Semana 1, Semana 2...), não datas fixas, para que o template continue válido em qualquer semestre — cada turma ancora a "Semana 1" na semana real de início da disciplina.
 
-| Semana | Etapa | Atividade Prevista |
-| :---: | :---: | :--- |
-| 1 | 1 | Apresentação do Projeto |
-| 2 | 1 | Definição dos Temas e Organização dos Grupos |
-| 3 | 1 | Especificações do Projeto |
-| 4 | 1 | Arquitetura da Solução |
-| 5 | 2 | Desenvolvimento de Funcionalidades - API (inclui apresentação da Etapa 1) |
-| 6 | 2 | Desenvolvimento de Funcionalidades - API |
-| 7 | 2 | Desenvolvimento de Funcionalidades - API |
-| 8 | 2 | Desenvolvimento de Funcionalidades - API |
-| 9 | 2 | Testes - API |
-| 10 | 3 | Desenvolvimento de Funcionalidades - Web (inclui apresentação da Etapa 2) |
-| 11 | 3 | Desenvolvimento de Funcionalidades - Web |
-| 12 | 3 | Desenvolvimento de Funcionalidades - Web |
-| 13 | 3 | Testes - Front-End Web |
-| 14 | 4 | Desenvolvimento de Funcionalidades - Mobile (inclui apresentação da Etapa 3) |
-| 15 | 4 | Desenvolvimento de Funcionalidades - Mobile |
-| 16 | 4 | Desenvolvimento de Funcionalidades - Mobile |
-| 17 | 4 | Testes - Front-End Mobile |
-| 18 | 5 | Apresentação Final do Projeto |
+| Semana | Etapa | Atividade Prevista                                                           |
+| :----: | :---: | :--------------------------------------------------------------------------- |
+|   1    |   1   | Apresentação do Projeto                                                      |
+|   2    |   1   | Definição dos Temas e Organização dos Grupos                                 |
+|   3    |   1   | Especificações do Projeto                                                    |
+|   4    |   1   | Arquitetura da Solução                                                       |
+|   5    |   2   | Desenvolvimento de Funcionalidades - API (inclui apresentação da Etapa 1)    |
+|   6    |   2   | Desenvolvimento de Funcionalidades - API                                     |
+|   7    |   2   | Desenvolvimento de Funcionalidades - API                                     |
+|   8    |   2   | Desenvolvimento de Funcionalidades - API                                     |
+|   9    |   2   | Testes - API                                                                 |
+|   10   |   3   | Desenvolvimento de Funcionalidades - Web (inclui apresentação da Etapa 2)    |
+|   11   |   3   | Desenvolvimento de Funcionalidades - Web                                     |
+|   12   |   3   | Desenvolvimento de Funcionalidades - Web                                     |
+|   13   |   3   | Testes - Front-End Web                                                       |
+|   14   |   4   | Desenvolvimento de Funcionalidades - Mobile (inclui apresentação da Etapa 3) |
+|   15   |   4   | Desenvolvimento de Funcionalidades - Mobile                                  |
+|   16   |   4   | Desenvolvimento de Funcionalidades - Mobile                                  |
+|   17   |   4   | Testes - Front-End Mobile                                                    |
+|   18   |   5   | Apresentação Final do Projeto                                                |
 
-*As Semanas 1 e 2 não possuem tarefa de documentação associada (organização inicial do grupo e apresentação do projeto).*
+_As Semanas 1 e 2 não possuem tarefa de documentação associada (organização inicial do grupo e apresentação do projeto)._
 
 ---
 
@@ -51,65 +52,65 @@ Esta tabela é a referência única de planejamento semanal do projeto, usada po
 - **Autoria Git**: Indica se há commits desse estudante modificando a seção correspondente.
 
 **Atividades Semanais desta Etapa** (ver [Cronograma do Semestre](#-cronograma-do-semestre-semana--periodo)):
+
 - `ATV1.1` — Especificações do Projeto (Semana 3)
 - `ATV1.2` — Arquitetura da Solução (Semana 4)
 
-| Rubrica Curricular | ID Tarefa | Atividade Semanal | Descrição Detalhada da Tarefa | Estudante Responsável | GitHub Username | Status de Entrega | Evidência/Seção Temática | Autoria Git |
-| :---: | :---: | :---: | :--- | :--- | :---: | :---: | :--- | :---: |
-| **H26a** | `T1.1` | `ATV1.1` | Definição do Problema, Objetivos e Justificativa | [Nome do Aluno 1] | `username1` | `⌛ Não Iniciado` | [Seção 1](#11-problema-objetivos-e-justificativa) | [ ] |
-| **H34a** | `T1.2` | `ATV1.1` | Descrição das Personas e Mapa de Stakeholders | [Nome do Aluno 2] | `username2` | `⌛ Não Iniciado` | [Seção 1.2](#12-personas-e-stakeholders) | [ ] |
-| **H34a** | `T1.3` | `ATV1.1` | Definição de Requisitos Funcionais e Priorização | [Nome do Aluno 3] | `username3` | `⌛ Não Iniciado` | [Seção 2.1](#21-requisitos-funcionais-e-não-funcionais) | [ ] |
-| **H34a** | `T1.4` | `ATV1.1` | Catálogo de Serviços Web e Acordos de SLA | [Nome do Aluno 1] | `username1` | `⌛ Não Iniciado` | [Seção 3.0](#-catalogo-de-servicos-web) | [ ] |
-| **H35a** | `T1.5` | `ATV1.2` | Diagrama de Componentes Físico e Lógico da Solução | [Nome do Aluno 4] | `username4` | `⌛ Não Iniciado` | [Seção 4.1](#41-diagrama-de-arquitetura) | [ ] |
-| **H35a** | `T1.6` | `ATV1.2` | Definição das Tecnologias Distribuídas e Hospedagem | [Nome do Aluno 5] | `username5` | `⌛ Não Iniciado` | [Seção 4.2](#42-tecnologias-e-hospedagem) | [ ] |
-| **H36a** | `T1.7` | `ATV1.2` | Especificação de Contratos de API (Endpoints/Verbos) | [Nome do Aluno 6] | `username6` | `⌛ Não Iniciado` | [Seção 5.0](#-especificacao-de-contratos-de-apis) | [ ] |
-| **H37a** | `T1.8` | `ATV1.2` | Wireframes do Frontend Web e Fluxograma de Navegação | [Nome do Aluno 3] | `username3` | `⌛ Não Iniciado` | [Seção 6.0](#-projeto-do-frontend-web) | [ ] |
-| **H38a** | `T1.9` | `ATV1.2` | Wireframes do Frontend Móvel e Fluxo de Gestos | [Nome do Aluno 2] | `username2` | `⌛ Não Iniciado` | [Seção 7.0](#-projeto-do-frontend-movel) | [ ] |
+| Rubrica Curricular | ID Tarefa | Atividade Semanal | Descrição Detalhada da Tarefa                        | Estudante Responsável | GitHub Username | Status de Entrega | Evidência/Seção Temática                                | Autoria Git |
+| :----------------: | :-------: | :---------------: | :--------------------------------------------------- | :-------------------- | :-------------: | :---------------: | :------------------------------------------------------ | :---------: |
+|      **H26a**      |  `T1.1`   |     `ATV1.1`      | Definição do Problema, Objetivos e Justificativa     | [Nome do Aluno 1]     |   `username1`   | `⌛ Não Iniciado` | [Seção 1](#11-problema-objetivos-e-justificativa)       |     [ ]     |
+|      **H34a**      |  `T1.2`   |     `ATV1.1`      | Descrição das Personas e Mapa de Stakeholders        | [Nome do Aluno 2]     |   `username2`   | `⌛ Não Iniciado` | [Seção 1.2](#12-personas-e-stakeholders)                |     [ ]     |
+|      **H34a**      |  `T1.3`   |     `ATV1.1`      | Definição de Requisitos Funcionais e Priorização     | [Nome do Aluno 3]     |   `username3`   | `⌛ Não Iniciado` | [Seção 2.1](#21-requisitos-funcionais-e-não-funcionais) |     [ ]     |
+|      **H34a**      |  `T1.4`   |     `ATV1.1`      | Catálogo de Serviços Web e Acordos de SLA            | [Nome do Aluno 1]     |   `username1`   | `⌛ Não Iniciado` | [Seção 3.0](#-catalogo-de-servicos-web)                 |     [ ]     |
+|      **H35a**      |  `T1.5`   |     `ATV1.2`      | Diagrama de Componentes Físico e Lógico da Solução   | [Nome do Aluno 4]     |   `username4`   | `⌛ Não Iniciado` | [Seção 4.1](#41-diagrama-de-arquitetura)                |     [ ]     |
+|      **H35a**      |  `T1.6`   |     `ATV1.2`      | Definição das Tecnologias Distribuídas e Hospedagem  | [Nome do Aluno 5]     |   `username5`   | `⌛ Não Iniciado` | [Seção 4.2](#42-tecnologias-e-hospedagem)               |     [ ]     |
+|      **H36a**      |  `T1.7`   |     `ATV1.2`      | Especificação de Contratos de API (Endpoints/Verbos) | [Nome do Aluno 6]     |   `username6`   | `⌛ Não Iniciado` | [Seção 5.0](#-especificacao-de-contratos-de-apis)       |     [ ]     |
+|      **H37a**      |  `T1.8`   |     `ATV1.2`      | Wireframes do Frontend Web e Fluxograma de Navegação | [Nome do Aluno 3]     |   `username3`   | `⌛ Não Iniciado` | [Seção 6.0](#-projeto-do-frontend-web)                  |     [ ]     |
+|      **H38a**      |  `T1.9`   |     `ATV1.2`      | Wireframes do Frontend Móvel e Fluxo de Gestos       | [Nome do Aluno 2]     |   `username2`   | `⌛ Não Iniciado` | [Seção 7.0](#-projeto-do-frontend-movel)                |     [ ]     |
 
 ---
 
 # 1. Introdução e Contexto
 
-O cuidado com a saúde de animais de estimação passou a ser uma prioridade para diversas famílias, exigindo um acompanhamento tão rigoroso quanto o dedicado a seres humanos. Contudo, o panorama atual do cuidado animal é caracterizado pela pulverização de informações veterinárias e pela ausência de controle sobre quem manuseia esses dados médicos. A questão central está na desorganização e no extravio de dados relevantes, além do risco associado a tutores que administram posologias e prescrições sem o cuidado necessário, o que acarreta consequências diretas na saúde do animal. 
+O cuidado com a saúde de animais de estimação passou a ser uma prioridade para diversas famílias, exigindo um acompanhamento tão rigoroso quanto o dedicado a seres humanos. Contudo, o panorama atual do cuidado animal é caracterizado pela pulverização de informações veterinárias e pela ausência de controle sobre quem manuseia esses dados médicos. A questão central está na desorganização e no extravio de dados relevantes, além do risco associado a tutores que administram posologias e prescrições sem o cuidado necessário, o que acarreta consequências diretas na saúde do animal.
 
-Esse cenário ganhou peso legal com a Resolução nº 1.653/2025 do CFMV, que tornou o prontuário veterinário um documento técnico-legal obrigatório, exigindo evolução diária assinada eletronicamente pelo veterinário, anexação de laudos e prazo máximo de 5 dias úteis para entrega de cópias. Isso, somado à lógica de Saúde Única (One Health), torna a gestão manual ou descentralizada inviável. 
+Esse cenário ganhou peso legal com a Resolução nº 1.653/2025 do CFMV, que tornou o prontuário veterinário um documento técnico-legal obrigatório, exigindo evolução diária assinada eletronicamente pelo veterinário, anexação de laudos e prazo máximo de 5 dias úteis para entrega de cópias. Isso, somado à lógica de Saúde Única (One Health), torna a gestão manual ou descentralizada inviável.
 
-Diante desse cenário, este projeto tem como propósito geral construir o "Prontuário Pet Inteligente", uma aplicação distribuída formada por versões Web e mobile que reúne toda a saúde do animal em um só lugar, com permissões de acesso rígidas que distinguem a observação cotidiana da prescrição médica. Essa distribuição entre diferentes perfis de usuário, meios de acesso e módulos funcionais independentes possibilita que o sistema funcione de forma desacoplada e escalável, preservando, ao mesmo tempo, um histórico único e coerente por animal. 
+Diante desse cenário, este projeto tem como propósito geral construir o "Prontuário Pet Inteligente", uma aplicação distribuída formada por versões Web e mobile que reúne toda a saúde do animal em um só lugar, com permissões de acesso rígidas que distinguem a observação cotidiana da prescrição médica. Essa distribuição entre diferentes perfis de usuário, meios de acesso e módulos funcionais independentes possibilita que o sistema funcione de forma desacoplada e escalável, preservando, ao mesmo tempo, um histórico único e coerente por animal.
 
 A justificativa para este desenvolvimento sustenta-se na necessidade de eliminar falhas na imunização, prevenir erros de tratamento e fornecer dados precisos para diagnósticos. O público-alvo abrange tutores contemporâneos com necessidades variadas e médicos veterinários que prec
 
 ## 1.1. Problema, Objetivos e Justificativa
 
-* **O Problema**:
+- **O Problema**:
 
-No cenário atual da rotina de cuidados animais, a gestão da saúde do pet sofre com a descontinuidade da informação e a ausência de centralização. O tutor frequentemente perde ou não localiza informações essenciais, como carteiras de vacinação, registros de alergias ou resultados de exames anteriores em momentos críticos, o que compromete e atrasa os atendimentos de urgência. 
+No cenário atual da rotina de cuidados animais, a gestão da saúde do pet sofre com a descontinuidade da informação e a ausência de centralização. O tutor frequentemente perde ou não localiza informações essenciais, como carteiras de vacinação, registros de alergias ou resultados de exames anteriores em momentos críticos, o que compromete e atrasa os atendimentos de urgência.
 
-Analisando de ponta a ponta, essa desorganização não é apenas uma questão burocrática, mas um sério gerador de risco clínico. Sem uma gestão bem definida, ocorrem falhas na imunização por descuido, necessidade de repetir exames invasivos sem necessidade real (com custo financeiro e físico duplicado) e, sobretudo, uma alta probabilidade de erros de tratamento, nos quais o tutor pode equivocar-se em doses ou horários de medicamentos prescritos. 
+Analisando de ponta a ponta, essa desorganização não é apenas uma questão burocrática, mas um sério gerador de risco clínico. Sem uma gestão bem definida, ocorrem falhas na imunização por descuido, necessidade de repetir exames invasivos sem necessidade real (com custo financeiro e físico duplicado) e, sobretudo, uma alta probabilidade de erros de tratamento, nos quais o tutor pode equivocar-se em doses ou horários de medicamentos prescritos.
 
-Além disso, no cotidiano da casa do tutor, surge o problema da invisibilidade dos padrões. O dono do animal presencia acontecimentos isolados, como uma mudança na alimentação seguida de um episódio de vômito horas depois, mas não consegue organizar essas observações. Como resultado, o tutor toma decisões sem fundamento e o veterinário não recebe as informações necessárias para converter esses indícios em medicina preventiva e diagnósticos precisos. 
+Além disso, no cotidiano da casa do tutor, surge o problema da invisibilidade dos padrões. O dono do animal presencia acontecimentos isolados, como uma mudança na alimentação seguida de um episódio de vômito horas depois, mas não consegue organizar essas observações. Como resultado, o tutor toma decisões sem fundamento e o veterinário não recebe as informações necessárias para converter esses indícios em medicina preventiva e diagnósticos precisos.
 
-* **Objetivo Geral**:
- Desenvolver uma aplicação distribuída, nos formatos Web e mobile, que atue como o dossiê de saúde definitivo do animal, solucionando o problema da fragmentação de registros através da centralização de dados dispersos em informação acionável e acessível em segundos.
+- **Objetivo Geral**:
+  Desenvolver uma aplicação distribuída, nos formatos Web e mobile, que atue como o dossiê de saúde definitivo do animal, solucionando o problema da fragmentação de registros através da centralização de dados dispersos em informação acionável e acessível em segundos.
 
-* **Objetivos Críticos Específicos (Mínimo de 3)**:
-  
-1.Garantir a segurança em tratamentos e imunizações através de governança de dados: Desenvolver módulos de "Vacinas" e "Medicamentos" onde a criação e edição das prescrições (posologia exata, frequência, cálculo de próxima dose) sejam de acesso exclusivo do perfil Veterinário, restabelecendo ao Tutor apenas a função de visualização e confirmação (check) da administração, mitigando os erros de tratamento. 
+- **Objetivos Críticos Específicos (Mínimo de 3)**:
 
-2.Implementar um diário de Rotina: Criar um "Diário do Pet" gerido integralmente pelo tutor para o registro de sintomas e rotina diária (vômitos, coceiras), permitindo que o sistema ilumine padrões de causa e efeito que serão visualizados de forma estruturada pelo médico veterinário em consultas. 
+  1.Garantir a segurança em tratamentos e imunizações através de governança de dados: Desenvolver módulos de "Vacinas" e "Medicamentos" onde a criação e edição das prescrições (posologia exata, frequência, cálculo de próxima dose) sejam de acesso exclusivo do perfil Veterinário, restabelecendo ao Tutor apenas a função de visualização e confirmação (check) da administração, mitigando os erros de tratamento.
 
-3.Estabelecer uma Memória Clínica interoperável: Construir um repositório digital de "Histórico Clínico e Exames" onde tanto tutores quanto veterinários possam adicionar documentos e eventos médicos colaborativamente, garantindo que o histórico acompanhe o animal de forma unificada e ágil. 
+  2.Implementar um diário de Rotina: Criar um "Diário do Pet" gerido integralmente pelo tutor para o registro de sintomas e rotina diária (vômitos, coceiras), permitindo que o sistema ilumine padrões de causa e efeito que serão visualizados de forma estruturada pelo médico veterinário em consultas.
 
-4.Estruturar o módulo de Consulta: disponibilizar um módulo dedicado às consultas, no qual o Veterinário mantenha controle completo sobre os registros clínicos gerados, e o Tutor acesse as informações conforme as regras de permissão estabelecidas para o seu perfil. 
+  3.Estabelecer uma Memória Clínica interoperável: Construir um repositório digital de "Histórico Clínico e Exames" onde tanto tutores quanto veterinários possam adicionar documentos e eventos médicos colaborativamente, garantindo que o histórico acompanhe o animal de forma unificada e ágil.
 
-5.Estruturar o módulo Financeiro: implementar o controle financeiro do sistema, de acesso exclusivo ao perfil Veterinário, com visibilidade concedida ao Tutor conforme a necessidade de cada situação. 
+  4.Estruturar o módulo de Consulta: disponibilizar um módulo dedicado às consultas, no qual o Veterinário mantenha controle completo sobre os registros clínicos gerados, e o Tutor acesse as informações conforme as regras de permissão estabelecidas para o seu perfil.
 
-6.Disponibilizar relatórios: permitir que tutores e veterinários gerem e acompanhem relatórios consolidados a partir dos dados registrados no sistema, apoiando decisões clínicas e o acompanhamento do histórico do animal. 
+  5.Estruturar o módulo Financeiro: implementar o controle financeiro do sistema, de acesso exclusivo ao perfil Veterinário, com visibilidade concedida ao Tutor conforme a necessidade de cada situação.
 
+  6.Disponibilizar relatórios: permitir que tutores e veterinários gerem e acompanhem relatórios consolidados a partir dos dados registrados no sistema, apoiando decisões clínicas e o acompanhamento do histórico do animal.
 
-* **Justificativa**:
-A motivação principal para o desenvolvimento desta aplicação é transcender a simples "organização" para entregar segurança real e eliminar a ansiedade da gestão de saúde animal. O desenvolvimento de um sistema com permissões baseadas em papéis justifica-se pelo fato de que a ausência de gestão centralizada gera o risco real de erros de dose. Um problema que não é hipotético: um estudo conduzido no Hospital Veterinário da Universidade Federal Rural da Amazônia, que analisou 406 receituários eletrônicos prescritos por veterinários residentes, constatou que todas as prescrições continham pelo menos um erro, sendo os mais frequentes a ausência da quantidade total de medicamento, siglas e abreviaturas incorretas e falhas na concentração informada. Outra fonte técnica estima que erros de dosagem afetam cerca de 10% dos casos clínicos na rotina veterinária, reforçando que mesmo profissionais experientes estão sujeitos a falhas de cálculo sob pressão de tempo.
+- **Justificativa**:
+  A motivação principal para o desenvolvimento desta aplicação é transcender a simples "organização" para entregar segurança real e eliminar a ansiedade da gestão de saúde animal. O desenvolvimento de um sistema com permissões baseadas em papéis justifica-se pelo fato de que a ausência de gestão centralizada gera o risco real de erros de dose. Um problema que não é hipotético: um estudo conduzido no Hospital Veterinário da Universidade Federal Rural da Amazônia, que analisou 406 receituários eletrônicos prescritos por veterinários residentes, constatou que todas as prescrições continham pelo menos um erro, sendo os mais frequentes a ausência da quantidade total de medicamento, siglas e abreviaturas incorretas e falhas na concentração informada. Outra fonte técnica estima que erros de dosagem afetam cerca de 10% dos casos clínicos na rotina veterinária, reforçando que mesmo profissionais experientes estão sujeitos a falhas de cálculo sob pressão de tempo.
 
-Ao aprofundar a aplicação em restrições onde apenas o veterinário insere a dose exata e o tutor apenas consome o alerta ativo, o software elimina a dependência da memória do tutor, garantindo que o tratamento seja seguido à risca.  
+Ao aprofundar a aplicação em restrições onde apenas o veterinário insere a dose exata e o tutor apenas consome o alerta ativo, o software elimina a dependência da memória do tutor, garantindo que o tratamento seja seguido à risca.
 
 Além disso, a escolha de focar em um histórico médico colaborativo justifica-se pela premissa de que o "histórico acompanha o animal, não a clínica". Isso assegura aos donos a certeza de que, em uma emergência ou viagem, um novo veterinário de referência receberá imediatamente o perfil compartilhado completo com exames e cirurgias, tendo tudo o que precisa para salvar o animal; eliminando a fragmentação de dados entre diferentes clínicas que hoje compromete a continuidade do cuidado.
 
@@ -125,6 +126,7 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 **Contexto:** Trabalha em uma clínica veterinária de médio porte e atende aproximadamente 15 animais por dia.
 
 **Objetivos**
+
 - Consultar rapidamente o histórico dos pacientes.
 - Registrar informações durante ou após uma consulta.
 - Acompanhar tratamentos e medicamentos prescritos.
@@ -132,11 +134,13 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 - Organizar sua agenda de consultas.
 
 **Dificuldades**
+
 - Informações dos pacientes ficam espalhadas entre fichas, mensagens e sistemas diferentes.
 - Perde tempo procurando resultados ou informações de consultas anteriores.
 - Tutores frequentemente não lembram quais medicamentos o animal está utilizando.
 
 **Necessidades no sistema**
+
 - Histórico de saúde centralizado.
 - Visualização rápida de medicamentos, vacinas e consultas.
 - Registro de diagnóstico e observações.
@@ -152,17 +156,20 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 **Contexto:** Além de realizar atendimentos, administra uma clínica com outros veterinários.
 
 **Objetivos**
+
 - Tornar o atendimento mais organizado.
 - Evitar perda de informações dos pacientes.
 - Facilitar a continuidade do atendimento entre diferentes veterinários.
 - Reduzir registros em papel.
 
 **Dificuldades**
+
 - Um mesmo animal pode ser atendido por diferentes profissionais.
 - Informações podem ficar incompletas ou duplicadas.
 - A equipe perde tempo buscando fichas antigas.
 
 **Necessidades no sistema**
+
 - Prontuário centralizado.
 - Histórico atualizado.
 - Identificação clara das consultas realizadas.
@@ -178,17 +185,20 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 **Contexto:** Bob é um animal idoso e possui problemas de saúde que exigem acompanhamento frequente e uso contínuo de medicamentos.
 
 **Objetivos**
+
 - Acompanhar o tratamento do Bob.
 - Consultar quais medicamentos ele utiliza.
 - Registrar mudanças no comportamento ou alimentação.
 - Acompanhar consultas frequentes.
 
 **Dificuldades**
+
 - Tem dificuldade para lembrar nomes de medicamentos.
 - Pode se confundir com diferentes horários e dosagens.
 - Não possui tanta familiaridade com sistemas complexos.
 
 **Necessidades no sistema**
+
 - Interface simples e legível.
 - Informações objetivas.
 - Histórico de medicamentos.
@@ -203,21 +213,24 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 **Contexto:** Casal de nômades digitais, tutores do "Zeus", um Border Collie que os acompanha em todas as trilhas e viagens, estão sempre cruzando fronteiras estaduais e frequentando novos ambientes com o pet.
 
 **Objetivos**
+
 - Ter acesso imediato à carteira de vacinação digital em aeroportos, hotéis e postos de fiscalização.
 - Garantir que a "Memória Clínica" do Zeus esteja disponível em qualquer cidade caso ele precise de atendimento urgente.
 - Centralizar resultados de exames de sangue e laudos para evitar repetições desnecessárias de procedimentos em novas clínicas.
 
 **Dificuldades**
+
 - Insegurança ao frequentar novos veterinários que não conhecem o histórico de alergias do Zeus.
 - Dificuldade em carregar pastas físicas de documentos durante as viagens.
 - Risco de atrasar diagnósticos por falta de comunicação entre diferentes clínicas de diferentes regiões.
 
-**Necessidades no sistema** 
+**Necessidades no sistema**
+
 - Acesso rápido e offline-friendly ao histórico de saúde do pet.
 - Compartilhamento do perfil do pet com novos veterinários.
 - Repositório centralizado de exames e laudos.
 
-**Uso de tecnologia:** Alto. 
+**Uso de tecnologia:** Alto.
 
 ## 5. Estudante universitária
 
@@ -227,17 +240,20 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 **Contexto:** Mora sozinha com sua gata e utiliza principalmente o celular para organizar compromissos.
 
 **Objetivos**
+
 - Acompanhar vacinas da Luna.
 - Marcar consultas pelo celular.
 - Registrar informações sobre comportamento e sintomas.
 - Consultar rapidamente recomendações do veterinário.
 
 **Dificuldades**
+
 - Esquece datas de vacinação.
 - Perde documentos físicos da clínica.
 - Nem sempre lembra quando determinado sintoma começou.
 
 **Necessidades no sistema**
+
 - Aplicativo mobile simples.
 - Histórico de saúde.
 - Anotações.
@@ -246,13 +262,15 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 
 **Uso de tecnologia:** Muito alto.
 
-## Mapa de Interesses dos Stakeholders 
+## Mapa de Interesses dos Stakeholders
 
 **Stakeholders Diretos (Atores principais):**
+
 - Tutores de pets (usuários mobile e web) — personas 3, 4 e 5.
 - Veterinários e clínicas veterinárias (usuários web) — personas 1 e 2.
 
 **Stakeholders Indiretos (Quem é impactado pelo sistema):**
+
 - Equipe de desenvolvimento (Devs 1–6) — responsáveis pela manutenção e evolução do sistema.
 - Administradores de infraestrutura (cloud/NoSQL) — responsáveis pela disponibilidade e escalabilidade.
 - Fornecedores de serviços de notificação (Firebase/SendGrid) — dependência para RF-10.
@@ -266,53 +284,57 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 
 ### Requisitos Funcionais (RF)
 
-| ID | Descrição do Requisito | Canal Prático (Onde ocorre?) | Prioridade | Rubrica Associada |
-| :---: | :--- | :---: | :---: | :---: |
-| **RF-01** | O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma. | Web / Móvel | Alta | H37a, H38a |
-| **RF-02** | O sistema deve permitir o gerenciamento completo do cadastro de animais, armazenando informações fixas e variáveis. | Web / Móvel | Alta | H37a, H38a |
-| **RF-03** | O sistema deve permitir o gerenciamento completo do histórico de vacinação, incluindo registro de doses e upload de comprovantes digitais. | Web / Móvel | Alta | H37a, H38a |
-| **RF-04** | O sistema deve permitir o gerenciamento completo de tratamentos temporários, crônicos e recorrentes, incluindo a atualização do status de administração. | Web / Móvel | Alta | H37a, H38a |
-| **RF-05** | O sistema deve permitir o gerenciamento completo de um repositório digital para armazenamento de exames, cirurgias, diagnósticos e documentos médicos. | Web / Móvel | Alta | H37a, H38a |
-| **RF-06** | O sistema deve permitir o gerenciamento completo de registros de consultas clínicas. | Web / Móvel | Alta | H37a, H38a |
-| **RF-07** | O sistema deve permitir o gerenciamento completo de agendamentos no calendário, incluindo consultas e rotinas com suporte a recorrência automática. | Web / Móvel | Média | H37a, H38a |
-| **RF-08** | O sistema deve permitir o gerenciamento completo de um diário para o registro de ocorrências e observações rotineiras do animal. | Web / Móvel | Média | H37a, H38a |
-| **RF-09** | O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis. | Web / Móvel | Média | H37a, H38a |
-| **RF-10** | O sistema deve permitir a configuração e o disparo automático de notificações por e-mail e push sobre eventos importantes. | API / Backend | Média | H36a |
-| **RF-11** | O sistema deve permitir o gerenciamento completo da geração e exportação de relatórios baseados nas informações armazenadas. | Web | Baixa | H37a |
-| **RF-12** | O sistema deve permitir o gerenciamento completo de um módulo financeiro voltado para controle de receitas, despesas e faturamentos. | Web | Baixa | H37a |
+|    ID     | Descrição do Requisito                                                                                                                                   | Canal Prático (Onde ocorre?) | Prioridade | Rubrica Associada |
+| :-------: | :------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------: | :--------: | :---------------: |
+| **RF-01** | O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.                                                        |         Web / Móvel          |    Alta    |    H37a, H38a     |
+| **RF-02** | O sistema deve permitir o gerenciamento completo do cadastro de animais, armazenando informações fixas e variáveis.                                      |         Web / Móvel          |    Alta    |    H37a, H38a     |
+| **RF-03** | O sistema deve permitir o gerenciamento completo do histórico de vacinação, incluindo registro de doses e upload de comprovantes digitais.               |         Web / Móvel          |    Alta    |    H37a, H38a     |
+| **RF-04** | O sistema deve permitir o gerenciamento completo de tratamentos temporários, crônicos e recorrentes, incluindo a atualização do status de administração. |         Web / Móvel          |    Alta    |    H37a, H38a     |
+| **RF-05** | O sistema deve permitir o gerenciamento completo de um repositório digital para armazenamento de exames, cirurgias, diagnósticos e documentos médicos.   |         Web / Móvel          |    Alta    |    H37a, H38a     |
+| **RF-06** | O sistema deve permitir o gerenciamento completo de registros de consultas clínicas.                                                                     |         Web / Móvel          |    Alta    |    H37a, H38a     |
+| **RF-07** | O sistema deve permitir o gerenciamento completo de agendamentos no calendário, incluindo consultas e rotinas com suporte a recorrência automática.      |         Web / Móvel          |   Média    |    H37a, H38a     |
+| **RF-08** | O sistema deve permitir o gerenciamento completo de um diário para o registro de ocorrências e observações rotineiras do animal.                         |         Web / Móvel          |   Média    |    H37a, H38a     |
+| **RF-09** | O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis.                             |         Web / Móvel          |   Média    |    H37a, H38a     |
+| **RF-10** | O sistema deve permitir a configuração e o disparo automático de notificações por e-mail e push sobre eventos importantes.                               |        API / Backend         |   Média    |       H36a        |
+| **RF-11** | O sistema deve permitir o gerenciamento completo da geração e exportação de relatórios baseados nas informações armazenadas.                             |             Web              |   Baixa    |       H37a        |
+| **RF-12** | O sistema deve permitir o gerenciamento completo de um módulo financeiro voltado para controle de receitas, despesas e faturamentos.                     |             Web              |   Baixa    |       H37a        |
 
 ### Requisitos Não Funcionais (RNF)
 
-| ID | Descrição do Requisito Técnico | Categoria | Prioridade | Rubrica Associada |
-| :---: | :--- | :---: | :---: | :---: |
-| **RNF-01** | O sistema deve operar de forma híbrida ou nativa nos sistemas operacionais móveis Android e iOS, além de ser acessível através dos principais navegadores web do mercado (Google Chrome, Safari, Firefox e Edge). | Portabilidade | Alta | H37a, H38a |
-| **RNF-02** | A interface da versão web deve ser totalmente responsiva (adaptando-se a resoluções de desktop, tablets e smartphones), enquanto o aplicativo móvel deve seguir as diretrizes de usabilidade e design de interface (UI/UX) específicas para telas de toque. | Usabilidade | Alta | H37a, H38a |
-| **RNF-03** | O sistema deve garantir a privacidade dos usuários em conformidade com a Lei Geral de Proteção de Dados (LGPD), utilizando criptografia ponta a ponta para o armazenamento de senhas e dados sensíveis de tutores e veterinários. | Segurança | Alta | H35a, H36a |
-| **RNF-04** | O sistema deve processar e retornar operações básicas de CRUD e transições de tela em um tempo máximo de 3 segundos, independentemente de o acesso estar sendo feito via web ou aplicativo móvel (considerando uma conexão de internet estável). | Desempenho | Alta | H35a, H36a |
-| **RNF-05** | O sistema deve utilizar uma arquitetura de banco de dados e armazenamento de arquivos (como fotos, exames e comprovantes de vacina) hospedada em nuvem, garantindo a sincronização em tempo real entre as plataformas web e mobile e permitindo a escalabilidade do servidor. | Arquitetura | Média | H35a |
-| **RNF-06** | O sistema deve possuir uma arquitetura que garanta alta disponibilidade, com um tempo de atividade (uptime) mínimo de 99,9% ao mês, assegurando que o histórico clínico e de emergências do pet estejam acessíveis sempre que necessário. | Disponibilidade | Baixa | H35a |
+|     ID     | Descrição do Requisito Técnico                                                                                                                                                                                                                                                |    Categoria    | Prioridade | Rubrica Associada |
+| :--------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------: | :--------: | :---------------: |
+| **RNF-01** | O sistema deve operar de forma híbrida ou nativa nos sistemas operacionais móveis Android e iOS, além de ser acessível através dos principais navegadores web do mercado (Google Chrome, Safari, Firefox e Edge).                                                             |  Portabilidade  |    Alta    |    H37a, H38a     |
+| **RNF-02** | A interface da versão web deve ser totalmente responsiva (adaptando-se a resoluções de desktop, tablets e smartphones), enquanto o aplicativo móvel deve seguir as diretrizes de usabilidade e design de interface (UI/UX) específicas para telas de toque.                   |   Usabilidade   |    Alta    |    H37a, H38a     |
+| **RNF-03** | O sistema deve garantir a privacidade dos usuários em conformidade com a Lei Geral de Proteção de Dados (LGPD), utilizando criptografia ponta a ponta para o armazenamento de senhas e dados sensíveis de tutores e veterinários.                                             |    Segurança    |    Alta    |    H35a, H36a     |
+| **RNF-04** | O sistema deve processar e retornar operações básicas de CRUD e transições de tela em um tempo máximo de 3 segundos, independentemente de o acesso estar sendo feito via web ou aplicativo móvel (considerando uma conexão de internet estável).                              |   Desempenho    |    Alta    |    H35a, H36a     |
+| **RNF-05** | O sistema deve utilizar uma arquitetura de banco de dados e armazenamento de arquivos (como fotos, exames e comprovantes de vacina) hospedada em nuvem, garantindo a sincronização em tempo real entre as plataformas web e mobile e permitindo a escalabilidade do servidor. |   Arquitetura   |   Média    |       H35a        |
+| **RNF-06** | O sistema deve possuir uma arquitetura que garanta alta disponibilidade, com um tempo de atividade (uptime) mínimo de 99,9% ao mês, assegurando que o histórico clínico e de emergências do pet estejam acessíveis sempre que necessário.                                     | Disponibilidade |   Baixa    |       H35a        |
 
 ---
 
+## 2.2. Diagrama de caso de uso
+
+![alt text](<img/Diagrama de caso de uso prontuário pet 3.drawio.png>)
+
 # 3. Catálogo de Serviços Web
 
-*(Esta seção atende diretamente à rubrica **H34a**)*
+_(Esta seção atende diretamente à rubrica **H34a**)_
 
 [Análise técnica de como a lógica de TI será gerenciada. No contexto de Aplicações Distribuídas, descreva quais serviços do sistema são executados como processos independentes ou acoplados].
 
 Use a tabela abaixo para mapear a Gestão de Serviços de TI que o grupo irá disponibilizar:
 
-| Serviço de TI | Canal de Comunicação | Nível de Serviço (SLA) Esperado | Mecanismo de Monitoração | Responsável |
-| :--- | :---: | :---: | :--- | :---: |
-| **Serviço de Autenticação Centralizado (Identity)** | JSON / HTTPS | 99.9% de uptime / Up em < 2s pós queda | LOGs de Auditoria / Middleware de telemetria | [Nome do Aluno] |
-| **Serviço de Processamento de Pagamento** | Mensageria / AMQP | Processamento em no máximo 10 segundos | Fila Morta (Dead Letter Queues) | [Nome do Aluno] |
-| **Serviço de Geolocalização em Tempo Real** | WebSockets | Latência máxima de sincronismo < 300ms | Heartbeats a cada 5 segundos | [Nome do Aluno] |
+| Serviço de TI                                       | Canal de Comunicação |    Nível de Serviço (SLA) Esperado     | Mecanismo de Monitoração                     |   Responsável   |
+| :-------------------------------------------------- | :------------------: | :------------------------------------: | :------------------------------------------- | :-------------: |
+| **Serviço de Autenticação Centralizado (Identity)** |     JSON / HTTPS     | 99.9% de uptime / Up em < 2s pós queda | LOGs de Auditoria / Middleware de telemetria | [Nome do Aluno] |
+| **Serviço de Processamento de Pagamento**           |  Mensageria / AMQP   | Processamento em no máximo 10 segundos | Fila Morta (Dead Letter Queues)              | [Nome do Aluno] |
+| **Serviço de Geolocalização em Tempo Real**         |      WebSockets      | Latência máxima de sincronismo < 300ms | Heartbeats a cada 5 segundos                 | [Nome do Aluno] |
 
 ---
 
 # 4. Arquitetura da Solução
 
-*(Esta seção atende diretamente à rubrica **H35a**)*
+_(Esta seção atende diretamente à rubrica **H35a**)_
 
 ## 4.1. Diagrama de Arquitetura
 
@@ -356,21 +378,22 @@ graph TD
 
 Descreva e justifique as escolhas da pilha de desenvolvimento distribuída:
 
-* **Backend / API**: [Ex: Node.js (TypeScript) ou .NET 8 (C#) ou Spring Boot (Java)]. *Justificativa técnica baseada em performance concorrente.*
-* **Frontend Web**: [Ex: React ou Angular]. *Justificativa com foco no dinamismo e Single Page Application.*
-* **Frontend Móvel**: [Ex: React Native via Expo]. *Enquadramento das características nativas necessárias (câmera, sensores, offline).*
-* **Banco de Dados**: [Ex: PostgreSQL e Redis]. *Papel de persistência relacional ácida e cache em memória distributed.*
-* **Hospedagem em Nuvem**: [Ex: AWS para API e Banco de Dados, Vercel para interface Web, e Expo Go / APK para Mobile].
+- **Backend / API**: [Ex: Node.js (TypeScript) ou .NET 8 (C#) ou Spring Boot (Java)]. _Justificativa técnica baseada em performance concorrente._
+- **Frontend Web**: [Ex: React ou Angular]. _Justificativa com foco no dinamismo e Single Page Application._
+- **Frontend Móvel**: [Ex: React Native via Expo]. _Enquadramento das características nativas necessárias (câmera, sensores, offline)._
+- **Banco de Dados**: [Ex: PostgreSQL e Redis]. _Papel de persistência relacional ácida e cache em memória distributed._
+- **Hospedagem em Nuvem**: [Ex: AWS para API e Banco de Dados, Vercel para interface Web, e Expo Go / APK para Mobile].
 
 ---
 
 # 5. Especificação de Contratos de APIs
 
-*(Esta seção atende diretamente à rubrica **H36a**)*
+_(Esta seção atende diretamente à rubrica **H36a**)_
 
 [Definição formal dos endpoints chaves de comunicação que servirão para o desenvolvimento na Etapa 2.]
 
 ### Endpoint Exemplo 1: Autenticação de Usuários (`/api/v1/auth/login`)
+
 - **Método**: `POST`
 - **Payload de Requisição**:
   ```json
@@ -389,6 +412,7 @@ Descreva e justifique as escolhas da pilha de desenvolvimento distribuída:
   ```
 
 ### Endpoint Exemplo 2: Recuperação de Dados do Usuário (`/api/v1/users/{id}`)
+
 - **Método**: `GET`
 - ...
 
@@ -396,30 +420,34 @@ Descreva e justifique as escolhas da pilha de desenvolvimento distribuída:
 
 # 6. Projeto do Frontend Web
 
-*(Esta seção atende diretamente à rubrica **H37a**)*
+_(Esta seção atende diretamente à rubrica **H37a**)_
 
 [Aqui o grupo deve descrever as interações que o usuário do canal Web executará de forma responsiva.]
 
 ### 6.1. Relação de Telas do Sistema Web:
+
 - **Tela 1: Dashboard Administrativo**: [Descreva que informações e gráficos estarão expostos na console]
 - **Tela 2: Cadastro de Entidades**: ...
 
 ### 6.2. Wireframes Web:
+
 [Insira aqui os esboços que demonstram visualmente os layouts desktop, explicando onde haverá consumo assíncrono das APIs mapeadas]
 
 ---
 
 # 7. Projeto do Frontend Móvel
 
-*(Esta seção atende diretamente à rubrica **H38a**)*
+_(Esta seção atende diretamente à rubrica **H38a**)_
 
 [Aqui deve ser demonstrada a preocupação espacial e gestual exclusiva do ecossistema móvel.]
 
 ### 7.1. Fluxograma de Navegação (Navegabilidade):
+
 - **Tela 1: Tela de Entrada e Login**: [Explique o formulário nativo]
 - **Tela 2: Tela Principal com Mapa / Listagem Interativa**: ...
 
 ### 7.2. Wireframes Móveis:
+
 [Insira aqui o link ou imagens dos wireframes desenhados para telefones. Demonstre usabilidade focada em uma mão, menus hamburguer, navegação por guias (tabs) e comportamentos de transição de tela.]
 
 ---
@@ -428,6 +456,6 @@ Descreva e justifique as escolhas da pilha de desenvolvimento distribuída:
 
 [Utilize literatura formal para dar suporte técnico ao seu planejamento.]
 
-1. **SOMMERVILLE, Ian**. *Engenharia de Software*. 10. ed. São Paulo: Pearson, 2011.
-2. **COULOURIS, George et al**. *Sistemas Distribuídos: conceitos e projeto*. 5. ed. Porto Alegre: Bookman, 2013.
-3. **FIELDING, Roy Thomas**. *Architectural Styles and the Design of Network-based Software Architectures*. Dissertação (Doutorado) - University of California, Irvine, 2000.
+1. **SOMMERVILLE, Ian**. _Engenharia de Software_. 10. ed. São Paulo: Pearson, 2011.
+2. **COULOURIS, George et al**. _Sistemas Distribuídos: conceitos e projeto_. 5. ed. Porto Alegre: Bookman, 2013.
+3. **FIELDING, Roy Thomas**. _Architectural Styles and the Design of Network-based Software Architectures_. Dissertação (Doutorado) - University of California, Irvine, 2000.
