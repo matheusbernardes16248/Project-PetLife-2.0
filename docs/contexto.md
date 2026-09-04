@@ -421,39 +421,71 @@ _(Esta seção atende diretamente à rubrica **H35a**)_
 
 ## 4.1. Diagrama de Arquitetura
 
-[Insira aqui o link ou imagem do Diagrama de Componentes que demonstra fisicamente a distribuição do seu sistema. Mostre o fluxo de chamadas entre as interfaces Web e Mobile passando pelo API Gateway/API Backend, e a consequente comunicação com Bancos de Dados e Serviços de mensageria ou serviços externos.]
+O Prontuário Pet Inteligente foi concebido sob o modelo de Aplicação Distribuída e Desacoplada, articulando clientes heterogêneos (Web e Mobile), um Backend centralizado em serviços de domínio e uma camada de serviços externos especializados. Essa abordagem garante alta escalabilidade, manutenibilidade e separação clara de responsabilidades, atendendo simultaneamente aos requisitos de alta disponibilidade para o ecossistema clínico e de agilidade no acompanhamento cotidiano por parte dos tutores.
 
 ```mermaid
-graph TD
-    subgraph Clientes [Camada de Interface]
-        Web[Interface Web: React/Vue/HTML]
-        Mobile[Interface Móvel: React Native/Flutter]
+flowchart TD
+    subgraph clientes [Clientes]
+        mobile["Aplicativo mobile<br/>Expo / React Native"]
+        web["Aplicação web<br/>Next.js"]
     end
 
-    subgraph Roteamente [API Gateway / Roteador]
-        GW[Serviço Gateway / Proxy Reverso]
+    subgraph backend [Backend]
+        api["API REST<br/>.NET"]
+        domain["Serviços de domínio<br/>Pets e permissões"]
+        scheduler["Scheduler<br/>Jobs agendados"]
     end
 
-    subgraph Backend [Serviços Distribuídos]
-        Auth[Serviço de Autenticação - JWT]
-        Core[API Principal - Lógica de Negócio]
-        Notif[Serviço Assíncrono de Notificação]
+    subgraph externos [Serviços externos]
+        keycloak["Keycloak<br/>OIDC / JWT"]
+        mongo["MongoDB Atlas<br/>Banco principal"]
+        cloudinary["Cloudinary<br/>Upload assinado"]
+        notify["Notificações<br/>FCM + SendGrid"]
     end
 
-    subgraph Dados [Camada de Dados]
-        DB[Banco de Dados Relacionado: SQL Server/Postgres]
-        NoSQL[Banco Chave-Valor: Redis ou MongoDB]
-    end
-
-    Web -->|HTTPS| GW
-    Mobile -->|HTTPS / WSS| GW
-    GW -->|Internal Route| Auth
-    GW -->|Internal Route| Core
-    Core -->|Event/PubSub| Notif
-    Auth -->|Queries| DB
-    Core -->|Queries| DB
-    Core -->|Caching| NoSQL
+    mobile -->|"HTTPS / REST + JWT"| api
+    web -->|"HTTPS / REST + JWT"| api
+    mobile -->|"OIDC"| keycloak
+    web -->|"OIDC"| keycloak
+    api --> keycloak
+    api --> domain
+    api --> scheduler
+    domain --> mongo
+    domain --> cloudinary
+    scheduler --> notify
 ```
+
+### App Mobile: Expo / React Native 
+
+Justificativa: O público-alvo de tutores necessita de uma solução nativa e fluida para o uso cotidiano no smartphone (registro de sintomas no Diário do Pet, alertas de medicação e visualização rápida da carteira de vacinação). A escolha do ecossistema React Native com Expo permite o desenvolvimento unificado para Android e iOS a partir de uma única base de código, reduzindo o Time-to-Market. Além disso, a plataforma oferece integração nativa simplificada com APIs do dispositivo (câmera para captura de laudos e sistema de Notificações Push locais/remotas), garantindo uma excelente experiência de uso (UX).
+
+### Web: Next.js (React) 
+
+Justificativa: A rotina técnica dos médicos veterinários (consultas detalhadas, emissão de prontuários, gestão do Módulo Financeiro e visualização de relatórios consolidados) exige telas densas, navegação ágil e foco em produtividade desktop. O Next.js foi selecionado por combinar a reatividade do React com recursos avançados de Server-Side Rendering (SSR) e Static Site Generation (SSG). Isso assegura alto desempenho de carregamento, roteamento robusto e otimização de renderização para dashboards complexos e gestão de formulários clínicos.
+
+### Backend: .Net 
+
+Justificativa: O .NET (C#) foi escolhido como motor principal do backend devido ao seu desempenho de alto nível em concorrência, tipagem estática forte e maturidade para a implementação de arquiteturas orientadas ao domínio (Domain-Driven Design - DDD) e nossa familiaridade, visto que, já foi utilizado em semestres passados. A robustez do .NET facilita o isolamento das regras de negócio do Prontuário, Diário, Vacinas e Financeiro. A tipagem estática e o ecossistema de validações e segurança do .NET minimizam falhas em tempo de execução na manipulação de cálculos de doses e regras fiscais/financeiras.
+
+### Scheduler (Jobs Agendados) 
+
+Justificativa: A prevenção de falhas no tratamento e a adesão ao plano vacinal dependem de rotinas assíncronas. O componente Scheduler integrado à aplicação backend é responsável por orquestrar tarefas em segundo plano (Background Jobs), tais como: 
+
+- Cálculo e disparo de notificações para próximas doses de medicamentos e reforços vacinais.
+- Geração e envio de resumos e relatórios consolidados periódicos.
+- Processamento assíncrono de conciliações financeiras e limpezas de estado.
+
+- ### Banco de Dados Principal: MongoDB Atlas 
+
+Justificativa: O MongoDB Atlas foi selecionado como repositório principal devido à flexibilidade de schema inerente aos bancos orientados a documentos NoSQL. O histórico de saúde de um pet é altamente dinâmico: diferentes espécies e casos clínicos exigem estruturas de dados variáveis no Diário do Pet, laudos com campos heterogêneos e evoluções médicas sem estrutura fixa. A escalabilidade nativa em nuvem e a capacidade do MongoDB de lidar com documentos agregados e complexos otimizam a leitura rápida do histórico completo do animal em segundos durante emergências. (Nota: Para garantir a consistência de operações do Módulo Financeiro e atualizações simultâneas de prontuário, são utilizadas as transações ACID multi-documento nativas do MongoDB).
+
+### Armazenamento de Arquivos: Cloudinary (Upload Assinado) 
+
+Justificativa: Exames de imagem, laudos laboratoriais em PDF e fotos anexadas ao diário geram volumosos dados binários. Ao integrar o Cloudinary, a aplicação adota a estratégia de Upload Assinado: o backend .NET autoriza a transação gerando uma assinatura segura, e o cliente (Web ou Mobile) realiza o upload diretamente para o Cloudinary. Isso reduz o consumo de banda e recursos do servidor de API, acelera a entrega de arquivos via rede de distribuição de conteúdo (CDN) e garante a otimização automática de imagens. 
+
+### Keycloak (IAM)
+
+Justificativa: Para a camada de Autenticação e Autorização, foi adotado o Keycloak como Gerenciador de Identidades e Acessos (Identity and Access Management - IAM) dedicado. Essa decisão isola a complexidade de segurança da API principal e alinha a arquitetura aos padrões de mercado OAuth 2.0 e OpenID Connect (OIDC).
 
 ---
 
