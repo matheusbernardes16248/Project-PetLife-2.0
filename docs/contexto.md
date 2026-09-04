@@ -280,7 +280,7 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 
 # 2. Especificações do Projeto
 
-## 2.1. Requisitos Funcionais e Não Funcionais
+## 2.1. Requisitos Funcionais, Não Funcionais e Restriçoes
 
 ### Requisitos Funcionais (RF)
 
@@ -309,6 +309,14 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 | **RNF-04** | O sistema deve processar e retornar operações básicas de CRUD e transições de tela em um tempo máximo de 3 segundos, independentemente de o acesso estar sendo feito via web ou aplicativo móvel (considerando uma conexão de internet estável).                              |   Desempenho    |    Alta    |    H35a, H36a     |
 | **RNF-05** | O sistema deve utilizar uma arquitetura de banco de dados e armazenamento de arquivos (como fotos, exames e comprovantes de vacina) hospedada em nuvem, garantindo a sincronização em tempo real entre as plataformas web e mobile e permitindo a escalabilidade do servidor. |   Arquitetura   |   Média    |       H35a        |
 | **RNF-06** | O sistema deve possuir uma arquitetura que garanta alta disponibilidade, com um tempo de atividade (uptime) mínimo de 99,9% ao mês, assegurando que o histórico clínico e de emergências do pet estejam acessíveis sempre que necessário.                                     | Disponibilidade |   Baixa    |       H35a        |
+
+### Restrições (RT)
+
+| ID | Restrição |
+| :--- | :--- |
+| **RT-01** | O back-end do sistema deve ser obrigatoriamente estruturado em uma arquitetura de microsserviços, dividindo as regras de negócio em domínios independentes (ex: Serviço de Autenticação, Serviço Clínico, Serviço de Notificações). É expressamente proibido o desenvolvimento de uma arquitetura monolítica. |
+| **RT-02** | Cada microsserviço deve possuir seu próprio banco de dados isolado. O acesso ou alteração de dados de um microsserviço por outro deve ser feito de forma indireta, sendo vetado o compartilhamento de um único banco de dados centralizado para todo o sistema. |
+| **RT-03** | A comunicação do front-end (aplicativo mobile e interface web) com os microsserviços, bem como a comunicação síncrona entre os próprios microsserviços, deve ocorrer exclusivamente através de APIs RESTful (utilizando protocolos HTTP/HTTPS e formato JSON). |
 
 ---
 
