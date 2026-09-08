@@ -1,0 +1,23 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+secrets.json
+
+# Node / Frontend / Mobile
+node_modules/
+.expo/
+dist/
+build/
+.env
+.env.local
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
