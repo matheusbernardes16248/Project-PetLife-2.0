@@ -4,6 +4,7 @@ obj/
 *.user
 *.suo
 secrets.json
+src/backend/appsettings.Development.json
 
 # Node / Frontend / Mobile
 node_modules/
