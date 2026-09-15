@@ -22,3 +22,5 @@ build/
 # OS
 .DS_Store
 Thumbs.db
+src/backend/appsettings.Development.json
+src/backend/appsettings.Development.json
