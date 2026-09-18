@@ -23,10 +23,13 @@ jobs:
           dotnet-version: '9.0.x'  
 
       - name: Restore dependencies
-        run: dotnet restore   src/backend/PetLife.Api.csproj
+        run: dotnet restore   src/backend/PetLife.Api.slnx
 
       - name: Build
-        run: dotnet build src/backend/PetLife.Api.csproj --no-restore --configuration Release
-
+        run: dotnet build src/backend/PetLife.Api.slnx --no-restore --configuration Release
+      
+      - name: Rodar testes unitários
+        run: dotnet test src/backend/PetLife.Api.slnx --no-build --configuration Release
+      
 
     
