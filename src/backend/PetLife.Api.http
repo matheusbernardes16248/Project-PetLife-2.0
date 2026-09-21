@@ -1,6 +1,52 @@
 @PetLife.Api_HostAddress = http://localhost:5210
 
-GET {{PetLife.Api_HostAddress}}/weatherforecast/
+### Listar todos os pets
+GET {{PetLife.Api_HostAddress}}/api/pets
 Accept: application/json
+
+###
+
+### Listar pets por tutor_id (compatível com mobile)
+GET {{PetLife.Api_HostAddress}}/api/pets?tutor_id=tutor-teste-123
+Accept: application/json
+
+###
+
+### Cadastrar novo pet (payload enviado pelo add-pet.tsx)
+POST {{PetLife.Api_HostAddress}}/api/pets
+Content-Type: application/json
+
+{
+  "nome": "Rex",
+  "tutor_id": "tutor-teste-123",
+  "especie": "Cachorro",
+  "raca": "Golden Retriever",
+  "peso_kg": 28.5,
+  "data_nascimento": "2021-05-10",
+  "microchip": "123456789012345",
+  "foto_url": "https://res.cloudinary.com/exemplo/image/upload/rex.jpg"
+}
+
+###
+
+### Buscar pet por ID (substitua pelo ID gerado)
+GET {{PetLife.Api_HostAddress}}/api/pets/ID_DO_PET_AQUI
+Accept: application/json
+
+###
+
+### Atualizar pet
+PUT {{PetLife.Api_HostAddress}}/api/pets/ID_DO_PET_AQUI
+Content-Type: application/json
+
+{
+  "nome": "Rex Atualizado",
+  "peso_kg": 29.0
+}
+
+###
+
+### Excluir pet
+DELETE {{PetLife.Api_HostAddress}}/api/pets/ID_DO_PET_AQUI
 
 ###
