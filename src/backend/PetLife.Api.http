@@ -1,5 +1,62 @@
 @PetLife.Api_HostAddress = http://localhost:5210
 
+### ========================================
+### 🔐 AUTENTICAÇÃO E USUÁRIOS
+### ========================================
+
+### 1. Registrar Usuário - Tutor
+POST {{PetLife.Api_HostAddress}}/api/users/register
+Content-Type: application/json
+
+{
+  "email": "tutor.lucas@petlife.com",
+  "name": "Lucas Costa",
+  "password": "SenhaForte123",
+  "confirmPassword": "SenhaForte123",
+  "role": "Tutor",
+  "telefone": "31999998888"
+}
+
+###
+
+### 2. Registrar Usuário - Veterinário (com CRMV)
+POST {{PetLife.Api_HostAddress}}/api/users/register
+Content-Type: application/json
+
+{
+  "email": "dra.paula@petlife.com",
+  "name": "Dra. Paula Fernandes",
+  "password": "SenhaForte123",
+  "confirmPassword": "SenhaForte123",
+  "role": "Veterinário",
+  "crmv": "CRMV-MG 12345",
+  "telefone": "31988887777"
+}
+
+###
+
+### 3. Login (Retorna Token JWT e Perfil Completo)
+POST {{PetLife.Api_HostAddress}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "tutor.lucas@petlife.com",
+  "password": "SenhaForte123"
+}
+
+###
+
+### 4. Obter Perfil do Usuário Autenticado (substitua pelo token retornado no login)
+GET {{PetLife.Api_HostAddress}}/api/users/me
+Authorization: Bearer SEU_TOKEN_JWT_AQUI
+Accept: application/json
+
+###
+
+### ========================================
+### 🐾 CRUD DE PETS
+### ========================================
+
 ### Listar todos os pets
 GET {{PetLife.Api_HostAddress}}/api/pets
 Accept: application/json
@@ -18,7 +75,7 @@ Content-Type: application/json
 
 {
   "nome": "Rex",
-  "tutor_id": "tutor-teste-123",
+  "tutor_id": "ba6bad76-da20-422c-b4e0-fa77fab35477",
   "especie": "Cachorro",
   "raca": "Golden Retriever",
   "peso_kg": 28.5,
@@ -30,13 +87,13 @@ Content-Type: application/json
 ###
 
 ### Buscar pet por ID (substitua pelo ID gerado)
-GET {{PetLife.Api_HostAddress}}/api/pets/ID_DO_PET_AQUI
+GET {{PetLife.Api_HostAddress}}/api/pets/325013bf-8a3e-45d1-a5bc-1dcef3979ae3
 Accept: application/json
 
 ###
 
 ### Atualizar pet
-PUT {{PetLife.Api_HostAddress}}/api/pets/ID_DO_PET_AQUI
+PUT {{PetLife.Api_HostAddress}}/api/pets/325013bf-8a3e-45d1-a5bc-1dcef3979ae3
 Content-Type: application/json
 
 {
@@ -47,6 +104,6 @@ Content-Type: application/json
 ###
 
 ### Excluir pet
-DELETE {{PetLife.Api_HostAddress}}/api/pets/ID_DO_PET_AQUI
+DELETE {{PetLife.Api_HostAddress}}/api/pets/325013bf-8a3e-45d1-a5bc-1dcef3979ae3
 
 ###

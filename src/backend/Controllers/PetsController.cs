@@ -24,7 +24,8 @@ namespace PetLife.Api.Controllers
 
                 if (string.IsNullOrWhiteSpace(tutorId) && User.Identity?.IsAuthenticated == true)
                 {
-                    var currentUserId = _userManager.GetUserId(User);
+                    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value 
+                                        ?? _userManager.GetUserId(User);
                     if (!string.IsNullOrEmpty(currentUserId) && User.IsInRole("Tutor"))
                     {
                         tutorId = currentUserId;
@@ -72,7 +73,8 @@ namespace PetLife.Api.Controllers
                 var tutorId = model.TutorId;
                 if (string.IsNullOrWhiteSpace(tutorId) && User.Identity?.IsAuthenticated == true)
                 {
-                    tutorId = _userManager.GetUserId(User);
+                    tutorId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value 
+                              ?? _userManager.GetUserId(User);
                 }
 
                 if (string.IsNullOrWhiteSpace(tutorId))
