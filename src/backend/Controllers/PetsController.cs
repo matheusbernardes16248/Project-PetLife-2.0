@@ -8,10 +8,11 @@ namespace PetLife.Api.Controllers
     [ApiController]
     [Route("api/[controller]")]
     [Route("[controller]")]
-    public class PetsController(IPetService petService, UserManager<User> userManager) : ControllerBase
+    public class PetsController(IPetService petService, UserManager<User> userManager, ICloudinaryService cloudinaryService) : ControllerBase
     {
         private readonly IPetService _petService = petService;
         private readonly UserManager<User> _userManager = userManager;
+        private readonly ICloudinaryService _cloudinaryService = cloudinaryService;
 
         [HttpGet]
         public async Task<IActionResult> GetAll(
@@ -134,6 +135,59 @@ namespace PetLife.Api.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, new { Message = $"Erro ao excluir pet: {ex.Message}" });
+            }
+        }
+
+        [HttpPost("{id}/photo")]
+        [HttpPost("{id}/foto")]
+        public async Task<IActionResult> UploadPhoto(string id, IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+            {
+                return BadRequest(new { Message = "Nenhum arquivo de imagem foi enviado." });
+            }
+
+            try
+            {
+                var updatedPet = await _petService.UploadPhotoAsync(id, file);
+                if (updatedPet == null)
+                {
+                    return NotFound(new { Message = "Pet não encontrado." });
+                }
+
+                return Ok(updatedPet);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Erro ao fazer upload da foto do pet: {ex.Message}" });
+            }
+        }
+
+        [HttpPost("upload-photo")]
+        [HttpPost("upload-foto")]
+        public async Task<IActionResult> UploadStandalonePhoto(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+            {
+                return BadRequest(new { Message = "Nenhum arquivo de imagem foi enviado." });
+            }
+
+            try
+            {
+                var result = await _cloudinaryService.UploadImageAsync(file, "petlife/pets");
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Erro ao fazer upload da imagem: {ex.Message}" });
             }
         }
     }
