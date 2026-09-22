@@ -4,7 +4,7 @@
 ### 🔐 AUTENTICAÇÃO E USUÁRIOS
 ### ========================================
 
-### 1. Registrar Usuário - Tutor
+### Registrar Usuário - Tutor
 POST {{PetLife.Api_HostAddress}}/api/users/register
 Content-Type: application/json
 
@@ -19,7 +19,7 @@ Content-Type: application/json
 
 ###
 
-### 2. Registrar Usuário - Veterinário (com CRMV)
+### Registrar Usuário - Veterinário (com CRMV)
 POST {{PetLife.Api_HostAddress}}/api/users/register
 Content-Type: application/json
 
@@ -35,7 +35,7 @@ Content-Type: application/json
 
 ###
 
-### 3. Login (Retorna Token JWT e Perfil Completo)
+### Login (Retorna Token JWT e Perfil Completo)
 POST {{PetLife.Api_HostAddress}}/api/users/login
 Content-Type: application/json
 
@@ -46,7 +46,19 @@ Content-Type: application/json
 
 ###
 
-### 4. Obter Perfil do Usuário Autenticado (substitua pelo token retornado no login)
+### Alterar senha
+POST {{PetLife.Api_HostAddress}}/api/users/changepassword
+Authorization: Bearer SEU_TOKEN_JWT_AQUI
+
+{
+  "CurrentPassword": "senha atual aqui"
+  "NewPassword": "senha nova aqui"
+  "ConfirmPassword": "confirmação de senha aqui"
+}
+
+###
+
+### Obter Perfil do Usuário Autenticado (substitua pelo token retornado no login)
 GET {{PetLife.Api_HostAddress}}/api/users/me
 Authorization: Bearer SEU_TOKEN_JWT_AQUI
 Accept: application/json

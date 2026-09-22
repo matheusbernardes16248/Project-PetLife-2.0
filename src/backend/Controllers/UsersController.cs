@@ -119,6 +119,37 @@ namespace PetLife.Api.Controllers
             }
         }
 
+        [HttpPost("changepassword")]
+        [Authorize]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePassword model)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+            try
+            {
+                var user = await _userManager.GetUserAsync(User);
+                if (user == null)
+                {
+                    return NotFound(new { Message = "Usuário não encontrado." });
+                }
+                var result = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
+                if (result.Succeeded)
+                {
+                    var roles = await _userManager.GetRolesAsync(user);
+                    var role = roles.FirstOrDefault() ?? "Tutor";
+
+                    return Ok(new {Message = "Senha alterada com sucesso."});
+                } else
+                {
+                    return StatusCode(401, new { Message = "Senha atual incorreta." });
+                }
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Erro ao autenticar: {ex.Message}" });
+            }
+        }
+
         [HttpGet("me")]
         [Authorize]
         public async Task<IActionResult> GetUserProfile()
