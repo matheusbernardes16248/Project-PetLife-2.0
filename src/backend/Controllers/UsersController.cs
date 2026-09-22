@@ -138,9 +138,6 @@ namespace PetLife.Api.Controllers
                     var roles = await _userManager.GetRolesAsync(user);
                     var role = roles.FirstOrDefault() ?? "Tutor";
 
-                    var token = _tokenService.GenerateToken(user, role);
-                    var expiresAt = _tokenService.GetExpirationDate();
-
                     return Ok(new {Message = "Senha alterada com sucesso."});
                 } else
                 {
