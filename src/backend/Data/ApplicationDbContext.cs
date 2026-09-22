@@ -10,12 +10,18 @@ namespace PetLife.Api.Data
     {
         public DbSet<Pet> Pets { get; set; } = null!;
         public DbSet<Treatment> Treatments { get; set; } = null!;
+        public DbSet<Vaccine> Vaccines { get; set; } = null!;
+        public DbSet<Document> Documents { get; set; } = null!;
+        public DbSet<MedicalEvent> MedicalEvents { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
             builder.Entity<Pet>().ToCollection("pets");
             builder.Entity<Treatment>().ToCollection("tratamentos");
+            builder.Entity<Vaccine>().ToCollection("vacinas");
+            builder.Entity<Document>().ToCollection("documentos");
+            builder.Entity<MedicalEvent>().ToCollection("eventos_medicos");
         }
     }
 }
