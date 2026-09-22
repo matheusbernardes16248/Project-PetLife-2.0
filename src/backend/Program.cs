@@ -59,6 +59,9 @@ builder.Services.AddAuthentication(options =>
 
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IPetService, PetService>();
+builder.Services.AddScoped<IVaccineService, VaccineService>();
+builder.Services.AddScoped<IDocumentService, DocumentService>();
+builder.Services.AddScoped<IMedicalEventService, MedicalEventService>();
 builder.Services.AddControllers();
 builder.Services.AddAuthorization();
 
