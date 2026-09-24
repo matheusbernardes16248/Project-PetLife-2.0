@@ -2,7 +2,6 @@ using PetLife.Api.Models;
 
 namespace PetLife.Api.Services
 {
-    // RF-03: Histórico de Vacinação
     public interface IVaccineService
     {
         Task<IEnumerable<Vaccine>> GetAllAsync(string? petId = null);

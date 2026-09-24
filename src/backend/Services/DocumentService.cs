@@ -4,7 +4,6 @@ using PetLife.Api.Models;
 
 namespace PetLife.Api.Services
 {
-    // RF-05: Repositório de Documentos Clínicos
     public class DocumentService(ApplicationDbContext context) : IDocumentService
     {
         private readonly ApplicationDbContext _context = context;
@@ -54,6 +53,7 @@ namespace PetLife.Api.Services
                 PetId = dto.PetId,
                 UsuarioId = dto.UsuarioId,
                 PerfilAutor = string.IsNullOrWhiteSpace(dto.PerfilAutor) ? null : dto.PerfilAutor.Trim(),
+                ConsultaId = string.IsNullOrWhiteSpace(dto.ConsultaId) ? null : dto.ConsultaId,
                 Titulo = dto.Titulo.Trim(),
                 TipoDoc = string.IsNullOrWhiteSpace(dto.TipoDoc) ? null : dto.TipoDoc.Trim(),
                 ArquivoUrl = dto.ArquivoUrl.Trim(),
@@ -74,7 +74,7 @@ namespace PetLife.Api.Services
                 return null;
             }
 
-            // Regra de autoria: cada usuário só pode editar registros de sua autoria.
+            // Cada usuário só edita documentos de sua autoria.
             if (!string.IsNullOrWhiteSpace(dto.SolicitanteId)
                 && !string.Equals(dto.SolicitanteId, document.UsuarioId, StringComparison.Ordinal))
             {
@@ -105,6 +105,11 @@ namespace PetLife.Api.Services
                 document.TipoDoc = string.IsNullOrWhiteSpace(dto.TipoDoc) ? null : dto.TipoDoc.Trim();
             }
 
+            if (dto.ConsultaId != null)
+            {
+                document.ConsultaId = string.IsNullOrWhiteSpace(dto.ConsultaId) ? null : dto.ConsultaId;
+            }
+
             await _context.SaveChangesAsync();
 
             return document;
@@ -118,7 +123,7 @@ namespace PetLife.Api.Services
                 return false;
             }
 
-            // Regra de autoria: cada usuário só pode excluir registros de sua autoria.
+            // Cada usuário só exclui documentos de sua autoria.
             if (!string.IsNullOrWhiteSpace(solicitanteId)
                 && !string.Equals(solicitanteId, document.UsuarioId, StringComparison.Ordinal))
             {

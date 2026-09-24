@@ -4,7 +4,6 @@ using PetLife.Api.Services;
 
 namespace PetLife.Api.Controllers
 {
-    // RF-03: Histórico de Vacinação
     [ApiController]
     [Route("api/[controller]")]
     [Route("[controller]")]
