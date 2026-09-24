@@ -58,6 +58,19 @@ Authorization: Bearer SEU_TOKEN_JWT_AQUI
 
 ###
 
+### Atualizar perfil
+POST {{PetLife.Api_HostAddress}}/api/users/changeprofile
+Authorization: Bearer SEU_TOKEN_JWT_AQUI
+
+{
+    "Name": "nome atualizado",
+    "Image": "url da imagem",
+    "Endereço": "endereço atualizado",
+    "Telefone": "40028922"
+}
+
+###
+
 ### Obter Perfil do Usuário Autenticado (substitua pelo token retornado no login)
 GET {{PetLife.Api_HostAddress}}/api/users/me
 Authorization: Bearer SEU_TOKEN_JWT_AQUI

@@ -21,6 +21,14 @@ namespace PetLife.Api.Models
 
         [JsonPropertyName("telefone")]
         public string? Telefone { get; set; }
+
+        [JsonPropertyName("cpf")]
+        public string? Cpf { get; set; }
+
+        [JsonPropertyName("endereço")]
+        public string? Endereço { get; set; }
+        [JsonPropertyName("imagem")]
+        public string? Image { get; set; }
     }
 
     public class AuthResponseDto
