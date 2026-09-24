@@ -4,13 +4,12 @@ using PetLife.Api.Services;
 
 namespace PetLife.Api.Controllers
 {
-    // RF-05: Histórico Clínico (Eventos Médicos)
     [ApiController]
     [Route("api/[controller]")]
     [Route("[controller]")]
-    public class MedicalEventsController(IMedicalEventService medicalEventService) : ControllerBase
+    public class ConsultasController(IConsultaService consultaService) : ControllerBase
     {
-        private readonly IMedicalEventService _medicalEventService = medicalEventService;
+        private readonly IConsultaService _consultaService = consultaService;
 
         [HttpGet]
         public async Task<IActionResult> GetAll(
@@ -20,12 +19,12 @@ namespace PetLife.Api.Controllers
             try
             {
                 var petId = !string.IsNullOrWhiteSpace(petIdSnake) ? petIdSnake : petIdCamel;
-                var events = await _medicalEventService.GetAllAsync(petId);
-                return Ok(events);
+                var consultas = await _consultaService.GetAllAsync(petId);
+                return Ok(consultas);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { Message = $"Erro ao listar eventos clínicos: {ex.Message}" });
+                return StatusCode(500, new { Message = $"Erro ao listar consultas: {ex.Message}" });
             }
         }
 
@@ -34,22 +33,22 @@ namespace PetLife.Api.Controllers
         {
             try
             {
-                var medicalEvent = await _medicalEventService.GetByIdAsync(id);
-                if (medicalEvent == null)
+                var consulta = await _consultaService.GetByIdAsync(id);
+                if (consulta == null)
                 {
-                    return NotFound(new { Message = "Evento clínico não encontrado." });
+                    return NotFound(new { Message = "Consulta não encontrada." });
                 }
 
-                return Ok(medicalEvent);
+                return Ok(consulta);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { Message = $"Erro ao buscar evento clínico: {ex.Message}" });
+                return StatusCode(500, new { Message = $"Erro ao buscar consulta: {ex.Message}" });
             }
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateMedicalEventDto model)
+        public async Task<IActionResult> Create([FromBody] CreateConsultaDto model)
         {
             if (!ModelState.IsValid)
             {
@@ -58,8 +57,12 @@ namespace PetLife.Api.Controllers
 
             try
             {
-                var created = await _medicalEventService.CreateAsync(model);
+                var created = await _consultaService.CreateAsync(model);
                 return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return StatusCode(403, new { Message = ex.Message });
             }
             catch (ArgumentException ex)
             {
@@ -67,19 +70,19 @@ namespace PetLife.Api.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { Message = $"Erro ao registrar evento clínico: {ex.Message}" });
+                return StatusCode(500, new { Message = $"Erro ao registrar consulta: {ex.Message}" });
             }
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> Update(string id, [FromBody] UpdateMedicalEventDto model)
+        public async Task<IActionResult> Update(string id, [FromBody] UpdateConsultaDto model)
         {
             try
             {
-                var updated = await _medicalEventService.UpdateAsync(id, model);
+                var updated = await _consultaService.UpdateAsync(id, model);
                 if (updated == null)
                 {
-                    return NotFound(new { Message = "Evento clínico não encontrado." });
+                    return NotFound(new { Message = "Consulta não encontrada." });
                 }
 
                 return Ok(updated);
@@ -94,7 +97,7 @@ namespace PetLife.Api.Controllers
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { Message = $"Erro ao atualizar evento clínico: {ex.Message}" });
+                return StatusCode(500, new { Message = $"Erro ao atualizar consulta: {ex.Message}" });
             }
         }
 
@@ -107,10 +110,10 @@ namespace PetLife.Api.Controllers
             try
             {
                 var solicitanteId = !string.IsNullOrWhiteSpace(solicitanteIdSnake) ? solicitanteIdSnake : solicitanteIdCamel;
-                var deleted = await _medicalEventService.DeleteAsync(id, solicitanteId);
+                var deleted = await _consultaService.DeleteAsync(id, solicitanteId);
                 if (!deleted)
                 {
-                    return NotFound(new { Message = "Evento clínico não encontrado." });
+                    return NotFound(new { Message = "Consulta não encontrada." });
                 }
 
                 return NoContent();
@@ -119,9 +122,13 @@ namespace PetLife.Api.Controllers
             {
                 return StatusCode(403, new { Message = ex.Message });
             }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { Message = ex.Message });
+            }
             catch (Exception ex)
             {
-                return StatusCode(500, new { Message = $"Erro ao excluir evento clínico: {ex.Message}" });
+                return StatusCode(500, new { Message = $"Erro ao excluir consulta: {ex.Message}" });
             }
         }
     }

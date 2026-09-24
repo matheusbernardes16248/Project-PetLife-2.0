@@ -3,9 +3,16 @@ using System.Text.Json.Serialization;
 
 namespace PetLife.Api.Models
 {
-    // RF-05: Histórico Clínico (referência: tabela SQL "eventos_medicos", HU-06/HU-15, TUT-06/VET-06)
-    // Tipos: consulta, cirurgia, internacao, diagnostico, outro.
-    public class MedicalEvent
+    public enum StatusConsulta
+    {
+        SOLICITADA,
+        CONFIRMADA,
+        CANCELADA,
+        REALIZADA,
+        NAO_COMPARECEU
+    }
+
+    public class Consulta
     {
         [JsonPropertyName("id")]
         public string Id { get; set; } = Guid.NewGuid().ToString();
@@ -14,76 +21,134 @@ namespace PetLife.Api.Models
         [JsonPropertyName("pet_id")]
         public string PetId { get; set; } = string.Empty;
 
-        [Required]
-        [JsonPropertyName("usuario_id")]
-        public string UsuarioId { get; set; } = string.Empty;
-
-        // Perfil do autor do evento (Tutor | Veterinário). Usado para a regra de autoria.
-        [JsonPropertyName("perfil_autor")]
-        public string? PerfilAutor { get; set; }
+        [JsonPropertyName("tutor_id")]
+        public string? TutorId { get; set; }
 
         [JsonPropertyName("veterinario_id")]
         public string? VeterinarioId { get; set; }
 
-        [Required]
-        [JsonPropertyName("tipo_evento")]
-        public string TipoEvento { get; set; } = string.Empty;
+        [JsonPropertyName("clinica")]
+        public string? Clinica { get; set; }
 
         [Required]
-        [JsonPropertyName("data_evento")]
-        public string DataEvento { get; set; } = string.Empty;
+        [JsonPropertyName("data")]
+        public string Data { get; set; } = string.Empty;
 
-        [JsonPropertyName("descricao")]
-        public string? Descricao { get; set; }
+        [JsonPropertyName("hora")]
+        public string? Hora { get; set; }
 
-        [JsonPropertyName("criado_at")]
-        public DateTime CriadoAt { get; set; } = DateTime.UtcNow;
+        [Required]
+        [JsonPropertyName("tipo_atendimento")]
+        public string TipoAtendimento { get; set; } = string.Empty;
+
+        [JsonPropertyName("motivo")]
+        public string? Motivo { get; set; }
+
+        [JsonPropertyName("status")]
+        public StatusConsulta Status { get; set; } = StatusConsulta.SOLICITADA;
+
+        [JsonPropertyName("origem_registro")]
+        public OrigemRegistro OrigemRegistro { get; set; } = OrigemRegistro.VETERINARIO;
+
+        [Required]
+        [JsonPropertyName("autor_id")]
+        public string AutorId { get; set; } = string.Empty;
+
+        [JsonPropertyName("descricao_clinica")]
+        public string? DescricaoClinica { get; set; }
+
+        [JsonPropertyName("observacoes")]
+        public string? Observacoes { get; set; }
+
+        [JsonPropertyName("valor")]
+        public decimal? Valor { get; set; }
+
+        [JsonPropertyName("criado_em")]
+        public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
     }
 
-    public class CreateMedicalEventDto
+    public class CreateConsultaDto
     {
         [Required(ErrorMessage = "O pet_id é obrigatório.")]
         [JsonPropertyName("pet_id")]
         public string PetId { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "O usuario_id é obrigatório.")]
-        [JsonPropertyName("usuario_id")]
-        public string UsuarioId { get; set; } = string.Empty;
-
-        [JsonPropertyName("perfil_autor")]
-        public string? PerfilAutor { get; set; }
+        [JsonPropertyName("tutor_id")]
+        public string? TutorId { get; set; }
 
         [JsonPropertyName("veterinario_id")]
         public string? VeterinarioId { get; set; }
 
-        [Required(ErrorMessage = "O tipo do evento é obrigatório.")]
-        [JsonPropertyName("tipo_evento")]
-        public string TipoEvento { get; set; } = string.Empty;
+        [JsonPropertyName("clinica")]
+        public string? Clinica { get; set; }
 
-        [Required(ErrorMessage = "A data do evento é obrigatória.")]
-        [JsonPropertyName("data_evento")]
-        public string DataEvento { get; set; } = string.Empty;
+        [Required(ErrorMessage = "A data é obrigatória.")]
+        [JsonPropertyName("data")]
+        public string Data { get; set; } = string.Empty;
 
-        [JsonPropertyName("descricao")]
-        public string? Descricao { get; set; }
+        [JsonPropertyName("hora")]
+        public string? Hora { get; set; }
+
+        [Required(ErrorMessage = "O tipo de atendimento é obrigatório.")]
+        [JsonPropertyName("tipo_atendimento")]
+        public string TipoAtendimento { get; set; } = string.Empty;
+
+        [JsonPropertyName("motivo")]
+        public string? Motivo { get; set; }
+
+        [JsonPropertyName("status")]
+        public StatusConsulta? Status { get; set; }
+
+        [JsonPropertyName("origem_registro")]
+        public OrigemRegistro? OrigemRegistro { get; set; }
+
+        [Required(ErrorMessage = "O autor_id é obrigatório.")]
+        [JsonPropertyName("autor_id")]
+        public string AutorId { get; set; } = string.Empty;
+
+        [JsonPropertyName("descricao_clinica")]
+        public string? DescricaoClinica { get; set; }
+
+        [JsonPropertyName("observacoes")]
+        public string? Observacoes { get; set; }
+
+        [JsonPropertyName("valor")]
+        public decimal? Valor { get; set; }
     }
 
-    public class UpdateMedicalEventDto
+    public class UpdateConsultaDto
     {
-        // Regra de autoria: cada usuário só edita/exclui eventos de sua autoria.
         [JsonPropertyName("solicitante_id")]
         public string? SolicitanteId { get; set; }
 
         [JsonPropertyName("veterinario_id")]
         public string? VeterinarioId { get; set; }
 
-        [JsonPropertyName("tipo_evento")]
-        public string? TipoEvento { get; set; }
+        [JsonPropertyName("clinica")]
+        public string? Clinica { get; set; }
 
-        [JsonPropertyName("data_evento")]
-        public string? DataEvento { get; set; }
+        [JsonPropertyName("data")]
+        public string? Data { get; set; }
 
-        [JsonPropertyName("descricao")]
-        public string? Descricao { get; set; }
+        [JsonPropertyName("hora")]
+        public string? Hora { get; set; }
+
+        [JsonPropertyName("tipo_atendimento")]
+        public string? TipoAtendimento { get; set; }
+
+        [JsonPropertyName("motivo")]
+        public string? Motivo { get; set; }
+
+        [JsonPropertyName("status")]
+        public StatusConsulta? Status { get; set; }
+
+        [JsonPropertyName("descricao_clinica")]
+        public string? DescricaoClinica { get; set; }
+
+        [JsonPropertyName("observacoes")]
+        public string? Observacoes { get; set; }
+
+        [JsonPropertyName("valor")]
+        public decimal? Valor { get; set; }
     }
 }
