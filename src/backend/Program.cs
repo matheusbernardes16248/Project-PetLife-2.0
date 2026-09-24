@@ -62,7 +62,7 @@ builder.Services.AddScoped<IPetService, PetService>();
 builder.Services.AddScoped<IVaccineService, VaccineService>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
 builder.Services.AddScoped<IMedicalEventService, MedicalEventService>();
-builder.Services.AddControllers().AddNewtonsoftJson();
+builder.Services.AddControllers();
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
