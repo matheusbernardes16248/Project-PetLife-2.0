@@ -4,7 +4,6 @@ using PetLife.Api.Models;
 
 namespace PetLife.Api.Services
 {
-    // RF-03: Histórico de Vacinação
     public class VaccineService(ApplicationDbContext context) : IVaccineService
     {
         private readonly ApplicationDbContext _context = context;
@@ -46,8 +45,7 @@ namespace PetLife.Api.Services
             var origem = dto.OrigemRegistro ?? OrigemRegistro.VETERINARIO;
             var dataAplicacao = ParseDate(dto.DataAplicacao);
 
-            // Regra de negócio: o tutor só pode cadastrar registros históricos.
-            // Aplicações a partir de hoje devem ser registradas pelo veterinário.
+            // O tutor só cadastra vacinas históricas; aplicações a partir de hoje são do veterinário.
             if (origem == OrigemRegistro.TUTOR && dataAplicacao.HasValue
                 && dataAplicacao.Value.Date >= DateTime.UtcNow.Date)
             {
@@ -57,7 +55,7 @@ namespace PetLife.Api.Services
                     nameof(dto.OrigemRegistro));
             }
 
-            // Regra de negócio: cálculo automático da próxima dose (reforço).
+            // Próxima dose calculada a partir do intervalo de reforço, quando não informada.
             var proximaDose = dto.DataProximaDose;
             if (string.IsNullOrWhiteSpace(proximaDose)
                 && dto.IntervaloReforcoDias.HasValue
@@ -73,7 +71,7 @@ namespace PetLife.Api.Services
             {
                 Id = Guid.NewGuid().ToString(),
                 PetId = dto.PetId,
-                VeterinarioId = string.IsNullOrWhiteSpace(dto.VeterinarioId) ? null : dto.VeterinarioId,
+                VeterinarioId = origem == OrigemRegistro.TUTOR || string.IsNullOrWhiteSpace(dto.VeterinarioId) ? null : dto.VeterinarioId,
                 Tipo = dto.Tipo.Trim(),
                 DataAplicacao = dto.DataAplicacao,
                 DataProximaDose = proximaDose,
@@ -92,7 +90,6 @@ namespace PetLife.Api.Services
             return vaccine;
         }
 
-        // Aceita datas no formato ISO (yyyy-MM-dd) ou outros formatos reconhecidos pela cultura invariante.
         private static DateTime? ParseDate(string? value)
         {
             if (string.IsNullOrWhiteSpace(value))

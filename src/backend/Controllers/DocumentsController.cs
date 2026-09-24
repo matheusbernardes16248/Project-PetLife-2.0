@@ -4,7 +4,6 @@ using PetLife.Api.Services;
 
 namespace PetLife.Api.Controllers
 {
-    // RF-05: Repositório de Documentos Clínicos
     [ApiController]
     [Route("api/[controller]")]
     [Route("[controller]")]

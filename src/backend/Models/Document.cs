@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace PetLife.Api.Models
 {
-    // RF-05: Repositório de Documentos Clínicos (referência: tabela SQL "documentos", HU-05/HU-14, TUT-05/VET-05)
     public class Document
     {
         [JsonPropertyName("id")]
@@ -17,15 +16,16 @@ namespace PetLife.Api.Models
         [JsonPropertyName("usuario_id")]
         public string UsuarioId { get; set; } = string.Empty;
 
-        // Perfil do autor do documento (Tutor | Veterinário). Usado para aplicar a regra de autoria.
         [JsonPropertyName("perfil_autor")]
         public string? PerfilAutor { get; set; }
+
+        [JsonPropertyName("consulta_id")]
+        public string? ConsultaId { get; set; }
 
         [Required]
         [JsonPropertyName("titulo")]
         public string Titulo { get; set; } = string.Empty;
 
-        // Tipos sugeridos: exame, receita, laudo, imagem, comprovante, outro.
         [JsonPropertyName("tipo_doc")]
         public string? TipoDoc { get; set; }
 
@@ -50,6 +50,9 @@ namespace PetLife.Api.Models
         [JsonPropertyName("perfil_autor")]
         public string? PerfilAutor { get; set; }
 
+        [JsonPropertyName("consulta_id")]
+        public string? ConsultaId { get; set; }
+
         [Required(ErrorMessage = "O título é obrigatório.")]
         [JsonPropertyName("titulo")]
         public string Titulo { get; set; } = string.Empty;
@@ -64,10 +67,11 @@ namespace PetLife.Api.Models
 
     public class UpdateDocumentDto
     {
-        // Regra de autoria: cada usuário só edita/exclui documentos de sua autoria.
-        // Quando informado, o serviço valida que corresponde ao autor (usuario_id) do documento.
         [JsonPropertyName("solicitante_id")]
         public string? SolicitanteId { get; set; }
+
+        [JsonPropertyName("consulta_id")]
+        public string? ConsultaId { get; set; }
 
         [JsonPropertyName("titulo")]
         public string? Titulo { get; set; }

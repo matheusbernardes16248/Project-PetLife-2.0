@@ -65,6 +65,23 @@ namespace PetLife.Api.Tests
         }
 
         [Fact]
+        public async Task CreateAsync_ComConsultaId_DeveVincularConsulta()
+        {
+            var dto = new CreateDocumentDto
+            {
+                PetId = "pet-1",
+                UsuarioId = "vet-1",
+                ConsultaId = "consulta-123",
+                Titulo = "Exame vinculado",
+                ArquivoUrl = "https://cloud/exame.pdf"
+            };
+
+            var doc = await _service.CreateAsync(dto);
+
+            Assert.Equal("consulta-123", doc.ConsultaId);
+        }
+
+        [Fact]
         public async Task CreateAsync_SemArquivoUrl_DeveLancarArgumentException()
         {
             var dto = new CreateDocumentDto { PetId = "pet-1", UsuarioId = "u1", Titulo = "X", ArquivoUrl = "" };

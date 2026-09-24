@@ -3,16 +3,12 @@ using System.Text.Json.Serialization;
 
 namespace PetLife.Api.Models
 {
-    // Origem do registro de vacinação (regra de negócio RF-03).
-    // TUTOR só pode cadastrar registros históricos (aplicações anteriores à entrada no PetLife).
-    // VETERINARIO registra aplicações realizadas dentro do sistema.
     public enum OrigemRegistro
     {
         TUTOR,
         VETERINARIO
     }
 
-    // RF-03: Histórico de Vacinação (referência: tabela SQL "vacinas", HU-03/HU-12, TUT-03/VET-03)
     public class Vaccine
     {
         [JsonPropertyName("id")]
@@ -75,8 +71,6 @@ namespace PetLife.Api.Models
         [JsonPropertyName("data_aplicacao")]
         public string DataAplicacao { get; set; } = string.Empty;
 
-        // Opcional: quando informado, o serviço calcula automaticamente a próxima dose
-        // somando este número de dias à data de aplicação (regra de negócio).
         [JsonPropertyName("intervalo_reforco_dias")]
         public int? IntervaloReforcoDias { get; set; }
 
@@ -92,7 +86,6 @@ namespace PetLife.Api.Models
         [JsonPropertyName("fabricante")]
         public string? Fabricante { get; set; }
 
-        // TUTOR | VETERINARIO. Define quem está registrando e aplica a regra de origem.
         [JsonPropertyName("origem_registro")]
         public OrigemRegistro? OrigemRegistro { get; set; }
 
