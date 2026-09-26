@@ -132,3 +132,82 @@ Content-Type: application/json
 DELETE {{PetLife.Api_HostAddress}}/api/pets/325013bf-8a3e-45d1-a5bc-1dcef3979ae3
 
 ###
+### ========================================
+### 💊 CRUD DE TRATAMENTOS (TREATMENTS)
+### ========================================
+
+### 1. Criar Tratamento (Create)
+POST {{PetLife.Api_HostAddress}}/api/treatments
+Content-Type: application/json
+
+{
+  "pet_id": "pet-123",
+  "medicamento": "Omeprazol",
+  "dose": "10 mg",
+  "frequencia_horas": 24,
+  "data_inicio": "2026-10-01",
+  "ativo": true
+}
+
+### 2. Buscar Tratamentos por Pet (Read)
+GET {{PetLife.Api_HostAddress}}/api/treatments/pet/pet-123
+Accept: application/json
+
+### 3. Atualizar Tratamento (Update)
+# IMPORTANTE: Substitua 'COLE_O_ID_AQUI' pelo ID gerado na resposta do POST acima
+PUT {{PetLife.Api_HostAddress}}/api/treatments/02845449-87cd-4f3c-b2fc-c98495a8182f
+Content-Type: application/json
+
+{
+  "pet_id": "pet-123",
+  "medicamento": "Omeprazol Atualizado",
+  "dose": "20 mg",
+  "frequencia_horas": 12,
+  "data_inicio": "2026-10-01",
+  "ativo": false
+}
+
+### 4. Excluir Tratamento (Delete)
+# IMPORTANTE: Substitua 'COLE_O_ID_AQUI' pelo ID gerado
+DELETE {{PetLife.Api_HostAddress}}/api/treatments/02845449-87cd-4f3c-b2fc-c98495a8182f
+
+### ========================================
+### 📊 CRUD DE RELATÓRIOS (REPORTS)
+### ========================================
+
+### 1. Criar Relatório com Filtros (Create)
+POST {{PetLife.Api_HostAddress}}/api/reports
+Content-Type: application/json
+
+{
+  "user_id": "user-123",
+  "name": "Consultas do Mês",
+  "type": "consultas",
+  "filters": {
+    "status": "concluido",
+    "mes": "10"
+  }
+}
+
+### 2. Buscar Relatórios por Usuário (Read)
+GET {{PetLife.Api_HostAddress}}/api/reports/user/user-123
+Accept: application/json
+
+### 3. Atualizar Relatório (Update)
+# IMPORTANTE: Substitua 'COLE_O_ID_AQUI' pelo ID gerado na resposta do POST acima
+PUT {{PetLife.Api_HostAddress}}/api/reports/9fc4d8d6-bc16-40cc-8f8d-876679c75f15
+Content-Type: application/json
+
+{
+  "user_id": "user-123",
+  "name": "Consultas do Semestre",
+  "type": "consultas",
+  "filters": {
+    "status": "todos",
+    "semestre": "2"
+  }
+}
+
+### 4. Excluir Relatório (Delete)
+# IMPORTANTE: Substitua 'COLE_O_ID_AQUI' pelo ID gerado
+DELETE {{PetLife.Api_HostAddress}}/api/reports/9fc4d8d6-bc16-40cc-8f8d-876679c75f15
