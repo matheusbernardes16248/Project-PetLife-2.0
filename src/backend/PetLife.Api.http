@@ -154,7 +154,6 @@ GET {{PetLife.Api_HostAddress}}/api/treatments/pet/pet-123
 Accept: application/json
 
 ### 3. Atualizar Tratamento (Update)
-# IMPORTANTE: Substitua 'COLE_O_ID_AQUI' pelo ID gerado na resposta do POST acima
 PUT {{PetLife.Api_HostAddress}}/api/treatments/02845449-87cd-4f3c-b2fc-c98495a8182f
 Content-Type: application/json
 
@@ -168,7 +167,6 @@ Content-Type: application/json
 }
 
 ### 4. Excluir Tratamento (Delete)
-# IMPORTANTE: Substitua 'COLE_O_ID_AQUI' pelo ID gerado
 DELETE {{PetLife.Api_HostAddress}}/api/treatments/02845449-87cd-4f3c-b2fc-c98495a8182f
 
 ### ========================================
@@ -194,7 +192,6 @@ GET {{PetLife.Api_HostAddress}}/api/reports/user/user-123
 Accept: application/json
 
 ### 3. Atualizar Relatório (Update)
-# IMPORTANTE: Substitua 'COLE_O_ID_AQUI' pelo ID gerado na resposta do POST acima
 PUT {{PetLife.Api_HostAddress}}/api/reports/9fc4d8d6-bc16-40cc-8f8d-876679c75f15
 Content-Type: application/json
 
@@ -209,5 +206,4 @@ Content-Type: application/json
 }
 
 ### 4. Excluir Relatório (Delete)
-# IMPORTANTE: Substitua 'COLE_O_ID_AQUI' pelo ID gerado
 DELETE {{PetLife.Api_HostAddress}}/api/reports/9fc4d8d6-bc16-40cc-8f8d-876679c75f15
