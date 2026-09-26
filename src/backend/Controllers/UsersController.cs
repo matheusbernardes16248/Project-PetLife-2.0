@@ -2,8 +2,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
+using Newtonsoft.Json.Linq;
 using PetLife.Api.Models;
 using PetLife.Api.Services;
+using System.Text;
 
 namespace PetLife.Api.Controllers
 {
@@ -12,10 +15,11 @@ namespace PetLife.Api.Controllers
     [Route("[controller]")]
     public class UsersController(
         UserManager<User> userManager,
-        ITokenService tokenService) : ControllerBase
+        ITokenService tokenService, IMailService mailService) : ControllerBase
     {
         private readonly UserManager<User> _userManager = userManager;
         private readonly ITokenService _tokenService = tokenService;
+        private readonly IMailService _mailService = mailService;
 
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] Register model)
@@ -122,6 +126,51 @@ namespace PetLife.Api.Controllers
             {
                 return StatusCode(500, new { Message = $"Erro ao autenticar: {ex.Message}" });
             }
+        }
+
+        [HttpPost("forgotpassword")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPassword model)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+            var user = await _userManager.FindByEmailAsync(model.Email.Trim());
+            if (user == null)
+            {
+                return Ok(new { Message = "Um link de redefinição foi enviado." });
+            }
+            string token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var callbackUrl = $"https://localhost:5173/resetpassword?user={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(user.Email))}&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
+            await _mailService.SendEmailAsync(
+                toEmail: user.Email,
+                subject: "Pet Life - Redefinição de senha",
+                body: $"<h1>Pet Life - Redefinição de senha</h1><a href={callbackUrl}>Acesse para redefinir sua senha</a>"
+                );
+
+            return Ok(new { Message = "Um link de redefinição foi enviado." });
+        }
+
+        [HttpPost("resetpassword")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPassword model)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+            var email = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(model.Email));
+            var user = await _userManager.FindByEmailAsync(email);
+            if (user == null)
+            {
+                return BadRequest(new { Message = "Requisição inválida." });
+            }
+            var token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(model.Token));
+            var result = await _userManager.ResetPasswordAsync(user, token, model.Password);
+            if(result.Succeeded)
+            {
+                return Ok(new { Message = "Senha alterada com sucesso." });
+            }
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(error.Code, error.Description);
+            }
+            return BadRequest(ModelState);
         }
 
         [HttpPost("changepassword")]

@@ -66,6 +66,8 @@ builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<ITreatmentService, TreatmentService>();
 builder.Services.AddControllers();
 builder.Services.AddAuthorization();
+builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
+builder.Services.AddTransient<IMailService, MailService>();
 
 var app = builder.Build();
 
