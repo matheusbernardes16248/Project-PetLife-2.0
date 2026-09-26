@@ -15,10 +15,11 @@ namespace PetLife.Api.Controllers
     [Route("[controller]")]
     public class UsersController(
         UserManager<User> userManager,
-        ITokenService tokenService) : ControllerBase
+        ITokenService tokenService, IMailService mailService) : ControllerBase
     {
         private readonly UserManager<User> _userManager = userManager;
         private readonly ITokenService _tokenService = tokenService;
+        private readonly IMailService _mailService = mailService;
 
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] Register model)
@@ -138,9 +139,14 @@ namespace PetLife.Api.Controllers
                 return Ok(new { Message = "Um link de redefinição foi enviado." });
             }
             string token = await _userManager.GeneratePasswordResetTokenAsync(user);
-            var callbackUrl = $"urldofrontaqui{WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(user.Email))}&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
+            var callbackUrl = $"https://localhost:5173/resetpassword?user={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(user.Email))}&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
+            await _mailService.SendEmailAsync(
+                toEmail: user.Email,
+                subject: "Pet Life - Redefinição de senha",
+                body: $"<h1>Pet Life - Redefinição de senha</h1><a href={callbackUrl}>Acesse para redefinir sua senha</a>"
+                );
 
-            return Ok(new { Message = "Um link de redefinição foi enviado.", Url = callbackUrl }); // TODO: enviar url por email
+            return Ok(new { Message = "Um link de redefinição foi enviado." });
         }
 
         [HttpPost("resetpassword")]
