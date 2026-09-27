@@ -1,12 +1,14 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using PetLife.Api.Data;
 using PetLife.Api.Models;
 
 namespace PetLife.Api.Services
 {
-    public class PetService(ApplicationDbContext context) : IPetService
+    public class PetService(ApplicationDbContext context, ICloudinaryService cloudinaryService) : IPetService
     {
         private readonly ApplicationDbContext _context = context;
+        private readonly ICloudinaryService _cloudinaryService = cloudinaryService;
 
         public async Task<IEnumerable<Pet>> GetAllAsync(string? tutorId = null)
         {
@@ -135,6 +137,32 @@ namespace PetLife.Api.Services
             await _context.SaveChangesAsync();
 
             return true;
+        }
+
+        public async Task<Pet?> UploadPhotoAsync(string petId, IFormFile file)
+        {
+            if (string.IsNullOrWhiteSpace(petId))
+            {
+                throw new ArgumentException("O ID do pet é obrigatório.", nameof(petId));
+            }
+
+            if (file == null || file.Length == 0)
+            {
+                throw new ArgumentException("O arquivo de foto é obrigatório e não pode estar vazio.", nameof(file));
+            }
+
+            var pet = await _context.Pets.FirstOrDefaultAsync(p => p.Id == petId);
+            if (pet == null)
+            {
+                return null;
+            }
+
+            var uploadResult = await _cloudinaryService.UploadImageAsync(file, "petlife/pets");
+            pet.FotoUrl = uploadResult.SecureUrl;
+
+            await _context.SaveChangesAsync();
+
+            return pet;
         }
     }
 }

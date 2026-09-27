@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Moq;
 using PetLife.Api.Data;
 using PetLife.Api.Models;
 using PetLife.Api.Services;
@@ -9,6 +11,7 @@ namespace PetLife.Api.Tests
     public class PetServiceTests : IDisposable
     {
         private readonly ApplicationDbContext _context;
+        private readonly Mock<ICloudinaryService> _cloudinaryServiceMock;
         private readonly PetService _service;
 
         public PetServiceTests()
@@ -18,7 +21,8 @@ namespace PetLife.Api.Tests
                 .Options;
 
             _context = new ApplicationDbContext(options);
-            _service = new PetService(_context);
+            _cloudinaryServiceMock = new Mock<ICloudinaryService>();
+            _service = new PetService(_context, _cloudinaryServiceMock.Object);
         }
 
         public void Dispose()
@@ -208,6 +212,67 @@ namespace PetLife.Api.Tests
             var result = await _service.DeleteAsync("id-inexistente");
 
             Assert.False(result);
+        }
+
+        [Fact]
+        public async Task UploadPhotoAsync_PetExistenteEArquivoValido_DeveAtualizarFotoUrlERetornarPet()
+        {
+            var pet = new Pet { Nome = "Luna", Especie = "Cachorro", TutorId = "tutor-1" };
+            _context.Pets.Add(pet);
+            await _context.SaveChangesAsync();
+
+            var expectedUrl = "https://res.cloudinary.com/petlife/image/upload/v1/petlife/pets/luna.jpg";
+            _cloudinaryServiceMock
+                .Setup(c => c.UploadImageAsync(It.IsAny<IFormFile>(), "petlife/pets"))
+                .ReturnsAsync(new CloudinaryUploadResult(expectedUrl, "petlife/pets/luna"));
+
+            var fileMock = new Mock<IFormFile>();
+            fileMock.Setup(f => f.Length).Returns(2048);
+            fileMock.Setup(f => f.FileName).Returns("luna.jpg");
+
+            var result = await _service.UploadPhotoAsync(pet.Id, fileMock.Object);
+
+            Assert.NotNull(result);
+            Assert.Equal(expectedUrl, result.FotoUrl);
+
+            var petNoBanco = await _context.Pets.FindAsync(pet.Id);
+            Assert.NotNull(petNoBanco);
+            Assert.Equal(expectedUrl, petNoBanco.FotoUrl);
+        }
+
+        [Fact]
+        public async Task UploadPhotoAsync_PetInexistente_DeveRetornarNull()
+        {
+            var fileMock = new Mock<IFormFile>();
+            fileMock.Setup(f => f.Length).Returns(1024);
+
+            var result = await _service.UploadPhotoAsync("id-inexistente", fileMock.Object);
+
+            Assert.Null(result);
+        }
+
+        [Fact]
+        public async Task UploadPhotoAsync_ArquivoNulo_DeveLancarArgumentException()
+        {
+            await Assert.ThrowsAsync<ArgumentException>(() => _service.UploadPhotoAsync("pet-1", null!));
+        }
+
+        [Fact]
+        public async Task UploadPhotoAsync_ArquivoVazio_DeveLancarArgumentException()
+        {
+            var fileMock = new Mock<IFormFile>();
+            fileMock.Setup(f => f.Length).Returns(0);
+
+            await Assert.ThrowsAsync<ArgumentException>(() => _service.UploadPhotoAsync("pet-1", fileMock.Object));
+        }
+
+        [Fact]
+        public async Task UploadPhotoAsync_PetIdVazio_DeveLancarArgumentException()
+        {
+            var fileMock = new Mock<IFormFile>();
+            fileMock.Setup(f => f.Length).Returns(100);
+
+            await Assert.ThrowsAsync<ArgumentException>(() => _service.UploadPhotoAsync("   ", fileMock.Object));
         }
     }
 }

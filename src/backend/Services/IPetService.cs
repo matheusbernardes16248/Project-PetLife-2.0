@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using PetLife.Api.Models;
 
 namespace PetLife.Api.Services
@@ -9,5 +10,6 @@ namespace PetLife.Api.Services
         Task<Pet> CreateAsync(CreatePetDto dto, string tutorId);
         Task<Pet?> UpdateAsync(string id, UpdatePetDto dto);
         Task<bool> DeleteAsync(string id);
+        Task<Pet?> UploadPhotoAsync(string petId, IFormFile file);
     }
 }
