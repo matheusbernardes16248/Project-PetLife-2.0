@@ -59,8 +59,112 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 
 [Insira aqui o detalhamento lógico de banco de dados por meio de tabelas, relacionamentos, chaves primárias e estrangeiras. Também deve ser incluído o DER (Diagrama Entidade-Relacionamento) ou script de migração schema DDls.]
 
-```
-[Insira o Diagrama de Classes, DER ou representação lógica das entidades aqui]
+
+```mermaid
+erDiagram
+    %% Relacionamentos de Perfil de Usuário
+    USUARIO ||--o{ PET : "tutor (possui)"
+    USUARIO }o--o{ PET : "veterinário (acessa)"
+    USUARIO ||--o{ RELATORIO : "gera"
+
+    %% Relacionamentos do Pet (Módulos de Saúde)
+    PET ||--o{ VACINA : "toma"
+    PET ||--o{ TRATAMENTO : "recebe"
+    PET ||--o{ DOCUMENTO : "possui"
+    PET ||--o{ EVENTO_MEDICO : "participa"
+    PET ||--o{ DIARIO_PET : "registrado_em"
+    PET ||--o{ EVENTO_ROTINA : "tem"
+
+    %% 1. Coleção de Usuários
+    USUARIO {
+        string Id PK
+        string Nome
+        string Email
+        string Perfil "ENUM: tutor, veterinario"
+        string Crmv
+        string Cpf
+        string Cnpj
+        object[] ContatosReferencia "EMBUTIDO: Nome, Telefone"
+    }
+
+    %% 2. Coleção de Pets
+    PET {
+        string Id PK
+        string TutorId FK "ID do Usuário (Tutor)"
+        string[] VeterinariosAutorizados "EMBUTIDO: Array de IDs"
+        string Nome
+        string Especie
+        string Raca
+        decimal PesoKg
+        string Microchip
+    }
+
+    %% 3. Coleção de Tratamentos
+    TRATAMENTO {
+        string Id PK
+        string PetId FK
+        string VeterinarioId FK
+        string Medicamento
+        string Dose
+        bool Ativo
+        object[] DosesAdministradas "EMBUTIDO: DataHora, Observacao"
+    }
+
+    %% 4. Coleção de Vacinas
+    VACINA {
+        string Id PK
+        string PetId FK
+        string VeterinarioId FK
+        string Tipo
+        string DataAplicacao
+        bool AlertaReforco
+    }
+
+    %% 5. Coleção de Eventos Médicos (Consultas/Cirurgias)
+    EVENTO_MEDICO {
+        string Id PK
+        string PetId FK
+        string VeterinarioId FK
+        string Tipo "ENUM: consulta, cirurgia, internacao, outro"
+        string Descricao
+        string DataEvento
+    }
+
+    %% 6. Coleção de Documentos
+    DOCUMENTO {
+        string Id PK
+        string PetId FK
+        string UsuarioId FK
+        string Titulo
+        string TipoDocumento
+        string ArquivoUrl
+    }
+
+    %% 7. Coleção de Diário Pet
+    DIARIO_PET {
+        string Id PK
+        string PetId FK
+        string Registro
+        string DataRegistro
+    }
+
+    %% 8. Coleção de Eventos de Rotina
+    EVENTO_ROTINA {
+        string Id PK
+        string PetId FK
+        string Servico
+        string DataHora
+        bool Recorrente
+        int IntervaloDias
+    }
+
+    %% 9. Coleção de Relatórios
+    RELATORIO {
+        string Id PK
+        string UsuarioId FK "ID do Usuário"
+        string Nome
+        string Tipo
+    }
 ```
 
 ## 2.2. Integração e Infraestrutura Distribuída
