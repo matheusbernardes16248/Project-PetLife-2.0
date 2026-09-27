@@ -14,6 +14,7 @@ namespace PetLife.Api.Data
         public DbSet<Document> Documents { get; set; } = null!;
         public DbSet<Consulta> Consultas { get; set; } = null!;
         public DbSet<Report> Reports { get; set; } = null!;
+        public DbSet<PetDiaryEntry> PetDiaries { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -24,6 +25,7 @@ namespace PetLife.Api.Data
             builder.Entity<Document>().ToCollection("documentos");
             builder.Entity<Consulta>().ToCollection("consultas");
             builder.Entity<Report>().ToCollection("reports");
+            builder.Entity<PetDiaryEntry>().ToCollection("diario_pet");
         }
     }
 }
