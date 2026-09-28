@@ -17,16 +17,17 @@ namespace PetLife.Api.Controllers
                 var database = client.GetDatabase(configuration["MongoDB:DatabaseName"]);
                 var colecao = database.GetCollection<EventoRotina>("EventosRotina");
 
+        
                 var novoEvento = new EventoRotina
                 {
                     PetId = evento.PetId,
-                    Servico = evento.Servico,
                     Tipo = evento.Tipo,
                     DataHora = evento.DataHora.ToUniversalTime(),
                     Recorrente = evento.Recorrente,
-                    IntervaloDias = evento.IntervaloDias
+                    IntervaloDias = evento.IntervaloDias,
+                    Observacoes = evento.Observacoes,
+                    Status = evento.Status
                 };
-
                 await colecao.InsertOneAsync(novoEvento);
 
                 return Ok(novoEvento);
