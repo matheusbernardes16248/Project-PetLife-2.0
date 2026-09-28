@@ -1,0 +1,13 @@
+bin/
+obj/
+**/bin/
+**/obj/
+PetLife.Api.Tests/
+appsettings.Development.json
+appsettings.development.json
+*.user
+Dockerfile
+.dockerignore
+.vs/
+.vscode/
+.idea/
