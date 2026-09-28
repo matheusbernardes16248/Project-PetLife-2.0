@@ -250,3 +250,135 @@ Content-Type: application/json
 
 ### 6. Excluir Registro do Diário (Delete)
 DELETE {{PetLife.Api_HostAddress}}/api/pet-diary/entry-id-aqui
+
+### ========================================
+### 🩺 CRUD DE CONSULTAS (HISTÓRICO CLÍNICO - RF-06)
+### ========================================
+
+### 1. Registrar Consulta (Create)
+POST {{PetLife.Api_HostAddress}}/api/consultas
+Content-Type: application/json
+
+{
+  "pet_id": "pet-123",
+  "tutor_id": "tutor-123",
+  "veterinario_id": "vet-123",
+  "clinica": "Clínica PetLife Centro",
+  "data": "2026-10-05",
+  "hora": "14:30",
+  "tipo_atendimento": "Consulta de rotina",
+  "motivo": "Check-up anual",
+  "status": "SOLICITADA",
+  "origem_registro": "VETERINARIO",
+  "autor_id": "vet-123",
+  "descricao_clinica": "Animal saudável, sem alterações.",
+  "observacoes": "Retorno em 12 meses",
+  "valor": 150.00
+}
+
+### 2. Listar Consultas por pet_id (Read)
+GET {{PetLife.Api_HostAddress}}/api/consultas?pet_id=pet-123
+Accept: application/json
+
+### 3. Buscar Consulta por ID (Read)
+GET {{PetLife.Api_HostAddress}}/api/consultas/id-da-consulta-aqui
+Accept: application/json
+
+### 4. Atualizar Consulta (Update)
+PUT {{PetLife.Api_HostAddress}}/api/consultas/id-da-consulta-aqui
+Content-Type: application/json
+
+{
+  "solicitante_id": "vet-123",
+  "status": "REALIZADA",
+  "descricao_clinica": "Consulta realizada, pet em bom estado.",
+  "valor": 180.00
+}
+
+### 5. Excluir Consulta (Delete)
+DELETE {{PetLife.Api_HostAddress}}/api/consultas/id-da-consulta-aqui?solicitante_id=vet-123
+
+### ========================================
+### 💉 CRUD DE VACINAS (RF-03)
+### ========================================
+
+### 1. Registrar Vacina (Create)
+POST {{PetLife.Api_HostAddress}}/api/vaccines
+Content-Type: application/json
+
+{
+  "pet_id": "pet-123",
+  "veterinario_id": "vet-123",
+  "tipo": "V10 (Polivalente)",
+  "data_aplicacao": "2026-10-05",
+  "intervalo_reforco_dias": 365,
+  "data_proxima_dose": "2027-10-05",
+  "comprovante_url": "https://res.cloudinary.com/exemplo/vacina.jpg",
+  "lote": "LT-2026-0987",
+  "fabricante": "Zoetis",
+  "origem_registro": "VETERINARIO",
+  "alerta_reforco": true,
+  "observacoes": "Sem reações adversas."
+}
+
+### 2. Listar Vacinas por pet_id (Read)
+GET {{PetLife.Api_HostAddress}}/api/vaccines?pet_id=pet-123
+Accept: application/json
+
+### 3. Buscar Vacina por ID (Read)
+GET {{PetLife.Api_HostAddress}}/api/vaccines/id-da-vacina-aqui
+Accept: application/json
+
+### 4. Atualizar Vacina (Update)
+PUT {{PetLife.Api_HostAddress}}/api/vaccines/id-da-vacina-aqui
+Content-Type: application/json
+
+{
+  "tipo": "V10 (Polivalente) - reforço",
+  "data_proxima_dose": "2028-10-05",
+  "alerta_reforco": false,
+  "observacoes": "Reforço aplicado."
+}
+
+### 5. Excluir Vacina (Delete)
+DELETE {{PetLife.Api_HostAddress}}/api/vaccines/id-da-vacina-aqui
+
+### ========================================
+### 📎 CRUD DE DOCUMENTOS (ANEXOS - RF-05)
+### ========================================
+
+### 1. Enviar Documento (Create) - pode vincular a uma consulta via consulta_id
+POST {{PetLife.Api_HostAddress}}/api/documents
+Content-Type: application/json
+
+{
+  "pet_id": "pet-123",
+  "usuario_id": "vet-123",
+  "perfil_autor": "veterinario",
+  "consulta_id": "id-da-consulta-aqui",
+  "titulo": "Exame de sangue",
+  "tipo_doc": "exame",
+  "arquivo_url": "https://res.cloudinary.com/exemplo/exame.pdf"
+}
+
+### 2. Listar Documentos por pet_id (Read)
+GET {{PetLife.Api_HostAddress}}/api/documents?pet_id=pet-123
+Accept: application/json
+
+### 3. Buscar Documento por ID (Read)
+GET {{PetLife.Api_HostAddress}}/api/documents/id-do-documento-aqui
+Accept: application/json
+
+### 4. Atualizar Documento (Update)
+PUT {{PetLife.Api_HostAddress}}/api/documents/id-do-documento-aqui
+Content-Type: application/json
+
+{
+  "solicitante_id": "vet-123",
+  "titulo": "Exame de sangue (revisado)",
+  "tipo_doc": "exame",
+  "consulta_id": "id-da-consulta-aqui"
+}
+
+### 5. Excluir Documento (Delete)
+DELETE {{PetLife.Api_HostAddress}}/api/documents/id-do-documento-aqui?solicitante_id=vet-123
