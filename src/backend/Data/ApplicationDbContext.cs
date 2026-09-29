@@ -1,5 +1,6 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using MongoDB.EntityFrameworkCore.Extensions;
 using PetLife.Api.Models;
 
 namespace PetLife.Api.Data
@@ -7,9 +8,24 @@ namespace PetLife.Api.Data
 {
     public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<User>(options)
     {
+        public DbSet<Pet> Pets { get; set; } = null!;
+        public DbSet<Treatment> Treatments { get; set; } = null!;
+        public DbSet<Vaccine> Vaccines { get; set; } = null!;
+        public DbSet<Document> Documents { get; set; } = null!;
+        public DbSet<Consulta> Consultas { get; set; } = null!;
+        public DbSet<Report> Reports { get; set; } = null!;
+        public DbSet<PetDiaryEntry> PetDiaries { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder builder)
-            {
-                base.OnModelCreating(builder);
+        {
+            base.OnModelCreating(builder);
+            builder.Entity<Pet>().ToCollection("pets");
+            builder.Entity<Treatment>().ToCollection("tratamentos");
+            builder.Entity<Vaccine>().ToCollection("vacinas");
+            builder.Entity<Document>().ToCollection("documentos");
+            builder.Entity<Consulta>().ToCollection("consultas");
+            builder.Entity<Report>().ToCollection("reports");
+            builder.Entity<PetDiaryEntry>().ToCollection("diario_pet");
         }
     }
 }

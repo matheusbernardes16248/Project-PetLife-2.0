@@ -1,0 +1,46 @@
+# docker compose up --build
+services:
+  mongo:
+    image: mongo:7
+    container_name: petlife-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-petlife}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-petlife123}
+      MONGO_INITDB_DATABASE: petlife
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - petlife-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./src/backend
+      dockerfile: Dockerfile
+    container_name: petlife-api
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      MongoDB__ConnectionString: "mongodb://${MONGO_USER:-petlife}:${MONGO_PASSWORD:-petlife123}@mongo:27017/petlife?authSource=admin"
+      MongoDB__DatabaseName: "petlife"
+    ports:
+      - "5210:8080"
+    networks:
+      - petlife-net
+
+volumes:
+  mongo-data:
+
+networks:
+  petlife-net:
+    driver: bridge

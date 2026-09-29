@@ -1,6 +1,384 @@
 @PetLife.Api_HostAddress = http://localhost:5210
 
-GET {{PetLife.Api_HostAddress}}/weatherforecast/
+### ========================================
+### 🔐 AUTENTICAÇÃO E USUÁRIOS
+### ========================================
+
+### Registrar Usuário - Tutor
+POST {{PetLife.Api_HostAddress}}/api/users/register
+Content-Type: application/json
+
+{
+  "email": "tutor.lucas@petlife.com",
+  "name": "Lucas Costa",
+  "password": "SenhaForte123",
+  "confirmPassword": "SenhaForte123",
+  "role": "Tutor",
+  "telefone": "31999998888"
+}
+
+###
+
+### Registrar Usuário - Veterinário (com CRMV)
+POST {{PetLife.Api_HostAddress}}/api/users/register
+Content-Type: application/json
+
+{
+  "email": "dra.paula@petlife.com",
+  "name": "Dra. Paula Fernandes",
+  "password": "SenhaForte123",
+  "confirmPassword": "SenhaForte123",
+  "role": "Veterinário",
+  "crmv": "CRMV-MG 12345",
+  "telefone": "31988887777"
+}
+
+###
+
+### Login (Retorna Token JWT e Perfil Completo)
+POST {{PetLife.Api_HostAddress}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "tutor.lucas@petlife.com",
+  "password": "SenhaForte123"
+}
+
+###
+
+### Alterar senha
+POST {{PetLife.Api_HostAddress}}/api/users/changepassword
+Authorization: Bearer SEU_TOKEN_JWT_AQUI
+
+{
+  "CurrentPassword": "senha atual aqui"
+  "NewPassword": "senha nova aqui"
+  "ConfirmPassword": "confirmação de senha aqui"
+}
+
+###
+
+### Atualizar perfil
+POST {{PetLife.Api_HostAddress}}/api/users/changeprofile
+Authorization: Bearer SEU_TOKEN_JWT_AQUI
+
+{
+    "Name": "nome atualizado",
+    "Image": "url da imagem",
+    "Endereço": "endereço atualizado",
+    "Telefone": "40028922"
+}
+
+###
+
+### Obter Perfil do Usuário Autenticado (substitua pelo token retornado no login)
+GET {{PetLife.Api_HostAddress}}/api/users/me
+Authorization: Bearer SEU_TOKEN_JWT_AQUI
 Accept: application/json
 
 ###
+
+### ========================================
+### 🐾 CRUD DE PETS
+### ========================================
+
+### Listar todos os pets
+GET {{PetLife.Api_HostAddress}}/api/pets
+Accept: application/json
+
+###
+
+### Listar pets por tutor_id (compatível com mobile)
+GET {{PetLife.Api_HostAddress}}/api/pets?tutor_id=tutor-teste-123
+Accept: application/json
+
+###
+
+### Cadastrar novo pet (payload enviado pelo add-pet.tsx)
+POST {{PetLife.Api_HostAddress}}/api/pets
+Content-Type: application/json
+
+{
+  "nome": "Rex",
+  "tutor_id": "ba6bad76-da20-422c-b4e0-fa77fab35477",
+  "especie": "Cachorro",
+  "raca": "Golden Retriever",
+  "peso_kg": 28.5,
+  "data_nascimento": "2021-05-10",
+  "microchip": "123456789012345",
+  "foto_url": "https://res.cloudinary.com/exemplo/image/upload/rex.jpg"
+}
+
+###
+
+### Buscar pet por ID (substitua pelo ID gerado)
+GET {{PetLife.Api_HostAddress}}/api/pets/325013bf-8a3e-45d1-a5bc-1dcef3979ae3
+Accept: application/json
+
+###
+
+### Atualizar pet
+PUT {{PetLife.Api_HostAddress}}/api/pets/325013bf-8a3e-45d1-a5bc-1dcef3979ae3
+Content-Type: application/json
+
+{
+  "nome": "Rex Atualizado",
+  "peso_kg": 29.0
+}
+
+###
+
+### Excluir pet
+DELETE {{PetLife.Api_HostAddress}}/api/pets/325013bf-8a3e-45d1-a5bc-1dcef3979ae3
+
+###
+### ========================================
+### 💊 CRUD DE TRATAMENTOS (TREATMENTS)
+### ========================================
+
+### 1. Criar Tratamento (Create)
+POST {{PetLife.Api_HostAddress}}/api/treatments
+Content-Type: application/json
+
+{
+  "pet_id": "pet-123",
+  "medicamento": "Omeprazol",
+  "dose": "10 mg",
+  "frequencia_horas": 24,
+  "data_inicio": "2026-10-01",
+  "ativo": true
+}
+
+### 2. Buscar Tratamentos por Pet (Read)
+GET {{PetLife.Api_HostAddress}}/api/treatments/pet/pet-123
+Accept: application/json
+
+### 3. Atualizar Tratamento (Update)
+PUT {{PetLife.Api_HostAddress}}/api/treatments/02845449-87cd-4f3c-b2fc-c98495a8182f
+Content-Type: application/json
+
+{
+  "pet_id": "pet-123",
+  "medicamento": "Omeprazol Atualizado",
+  "dose": "20 mg",
+  "frequencia_horas": 12,
+  "data_inicio": "2026-10-01",
+  "ativo": false
+}
+
+### 4. Excluir Tratamento (Delete)
+DELETE {{PetLife.Api_HostAddress}}/api/treatments/02845449-87cd-4f3c-b2fc-c98495a8182f
+
+### ========================================
+### 📊 CRUD DE RELATÓRIOS (REPORTS)
+### ========================================
+
+### 1. Criar Relatório com Filtros (Create)
+POST {{PetLife.Api_HostAddress}}/api/reports
+Content-Type: application/json
+
+{
+  "user_id": "user-123",
+  "name": "Consultas do Mês",
+  "type": "consultas",
+  "filters": {
+    "status": "concluido",
+    "mes": "10"
+  }
+}
+
+### 2. Buscar Relatórios por Usuário (Read)
+GET {{PetLife.Api_HostAddress}}/api/reports/user/user-123
+Accept: application/json
+
+### 3. Atualizar Relatório (Update)
+PUT {{PetLife.Api_HostAddress}}/api/reports/9fc4d8d6-bc16-40cc-8f8d-876679c75f15
+Content-Type: application/json
+
+{
+  "user_id": "user-123",
+  "name": "Consultas do Semestre",
+  "type": "consultas",
+  "filters": {
+    "status": "todos",
+    "semestre": "2"
+  }
+}
+
+### 4. Excluir Relatório (Delete)
+DELETE {{PetLife.Api_HostAddress}}/api/reports/9fc4d8d6-bc16-40cc-8f8d-876679c75f15
+
+### ========================================
+### 📖 DIÁRIO DO PET (PET DIARY)
+### ========================================
+
+### 1. Cadastrar Registro no Diário (Create)
+POST {{PetLife.Api_HostAddress}}/api/pet-diary
+Content-Type: application/json
+
+{
+  "pet_id": "pet-123",
+  "usuario_id": "user-123",
+  "perfil_autor": "tutor",
+  "data_registro": "2026-09-27T00:00:00.000Z",
+  "tags": ["vacina", "febre"],
+  "Registro": "Pet apresentou leve febre após a vacinação.",
+  "suspeita": "Possível reação vacinal"
+}
+
+### 2. Listar Diário por pet_id (Compatível com Mobile)
+GET {{PetLife.Api_HostAddress}}/api/pet-diary?pet_id=pet-123
+Accept: application/json
+
+### 3. Listar Diário via Rota Alternativa
+GET {{PetLife.Api_HostAddress}}/api/pets/pet-123/diary
+Accept: application/json
+
+### 4. Buscar Registro do Diário por ID
+GET {{PetLife.Api_HostAddress}}/api/pet-diary/32668117-eda9-405e-aaa4-ceb9141d0a3c
+Accept: application/json
+
+### 5. Atualizar Registro do Diário (Update)
+PUT {{PetLife.Api_HostAddress}}/api/pet-diary/32668117-eda9-405e-aaa4-ceb9141d0a3c
+Content-Type: application/json
+
+{
+  "Registro": "Pet já está bem e sem febre hoje.",
+  "suspeita": "Reação passou completamente",
+  "tags": ["recuperado"]
+}
+
+### 6. Excluir Registro do Diário (Delete)
+DELETE {{PetLife.Api_HostAddress}}/api/pet-diary/entry-id-aqui
+
+### ========================================
+### 🩺 CRUD DE CONSULTAS (HISTÓRICO CLÍNICO - RF-06)
+### ========================================
+
+### 1. Registrar Consulta (Create)
+POST {{PetLife.Api_HostAddress}}/api/consultas
+Content-Type: application/json
+
+{
+  "pet_id": "pet-123",
+  "tutor_id": "tutor-123",
+  "veterinario_id": "vet-123",
+  "clinica": "Clínica PetLife Centro",
+  "data": "2026-10-05",
+  "hora": "14:30",
+  "tipo_atendimento": "Consulta de rotina",
+  "motivo": "Check-up anual",
+  "status": "SOLICITADA",
+  "origem_registro": "VETERINARIO",
+  "autor_id": "vet-123",
+  "descricao_clinica": "Animal saudável, sem alterações.",
+  "observacoes": "Retorno em 12 meses",
+  "valor": 150.00
+}
+
+### 2. Listar Consultas por pet_id (Read)
+GET {{PetLife.Api_HostAddress}}/api/consultas?pet_id=pet-123
+Accept: application/json
+
+### 3. Buscar Consulta por ID (Read)
+GET {{PetLife.Api_HostAddress}}/api/consultas/id-da-consulta-aqui
+Accept: application/json
+
+### 4. Atualizar Consulta (Update)
+PUT {{PetLife.Api_HostAddress}}/api/consultas/id-da-consulta-aqui
+Content-Type: application/json
+
+{
+  "solicitante_id": "vet-123",
+  "status": "REALIZADA",
+  "descricao_clinica": "Consulta realizada, pet em bom estado.",
+  "valor": 180.00
+}
+
+### 5. Excluir Consulta (Delete)
+DELETE {{PetLife.Api_HostAddress}}/api/consultas/id-da-consulta-aqui?solicitante_id=vet-123
+
+### ========================================
+### 💉 CRUD DE VACINAS (RF-03)
+### ========================================
+
+### 1. Registrar Vacina (Create)
+POST {{PetLife.Api_HostAddress}}/api/vaccines
+Content-Type: application/json
+
+{
+  "pet_id": "pet-123",
+  "veterinario_id": "vet-123",
+  "tipo": "V10 (Polivalente)",
+  "data_aplicacao": "2026-10-05",
+  "intervalo_reforco_dias": 365,
+  "data_proxima_dose": "2027-10-05",
+  "comprovante_url": "https://res.cloudinary.com/exemplo/vacina.jpg",
+  "lote": "LT-2026-0987",
+  "fabricante": "Zoetis",
+  "origem_registro": "VETERINARIO",
+  "alerta_reforco": true,
+  "observacoes": "Sem reações adversas."
+}
+
+### 2. Listar Vacinas por pet_id (Read)
+GET {{PetLife.Api_HostAddress}}/api/vaccines?pet_id=pet-123
+Accept: application/json
+
+### 3. Buscar Vacina por ID (Read)
+GET {{PetLife.Api_HostAddress}}/api/vaccines/id-da-vacina-aqui
+Accept: application/json
+
+### 4. Atualizar Vacina (Update)
+PUT {{PetLife.Api_HostAddress}}/api/vaccines/id-da-vacina-aqui
+Content-Type: application/json
+
+{
+  "tipo": "V10 (Polivalente) - reforço",
+  "data_proxima_dose": "2028-10-05",
+  "alerta_reforco": false,
+  "observacoes": "Reforço aplicado."
+}
+
+### 5. Excluir Vacina (Delete)
+DELETE {{PetLife.Api_HostAddress}}/api/vaccines/id-da-vacina-aqui
+
+### ========================================
+### 📎 CRUD DE DOCUMENTOS (ANEXOS - RF-05)
+### ========================================
+
+### 1. Enviar Documento (Create) - pode vincular a uma consulta via consulta_id
+POST {{PetLife.Api_HostAddress}}/api/documents
+Content-Type: application/json
+
+{
+  "pet_id": "pet-123",
+  "usuario_id": "vet-123",
+  "perfil_autor": "veterinario",
+  "consulta_id": "id-da-consulta-aqui",
+  "titulo": "Exame de sangue",
+  "tipo_doc": "exame",
+  "arquivo_url": "https://res.cloudinary.com/exemplo/exame.pdf"
+}
+
+### 2. Listar Documentos por pet_id (Read)
+GET {{PetLife.Api_HostAddress}}/api/documents?pet_id=pet-123
+Accept: application/json
+
+### 3. Buscar Documento por ID (Read)
+GET {{PetLife.Api_HostAddress}}/api/documents/id-do-documento-aqui
+Accept: application/json
+
+### 4. Atualizar Documento (Update)
+PUT {{PetLife.Api_HostAddress}}/api/documents/id-do-documento-aqui
+Content-Type: application/json
+
+{
+  "solicitante_id": "vet-123",
+  "titulo": "Exame de sangue (revisado)",
+  "tipo_doc": "exame",
+  "consulta_id": "id-da-consulta-aqui"
+}
+
+### 5. Excluir Documento (Delete)
+DELETE {{PetLife.Api_HostAddress}}/api/documents/id-do-documento-aqui?solicitante_id=vet-123
