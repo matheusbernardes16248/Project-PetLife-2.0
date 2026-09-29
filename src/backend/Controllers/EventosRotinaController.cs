@@ -17,9 +17,9 @@ namespace PetLife.Api.Controllers
                 var database = client.GetDatabase(configuration["MongoDB:DatabaseName"]);
                 var colecao = database.GetCollection<EventoRotina>("EventosRotina");
 
-        
                 var novoEvento = new EventoRotina
                 {
+                    UserId = evento.UserId,
                     PetId = evento.PetId,
                     Tipo = evento.Tipo,
                     DataHora = evento.DataHora.ToUniversalTime(),
@@ -28,7 +28,22 @@ namespace PetLife.Api.Controllers
                     Observacoes = evento.Observacoes,
                     Status = evento.Status
                 };
+
                 await colecao.InsertOneAsync(novoEvento);
+
+                var colecaoNotificacoes = database.GetCollection<Notificacao>("Notificacoes");
+
+                var notificacao = new Notificacao
+                {
+                    UserId = novoEvento.UserId ?? "",
+                    Titulo = "Novo agendamento: " + novoEvento.Tipo,
+                    Mensagem = novoEvento.Tipo + " agendado para " + novoEvento.DataHora.ToString("dd/MM/yyyy HH:mm"),
+                    Tipo = novoEvento.Tipo,
+                    Canal = "push",
+                    ReferenciaId = novoEvento.Id
+                };
+
+                await colecaoNotificacoes.InsertOneAsync(notificacao);
 
                 return Ok(novoEvento);
             }
