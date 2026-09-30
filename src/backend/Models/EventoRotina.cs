@@ -23,5 +23,6 @@ public class EventoRotina
 
     public string? Observacoes { get; set; }
 
+
     public string Status { get; set; } = "agendado";
 }

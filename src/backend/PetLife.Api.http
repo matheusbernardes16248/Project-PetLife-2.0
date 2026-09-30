@@ -382,3 +382,58 @@ Content-Type: application/json
 
 ### 5. Excluir Documento (Delete)
 DELETE {{PetLife.Api_HostAddress}}/api/documents/id-do-documento-aqui?solicitante_id=vet-123
+
+### ========================================
+### 📅 EVENTOS DE ROTINA E NOTIFICAÇÕES
+### ========================================
+
+@host = https://localhost:7144
+
+### 1. Criar Evento de Rotina (Create) - também envia e-mail e gera notificação
+# @name criarEvento
+POST {{host}}/api/EventosRotina
+Content-Type: application/json
+
+{
+  "userId": "1",
+  "petId": "1",
+  "tipo": "Exame",
+  "dataHora": "2026-10-05T14:30:00",
+  "recorrente": true,
+  "intervaloDias": 30,
+  "observacoes": "Levar resultados anteriores",
+  "status": "agendado"
+}
+
+### 2. Buscar Evento por ID (Read)
+GET {{host}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
+Accept: application/json
+
+### 3. Atualizar Evento (Update)
+PUT {{host}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "petId": "1",
+  "tipo": "Exame",
+  "dataHora": "2026-10-05T14:30:00",
+  "recorrente": true,
+  "intervaloDias": 30,
+  "observacoes": "Levar resultados anteriores",
+  "status": "concluido"
+}
+
+### 4. Listar Notificações do Usuário (Read)
+GET {{host}}/api/Notificacoes?userId=1
+Accept: application/json
+
+### 5. Notificações sem userId (esperado: 400)
+GET {{host}}/api/Notificacoes
+Accept: application/json
+
+### 6. Listar Todos os Eventos 
+GET {{host}}/api/EventosRotina
+Accept: application/json
+
+### 7. Excluir Evento (Delete)
+DELETE {{host}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
