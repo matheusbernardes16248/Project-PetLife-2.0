@@ -1,17 +1,12 @@
-using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
-
 namespace PetLife.Api.Models;
 
 public class EventoRotina
 {
-    [BsonId]
-    [BsonRepresentation(BsonType.ObjectId)]
-    public string? Id { get; set; }
+    public string Id { get; set; } = string.Empty;
 
-    public string? UserId { get; set; }
+    public string UserId { get; set; } = string.Empty;
 
-    public string? PetId { get; set; }
+    public string PetId { get; set; } = string.Empty;
 
     public string Tipo { get; set; } = string.Empty;
 
@@ -22,7 +17,6 @@ public class EventoRotina
     public int? IntervaloDias { get; set; }
 
     public string? Observacoes { get; set; }
-
 
     public string Status { get; set; } = "agendado";
 }
