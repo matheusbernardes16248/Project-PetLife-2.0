@@ -1,7 +1,8 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PetLife.Api.Models;
 using PetLife.Api.Services;
-using Microsoft.AspNetCore.Authorization;
 
 namespace PetLife.Api.Controllers
 {
@@ -9,12 +10,37 @@ namespace PetLife.Api.Controllers
     [ApiController]
     public class EventosRotinaController(IEventoRotinaService eventoRotinaService) : ControllerBase
     {
+        private string? ObterUserIdLogado()
+        {
+            return User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                ?? User.FindFirst("sub")?.Value
+                ?? User.FindFirst("id")?.Value
+                ?? User.FindFirst("userId")?.Value;
+        }
+
+        [Authorize]
+        [HttpGet("debug")]
+        public IActionResult Debug()
+        {
+            return Ok(new
+            {
+                userIdLido = ObterUserIdLogado(),
+                claims = User.Claims.Select(c => new { c.Type, c.Value })
+            });
+        }
+
         [Authorize]
         [HttpPost]
         public async Task<IActionResult> CriarEvento([FromBody] EventoRotina evento)
         {
             try
             {
+                var userId = ObterUserIdLogado();
+                if (string.IsNullOrEmpty(userId))
+                    return Unauthorized(new { Message = "Usuario nao identificado no token." });
+
+                evento.UserId = userId;
+
                 var novoEvento = await eventoRotinaService.CreateAsync(evento);
                 return Ok(novoEvento);
             }
