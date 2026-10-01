@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using PetLife.Api.Models;
 using PetLife.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 
 namespace PetLife.Api.Controllers
 {
@@ -8,6 +9,7 @@ namespace PetLife.Api.Controllers
     [ApiController]
     public class EventosRotinaController(IEventoRotinaService eventoRotinaService) : ControllerBase
     {
+        [Authorize]
         [HttpPost]
         public async Task<IActionResult> CriarEvento([FromBody] EventoRotina evento)
         {
