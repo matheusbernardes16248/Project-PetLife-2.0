@@ -387,11 +387,12 @@ DELETE {{PetLife.Api_HostAddress}}/api/documents/id-do-documento-aqui?solicitant
 ### 📅 EVENTOS DE ROTINA E NOTIFICAÇÕES
 ### ========================================
 
-@host = https://localhost:7144
+@host = https://localhost:5210
 
 ### 1. Criar Evento de Rotina (Create) - também envia e-mail e gera notificação
 # @name criarEvento
-POST {{host}}/api/EventosRotina
+POST {{PetLife.Api_HostAddress}}/api/EventosRotina
+Authorization: Bearer SEU_TOKEN_JWT_AQUI
 Content-Type: application/json
 
 {
@@ -406,34 +407,38 @@ Content-Type: application/json
 }
 
 ### 2. Buscar Evento por ID (Read)
-GET {{host}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
+GET {{PetLife.Api_HostAddress}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
 Accept: application/json
 
-### 3. Atualizar Evento (Update)
-PUT {{host}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
+###### 3. Atualizar Evento (Update)
+PUT {{PetLife.Api_HostAddress}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
 Content-Type: application/json
 
 {
-  "petId": "1",
-  "tipo": "Exame",
+  "petId": "6706f1a2c3d4e5f6a7b8c9d0",
+  "tipo": "vacina",
   "dataHora": "2026-10-05T14:30:00",
   "recorrente": true,
   "intervaloDias": 30,
-  "observacoes": "Levar resultados anteriores",
+  "observacoes": "Levar carteirinha",
   "status": "concluido"
 }
 
 ### 4. Listar Notificações do Usuário (Read)
-GET {{host}}/api/Notificacoes?userId=1
+GET {{PetLife.Api_HostAddress}}/api/Notificacoes?userId=194ad214-ae91-450a-8d72-59b46dc9bfd7
 Accept: application/json
 
 ### 5. Notificações sem userId (esperado: 400)
-GET {{host}}/api/Notificacoes
+GET {{PetLife.Api_HostAddress}}/api/Notificacoes
 Accept: application/json
 
-### 6. Listar Todos os Eventos 
-GET {{host}}/api/EventosRotina
+### 6. Listar Eventos do Usuário (Read)
+GET {{PetLife.Api_HostAddress}}/api/Notificacoes?userId=194ad214-ae91-450a-8d72-59b46dc9bfd7
+Accept: application/json
+
+### 6.1 Listar Eventos por Pet (Read)
+GET {{PetLife.Api_HostAddress}}/api/EventosRotina/pet/6706f1a2c3d4e5f6a7b8c9d0
 Accept: application/json
 
 ### 7. Excluir Evento (Delete)
-DELETE {{host}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
+DELETE {{PetLife.Api_HostAddress}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
