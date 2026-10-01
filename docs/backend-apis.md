@@ -62,108 +62,147 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 
 ```mermaid
 erDiagram
-    %% Relacionamentos de Perfil de Usuário
-    USUARIO ||--o{ PET : "tutor (possui)"
-    USUARIO }o--o{ PET : "veterinário (acessa)"
-    USUARIO ||--o{ RELATORIO : "gera"
+    %% Relações Lógicas entre Coleções (Reference Pattern)
+    USUARIOS ||--o{ PETS : "tutor_de (referencia)"
+    USUARIOS }o--o{ PETS : "veterinario_autorizado (referencia)"
+    USUARIOS ||--o{ RELATORIOS : "gera (referencia)"
+    USUARIOS ||--o{ CONSULTAS : "autor_do_registo (referencia)"
+    USUARIOS ||--o{ NOTIFICACOES : "recebe (referencia)"
+    USUARIOS ||--o{ EVENTOS_ROTINA : "cria (referencia)"
 
-    %% Relacionamentos do Pet (Módulos de Saúde)
-    PET ||--o{ VACINA : "toma"
-    PET ||--o{ TRATAMENTO : "recebe"
-    PET ||--o{ DOCUMENTO : "possui"
-    PET ||--o{ EVENTO_MEDICO : "participa"
-    PET ||--o{ DIARIO_PET : "registrado_em"
-    PET ||--o{ EVENTO_ROTINA : "tem"
+    PETS ||--o{ VACINAS : "historico (referencia)"
+    PETS ||--o{ TRATAMENTOS : "prescricoes (referencia)"
+    PETS ||--o{ DOCUMENTOS : "anexos (referencia)"
+    PETS ||--o{ CONSULTAS : "atendimentos (referencia)"
+    PETS ||--o{ DIARIO_PET : "entradas (referencia)"
+    PETS ||--o{ EVENTOS_ROTINA : "agenda (referencia)"
 
-    %% 1. Coleção de Usuários
-    USUARIO {
-        string Id PK
-        string Nome
+    CONSULTAS ||--o{ DOCUMENTOS : "vincula_exames (referencia)"
+
+    %% 1. Coleção: USUARIOS (Reflete Register.cs)
+    USUARIOS {
+        string _id "Identificador único"
+        string Name
         string Email
-        string Perfil "ENUM: tutor, veterinario"
+        string Password
+        string Role "Tutor ou Veterinario"
         string Crmv
         string Cpf
-        string Cnpj
-        object[] ContatosReferencia "EMBUTIDO: Nome, Telefone"
+        string Telefone
+        string Endereco
+        string Image
     }
 
-    %% 2. Coleção de Pets
-    PET {
-        string Id PK
-        string TutorId FK "ID do Usuário (Tutor)"
-        string[] VeterinariosAutorizados "EMBUTIDO: Array de IDs"
+    %% 2. Coleção: PETS (Reflete Pet.cs)
+    PETS {
+        string _id "Identificador único"
+        string TutorId "REF -> USUARIOS._id"
+        string[] VeterinariosAutorizados "EMBUTIDO: array de IDs"
         string Nome
         string Especie
         string Raca
         decimal PesoKg
+        string DataNascimento
         string Microchip
+        string FotoUrl
+        DateTime CriadoAt
     }
 
-    %% 3. Coleção de Tratamentos
-    TRATAMENTO {
-        string Id PK
-        string PetId FK
-        string VeterinarioId FK
+    %% 3. Coleção: NOTIFICACOES (Reflete Notificacao.cs)
+    NOTIFICACOES {
+        string _id "Identificador único"
+        string UserId "REF -> USUARIOS._id"
+        string Titulo
+        string Mensagem
+        string Tipo
+        DateTime DataHora
+        bool Lida
+        string Canal
+        string ReferenciaId "REF -> Qualquer entidade associada"
+    }
+
+    %% 4. Coleção: EVENTOS_ROTINA (Reflete EventoRotina.cs)
+    EVENTOS_ROTINA {
+        string _id "Identificador único"
+        string UserId "REF -> USUARIOS._id"
+        string PetId "REF -> PETS._id"
+        string Tipo
+        DateTime DataHora
+        bool Recorrente
+        int IntervaloDias
+        string Observacoes
+        string Status "Ex: agendado"
+    }
+
+    %% 5. Coleção: DIARIO_PET (Reflete PetDiary.cs)
+    DIARIO_PET {
+        string _id "Identificador único"
+        string PetId "REF -> PETS._id"
+        string UsuarioId "REF -> USUARIOS._id"
+        string PerfilAutor
+        string DataRegistro
+        string[] Tags "EMBUTIDO: array de strings"
+        string Registro
+        string Suspeita
+        DateTime CriadoAt
+    }
+
+    %% 6. Coleção: DOCUMENTOS (Reflete Document.cs)
+    DOCUMENTOS {
+        string _id "Identificador único"
+        string PetId "REF -> PETS._id"
+        string UsuarioId "REF -> USUARIOS._id"
+        string ConsultaId "REF opcional -> CONSULTAS._id"
+        string PerfilAutor
+        string Titulo
+        string TipoDoc
+        string ArquivoUrl
+        DateTime DataUpload
+    }
+
+    %% 7. Coleção: RELATORIOS (Reflete Report.cs)
+    RELATORIOS {
+        string _id "Identificador único"
+        string UserId "REF -> USUARIOS._id"
+        string Name
+        string Type
+        string CreatedAt
+        object Filters "EMBUTIDO: Dicionário de chave/valor"
+    }
+
+    %% 8. Coleção: VACINAS (Mantida da estrutura anterior)
+    VACINAS {
+        string _id "Identificador único"
+        string PetId "REF -> PETS._id"
+        string VeterinarioResponsavelId "REF -> USUARIOS._id"
+        string TipoVacina
+        string DataAplicacao
+        string DataProximaDose
+        string ComprovanteUrl
+        string Lote
+    }
+
+    %% 9. Coleção: CONSULTAS (Mantida da estrutura anterior)
+    CONSULTAS {
+        string _id "Identificador único"
+        string PetId "REF -> PETS._id"
+        string TutorId "REF -> USUARIOS._id"
+        string VeterinarioId "REF -> USUARIOS._id"
+        string Data
+        string TipoAtendimento
+        string Status
+        string DescricaoClinica
+    }
+
+    %% 10. Coleção: TRATAMENTOS (Mantida da estrutura anterior)
+    TRATAMENTOS {
+        string _id "Identificador único"
+        string PetId "REF -> PETS._id"
+        string VeterinarioId "REF -> USUARIOS._id"
         string Medicamento
         string Dose
         bool Ativo
-        object[] DosesAdministradas "EMBUTIDO: DataHora, Observacao"
-    }
-
-    %% 4. Coleção de Vacinas
-    VACINA {
-        string Id PK
-        string PetId FK
-        string VeterinarioId FK
-        string Tipo
-        string DataAplicacao
-        bool AlertaReforco
-    }
-
-    %% 5. Coleção de Eventos Médicos (Consultas/Cirurgias)
-    EVENTO_MEDICO {
-        string Id PK
-        string PetId FK
-        string VeterinarioId FK
-        string Tipo "ENUM: consulta, cirurgia, internacao, outro"
-        string Descricao
-        string DataEvento
-    }
-
-    %% 6. Coleção de Documentos
-    DOCUMENTO {
-        string Id PK
-        string PetId FK
-        string UsuarioId FK
-        string Titulo
-        string TipoDocumento
-        string ArquivoUrl
-    }
-
-    %% 7. Coleção de Diário Pet
-    DIARIO_PET {
-        string Id PK
-        string PetId FK
-        string Registro
-        string DataRegistro
-    }
-
-    %% 8. Coleção de Eventos de Rotina
-    EVENTO_ROTINA {
-        string Id PK
-        string PetId FK
-        string Servico
-        string DataHora
-        bool Recorrente
-        int IntervaloDias
-    }
-
-    %% 9. Coleção de Relatórios
-    RELATORIO {
-        string Id PK
-        string UsuarioId FK "ID do Usuário"
-        string Nome
-        string Tipo
+        object[] DosesAdministradas "EMBUTIDO"
     }
 ```
 
