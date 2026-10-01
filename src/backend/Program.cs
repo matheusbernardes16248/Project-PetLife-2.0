@@ -72,6 +72,8 @@ builder.Services.AddControllers();
 builder.Services.AddAuthorization();
 builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
 builder.Services.AddTransient<IMailService, MailService>();
+builder.Services.AddScoped<INotificacaoService, NotificacaoService>();
+builder.Services.AddScoped<IEventoRotinaService, EventoRotinaService>();
 
 var app = builder.Build();
 
