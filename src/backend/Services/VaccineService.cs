@@ -1,12 +1,14 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PetLife.Api.Data;
 using PetLife.Api.Models;
 
 namespace PetLife.Api.Services
 {
-    public class VaccineService(ApplicationDbContext context) : IVaccineService
+    public class VaccineService(ApplicationDbContext context, UserManager<User> userManager) : IVaccineService
     {
         private readonly ApplicationDbContext _context = context;
+        private readonly UserManager<User> _userManager = userManager;
 
         public async Task<IEnumerable<Vaccine>> GetAllAsync(string? petId = null)
         {
@@ -40,6 +42,23 @@ namespace PetLife.Api.Services
             if (string.IsNullOrWhiteSpace(dto.DataAplicacao))
             {
                 throw new ArgumentException("A data de aplicação é obrigatória.", nameof(dto.DataAplicacao));
+            }
+
+            // O pet referenciado precisa existir.
+            var petExiste = await _context.Pets.AnyAsync(p => p.Id == dto.PetId);
+            if (!petExiste)
+            {
+                throw new ArgumentException($"Pet com id '{dto.PetId}' não encontrado.", nameof(dto.PetId));
+            }
+
+            // Se um veterinário foi informado, ele precisa existir como usuário.
+            if (!string.IsNullOrWhiteSpace(dto.VeterinarioId))
+            {
+                var vetExiste = await _userManager.FindByIdAsync(dto.VeterinarioId) != null;
+                if (!vetExiste)
+                {
+                    throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
+                }
             }
 
             var origem = dto.OrigemRegistro ?? OrigemRegistro.VETERINARIO;
@@ -134,6 +153,11 @@ namespace PetLife.Api.Services
 
             if (dto.VeterinarioId != null)
             {
+                if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)
+                    && await _userManager.FindByIdAsync(dto.VeterinarioId) == null)
+                {
+                    throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
+                }
                 vaccine.VeterinarioId = string.IsNullOrWhiteSpace(dto.VeterinarioId) ? null : dto.VeterinarioId;
             }
 

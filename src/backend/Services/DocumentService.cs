@@ -1,12 +1,14 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PetLife.Api.Data;
 using PetLife.Api.Models;
 
 namespace PetLife.Api.Services
 {
-    public class DocumentService(ApplicationDbContext context) : IDocumentService
+    public class DocumentService(ApplicationDbContext context, UserManager<User> userManager) : IDocumentService
     {
         private readonly ApplicationDbContext _context = context;
+        private readonly UserManager<User> _userManager = userManager;
 
         public async Task<IEnumerable<Document>> GetAllAsync(string? petId = null)
         {
@@ -45,6 +47,25 @@ namespace PetLife.Api.Services
             if (string.IsNullOrWhiteSpace(dto.ArquivoUrl))
             {
                 throw new ArgumentException("A URL do arquivo é obrigatória.", nameof(dto.ArquivoUrl));
+            }
+
+            // O pet referenciado precisa existir.
+            if (!await _context.Pets.AnyAsync(p => p.Id == dto.PetId))
+            {
+                throw new ArgumentException($"Pet com id '{dto.PetId}' não encontrado.", nameof(dto.PetId));
+            }
+
+            // O usuário que envia o documento precisa existir.
+            if (await _userManager.FindByIdAsync(dto.UsuarioId) == null)
+            {
+                throw new ArgumentException($"Usuário com id '{dto.UsuarioId}' não encontrado.", nameof(dto.UsuarioId));
+            }
+
+            // Se o documento é vinculado a uma consulta, ela precisa existir.
+            if (!string.IsNullOrWhiteSpace(dto.ConsultaId)
+                && !await _context.Consultas.AnyAsync(c => c.Id == dto.ConsultaId))
+            {
+                throw new ArgumentException($"Consulta com id '{dto.ConsultaId}' não encontrada.", nameof(dto.ConsultaId));
             }
 
             var document = new Document
@@ -107,6 +128,11 @@ namespace PetLife.Api.Services
 
             if (dto.ConsultaId != null)
             {
+                if (!string.IsNullOrWhiteSpace(dto.ConsultaId)
+                    && !await _context.Consultas.AnyAsync(c => c.Id == dto.ConsultaId))
+                {
+                    throw new ArgumentException($"Consulta com id '{dto.ConsultaId}' não encontrada.", nameof(dto.ConsultaId));
+                }
                 document.ConsultaId = string.IsNullOrWhiteSpace(dto.ConsultaId) ? null : dto.ConsultaId;
             }
 
