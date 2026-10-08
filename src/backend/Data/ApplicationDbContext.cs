@@ -31,6 +31,11 @@ namespace PetLife.Api.Data
             builder.Entity<PetDiaryEntry>().ToCollection("diario_pet");
             builder.Entity<EventoRotina>().ToCollection("eventos_rotina");
             builder.Entity<Notificacao>().ToCollection("notificacoes");
+
+            // Persiste os enums como texto no MongoDB (ex: "SOLICITADA") em vez de número.
+            builder.Entity<Consulta>().Property(c => c.Status).HasConversion<string>();
+            builder.Entity<Consulta>().Property(c => c.OrigemRegistro).HasConversion<string>();
+            builder.Entity<Vaccine>().Property(v => v.OrigemRegistro).HasConversion<string>();
         }
     }
 }
