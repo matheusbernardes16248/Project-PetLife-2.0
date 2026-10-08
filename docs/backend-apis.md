@@ -284,12 +284,13 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
    *(Exemplo)*: `npm run test:cov` ou `dotnet test`.
 3. **Cobertura Esperada/Alcançada**: (Porcentagem geral de caminhos de controle avaliados).
 
-### Exemplo de Quadro de Cobertura de Testes:
+### Quadro de Cobertura de Testes
 
 | Módulo do Sistema | Tipo de Teste (Unitário/Integração) | Cenários Avaliados | Status da Suíte |
 | :--- | :--- | :--- | :---: |
-| **Módulo de Autenticação** | Unitário | Geração do JWT, senhas incorretas, usuários inexistentes | ✔️ Passou |
-| **Serviço de Pedidos** | Integração (com DB mockado) | Criação de orders, validação de itens esgotados, cálculo de frete | ✔️ Passou |
+| **TokenService** | Unitário | JWT de Tutor com claims (`nameid`, e-mail, role); JWT de Veterinário com `crmv`; expiração em 12h via configuração (`TokenServiceTests.cs`, 3 testes) | ✔️ Passou |
+| **PetService** | Unitário (EF InMemory + Moq do Cloudinary) | Listar/filtrar por tutor; CRUD; validação de nome, espécie e `tutor_id`; upload de foto (sucesso, pet inexistente, arquivo nulo/vazio) (`PetServiceTests.cs`, 19 testes) | ✔️ Passou |
+| **PetDiaryService** | Unitário (EF InMemory) | Listagem do veterinário vs. só pets do tutor; filtro por `pet_id`; CRUD; pet inexistente (404); pet de outro tutor (403) (`PetDiaryServiceTests.cs`, 16 testes) | ✔️ Passou |
 
 ---
 
