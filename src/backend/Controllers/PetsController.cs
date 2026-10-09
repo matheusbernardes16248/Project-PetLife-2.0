@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using PetLife.Api.Models;
@@ -8,6 +9,7 @@ namespace PetLife.Api.Controllers
     [ApiController]
     [Route("api/[controller]")]
     [Route("[controller]")]
+    [Authorize]
     public class PetsController(IPetService petService, UserManager<User> userManager, ICloudinaryService cloudinaryService) : ControllerBase
     {
         private readonly IPetService _petService = petService;
@@ -42,6 +44,21 @@ namespace PetLife.Api.Controllers
             }
         }
 
+        [HttpGet("shared")]
+        [Authorize(Roles = "Veterinário")]
+        public async Task<IActionResult> GetShared()
+        {
+            try
+            {
+                var userId = _userManager.GetUserId(User);
+                var pets = _petService.GetSharedAsync(userId);
+                return Ok(pets.Result);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Erro ao listar pets: {ex.Message}" });
+            }
+        }
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(string id)
         {
