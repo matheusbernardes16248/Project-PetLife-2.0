@@ -30,7 +30,11 @@ namespace PetLife.Api.Services
         {
             var dbCode = await _context.ShareCodes.FirstOrDefaultAsync(s => s.Code == code);
             if (dbCode == null) return null;
-            if(dbCode.ExpiresAt < DateTime.UtcNow) return null;
+            if (dbCode.ExpiresAt < DateTime.UtcNow)
+            {
+                _context.ShareCodes.Remove(dbCode);
+                return null;
+            }
             var share = new Share
             {
                 PetId = dbCode.Id,
@@ -38,7 +42,7 @@ namespace PetLife.Api.Services
                 VetId = vetId
             };
             _context.Shares.Add(share);
-            await _context.ShareCodes.Where(s => s.Id == dbCode.Id).ExecuteDeleteAsync();
+            _context.ShareCodes.Remove(dbCode);
             await _context.SaveChangesAsync();
             return share;
         }
@@ -59,11 +63,14 @@ namespace PetLife.Api.Services
 
         public async Task<bool> DeleteShareAsync(string id)
         {
-            int itemsDeleted = await _context.Shares
-                .Where(s => s.Id == id)
-                .ExecuteDeleteAsync();
-
-            return itemsDeleted > 0;
+            var share = await _context.Shares.FirstOrDefaultAsync(s => s.Id == id);
+            if(share == null)
+            {
+                return false;
+            }
+            _context.Shares.Remove(share);
+            await _context.SaveChangesAsync();
+            return true;
         }
 
         public async Task<ShareCode> CreateShareCodeAsync(ShareCode model, string userId)
