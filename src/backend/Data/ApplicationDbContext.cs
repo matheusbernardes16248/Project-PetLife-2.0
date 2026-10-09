@@ -19,6 +19,7 @@ namespace PetLife.Api.Data
         public DbSet<Notificacao> Notificacoes { get; set; } = null!;
         public DbSet<ConfiguracaoNotificacao> ConfiguracoesNotificacao { get; set; } = null!;
         public DbSet<Share> Shares { get; set; } = null!;
+        public DbSet<ShareCode> ShareCodes { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -33,6 +34,7 @@ namespace PetLife.Api.Data
             builder.Entity<EventoRotina>().ToCollection("eventos_rotina");
             builder.Entity<Notificacao>().ToCollection("notificacoes");
             builder.Entity<Share>().ToCollection("Shares");
+            builder.Entity<ShareCode>().ToCollection("ShareCodes");
         }
     }
 }

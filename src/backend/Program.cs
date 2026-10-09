@@ -79,6 +79,7 @@ builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailS
 builder.Services.AddTransient<IMailService, MailService>();
 builder.Services.AddScoped<INotificacaoService, NotificacaoService>();
 builder.Services.AddScoped<IEventoRotinaService, EventoRotinaService>();
+builder.Services.AddScoped<IShareService, ShareService>();
 
 var app = builder.Build();
 
