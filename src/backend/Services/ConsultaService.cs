@@ -1,12 +1,14 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PetLife.Api.Data;
 using PetLife.Api.Models;
 
 namespace PetLife.Api.Services
 {
-    public class ConsultaService(ApplicationDbContext context) : IConsultaService
+    public class ConsultaService(ApplicationDbContext context, UserManager<User> userManager) : IConsultaService
     {
         private readonly ApplicationDbContext _context = context;
+        private readonly UserManager<User> _userManager = userManager;
 
         public async Task<IEnumerable<Consulta>> GetAllAsync(string? petId = null)
         {
@@ -45,6 +47,31 @@ namespace PetLife.Api.Services
             if (string.IsNullOrWhiteSpace(dto.Data))
             {
                 throw new ArgumentException("A data é obrigatória.", nameof(dto.Data));
+            }
+
+            // O pet referenciado precisa existir.
+            if (!await _context.Pets.AnyAsync(p => p.Id == dto.PetId))
+            {
+                throw new ArgumentException($"Pet com id '{dto.PetId}' não encontrado.", nameof(dto.PetId));
+            }
+
+            // O autor do registro precisa existir como usuário.
+            if (await _userManager.FindByIdAsync(dto.AutorId) == null)
+            {
+                throw new ArgumentException($"Autor com id '{dto.AutorId}' não encontrado.", nameof(dto.AutorId));
+            }
+
+            // Tutor e veterinário, quando informados, precisam existir.
+            if (!string.IsNullOrWhiteSpace(dto.TutorId)
+                && await _userManager.FindByIdAsync(dto.TutorId) == null)
+            {
+                throw new ArgumentException($"Tutor com id '{dto.TutorId}' não encontrado.", nameof(dto.TutorId));
+            }
+
+            if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)
+                && await _userManager.FindByIdAsync(dto.VeterinarioId) == null)
+            {
+                throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
             }
 
             var origem = dto.OrigemRegistro ?? OrigemRegistro.VETERINARIO;
@@ -126,6 +153,11 @@ namespace PetLife.Api.Services
 
             if (dto.VeterinarioId != null)
             {
+                if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)
+                    && await _userManager.FindByIdAsync(dto.VeterinarioId) == null)
+                {
+                    throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
+                }
                 consulta.VeterinarioId = string.IsNullOrWhiteSpace(dto.VeterinarioId) ? null : dto.VeterinarioId;
             }
 
