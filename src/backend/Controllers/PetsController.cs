@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -17,25 +18,27 @@ namespace PetLife.Api.Controllers
         private readonly ICloudinaryService _cloudinaryService = cloudinaryService;
 
         [HttpGet]
+        [Authorize(Roles = "Tutor")]
         public async Task<IActionResult> GetAll(
             [FromQuery(Name = "tutor_id")] string? tutorIdSnake,
             [FromQuery(Name = "tutorId")] string? tutorIdCamel)
         {
+            var userId = ObterUserIdLogado();
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized(new { Message = "Usuário não identificado no token." });
+            }
+
             try
             {
-                var tutorId = !string.IsNullOrWhiteSpace(tutorIdSnake) ? tutorIdSnake : tutorIdCamel;
-
-                if (string.IsNullOrWhiteSpace(tutorId) && User.Identity?.IsAuthenticated == true)
+                var requestedTutorId = !string.IsNullOrWhiteSpace(tutorIdSnake) ? tutorIdSnake : tutorIdCamel;
+                if (!string.IsNullOrWhiteSpace(requestedTutorId)
+                    && !string.Equals(requestedTutorId, userId, StringComparison.Ordinal))
                 {
-                    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value 
-                                        ?? _userManager.GetUserId(User);
-                    if (!string.IsNullOrEmpty(currentUserId) && User.IsInRole("Tutor"))
-                    {
-                        tutorId = currentUserId;
-                    }
+                    return StatusCode(403, new { Message = "Não é permitido listar pets de outro tutor." });
                 }
 
-                var pets = await _petService.GetAllAsync(tutorId);
+                var pets = await _petService.GetAllAsync(userId);
                 return Ok(pets);
             }
             catch (Exception ex)
@@ -48,26 +51,45 @@ namespace PetLife.Api.Controllers
         [Authorize(Roles = "Veterinário")]
         public async Task<IActionResult> GetShared()
         {
+            var userId = ObterUserIdLogado();
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized(new { Message = "Usuário não identificado no token." });
+            }
+
             try
             {
-                var userId = _userManager.GetUserId(User);
-                var pets = _petService.GetSharedAsync(userId);
-                return Ok(pets.Result);
+                var pets = await _petService.GetSharedAsync(userId);
+                return Ok(pets);
             }
             catch (Exception ex)
             {
                 return StatusCode(500, new { Message = $"Erro ao listar pets: {ex.Message}" });
             }
         }
+
         [HttpGet("{id}")]
+        [Authorize(Roles = "Tutor,Veterinário")]
         public async Task<IActionResult> GetById(string id)
         {
+            var userId = ObterUserIdLogado();
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized(new { Message = "Usuário não identificado no token." });
+            }
+
             try
             {
                 var pet = await _petService.GetByIdAsync(id);
                 if (pet == null)
                 {
                     return NotFound(new { Message = "Pet não encontrado." });
+                }
+
+                var acesso = await PodeVisualizarPetAsync(pet, userId);
+                if (!acesso)
+                {
+                    return StatusCode(403, new { Message = "Você não tem permissão para visualizar este pet." });
                 }
 
                 return Ok(pet);
@@ -79,6 +101,7 @@ namespace PetLife.Api.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "Tutor")]
         public async Task<IActionResult> Create([FromBody] CreatePetDto model)
         {
             if (!ModelState.IsValid)
@@ -86,20 +109,14 @@ namespace PetLife.Api.Controllers
                 return BadRequest(ModelState);
             }
 
+            var tutorId = ObterUserIdLogado();
+            if (string.IsNullOrEmpty(tutorId))
+            {
+                return Unauthorized(new { Message = "Usuário não identificado no token." });
+            }
+
             try
             {
-                var tutorId = model.TutorId;
-                if (string.IsNullOrWhiteSpace(tutorId) && User.Identity?.IsAuthenticated == true)
-                {
-                    tutorId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value 
-                              ?? _userManager.GetUserId(User);
-                }
-
-                if (string.IsNullOrWhiteSpace(tutorId))
-                {
-                    return BadRequest(new { Message = "O tutor_id é obrigatório." });
-                }
-
                 var createdPet = await _petService.CreateAsync(model, tutorId);
                 return CreatedAtAction(nameof(GetById), new { id = createdPet.Id }, createdPet);
             }
@@ -114,10 +131,24 @@ namespace PetLife.Api.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Roles = "Tutor")]
         public async Task<IActionResult> Update(string id, [FromBody] UpdatePetDto model)
         {
+            var userId = ObterUserIdLogado();
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized(new { Message = "Usuário não identificado no token." });
+            }
+
             try
             {
+                var acesso = await GarantirPetDoTutorAsync(id, userId);
+                if (acesso != null)
+                {
+                    return acesso;
+                }
+
+                model.TutorId = null;
                 var updatedPet = await _petService.UpdateAsync(id, model);
                 if (updatedPet == null)
                 {
@@ -137,10 +168,23 @@ namespace PetLife.Api.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Tutor")]
         public async Task<IActionResult> Delete(string id)
         {
+            var userId = ObterUserIdLogado();
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized(new { Message = "Usuário não identificado no token." });
+            }
+
             try
             {
+                var acesso = await GarantirPetDoTutorAsync(id, userId);
+                if (acesso != null)
+                {
+                    return acesso;
+                }
+
                 var deleted = await _petService.DeleteAsync(id);
                 if (!deleted)
                 {
@@ -157,6 +201,7 @@ namespace PetLife.Api.Controllers
 
         [HttpPost("{id}/photo")]
         [HttpPost("{id}/foto")]
+        [Authorize(Roles = "Tutor")]
         public async Task<IActionResult> UploadPhoto(string id, IFormFile file)
         {
             if (file == null || file.Length == 0)
@@ -164,8 +209,20 @@ namespace PetLife.Api.Controllers
                 return BadRequest(new { Message = "Nenhum arquivo de imagem foi enviado." });
             }
 
+            var userId = ObterUserIdLogado();
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized(new { Message = "Usuário não identificado no token." });
+            }
+
             try
             {
+                var acesso = await GarantirPetDoTutorAsync(id, userId);
+                if (acesso != null)
+                {
+                    return acesso;
+                }
+
                 var updatedPet = await _petService.UploadPhotoAsync(id, file);
                 if (updatedPet == null)
                 {
@@ -186,6 +243,7 @@ namespace PetLife.Api.Controllers
 
         [HttpPost("upload-photo")]
         [HttpPost("upload-foto")]
+        [Authorize(Roles = "Tutor")]
         public async Task<IActionResult> UploadStandalonePhoto(IFormFile file)
         {
             if (file == null || file.Length == 0)
@@ -206,6 +264,44 @@ namespace PetLife.Api.Controllers
             {
                 return StatusCode(500, new { Message = $"Erro ao fazer upload da imagem: {ex.Message}" });
             }
+        }
+
+        private string? ObterUserIdLogado()
+        {
+            return User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                ?? _userManager.GetUserId(User);
+        }
+
+        private async Task<IActionResult?> GarantirPetDoTutorAsync(string petId, string userId)
+        {
+            var pet = await _petService.GetByIdAsync(petId);
+            if (pet == null)
+            {
+                return NotFound(new { Message = "Pet não encontrado." });
+            }
+
+            if (!string.Equals(pet.TutorId, userId, StringComparison.Ordinal))
+            {
+                return StatusCode(403, new { Message = "Este pet não pertence ao tutor autenticado." });
+            }
+
+            return null;
+        }
+
+        private async Task<bool> PodeVisualizarPetAsync(Pet pet, string userId)
+        {
+            if (User.IsInRole("Tutor"))
+            {
+                return string.Equals(pet.TutorId, userId, StringComparison.Ordinal);
+            }
+
+            if (User.IsInRole("Veterinário"))
+            {
+                var sharedPets = await _petService.GetSharedAsync(userId);
+                return sharedPets.Any(p => p.Id == pet.Id);
+            }
+
+            return false;
         }
     }
 }
