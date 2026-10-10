@@ -272,19 +272,46 @@ Abaixo detalhe como a aplicação backend é empacotada de forma portável e com
 
 ## 5.1. Conteinerização de Serviços
 
-[Insira aqui a justificativa e os caminhos de arquivos das imagens Docker criadas. Demonstre como múltiplos contêineres se comunicam na mesma rede por meio de um arquivo `docker-compose.yml` que sobe a API de backend juntamente com quaisquer instâncias de banco de dados ou mensageria de forma auto-contida para execução e testes locais.]
+A API foi conteinerizada para permitir a execução local de forma portável e auto-contida, sem depender de instalações manuais na máquina do desenvolvedor.
 
-- **Caminho do Dockerfile do Backend**: `[src/backend/Dockerfile](src/backend/Dockerfile)` _(adicione o link do arquivo se ele já existir)_
-- **Caminho do Docker Compose**: `[docker-compose.yml](docker-compose.yml)` _(opcional se na raiz)_
+O **Dockerfile** do backend utiliza *build multi-stage*: um primeiro estágio com o SDK do .NET 9 compila e publica a aplicação em modo `Release`, e um segundo estágio usa a imagem enxuta do ASP.NET Core apenas com o runtime, o que reduz o tamanho final da imagem e a superfície de ataque (a aplicação ainda roda como usuário não-root).
+
+O **docker-compose.yml** orquestra dois contêineres na mesma rede (`petlife-net`):
+
+- **`api`**: a aplicação backend, construída a partir do Dockerfile, exposta em `http://localhost:5210`.
+- **`mongo`**: uma instância local do MongoDB, usada no lugar do Atlas durante o desenvolvimento, com volume próprio para persistir os dados e *healthcheck* para a API só subir após o banco estar pronto.
+
+A conexão entre os contêineres é feita por variável de ambiente (`MongoDB__ConnectionString`), apontando a API para o serviço `mongo` da rede interna. Dessa forma, todo o ambiente (API + banco) sobe com um único comando:
+
+```bash
+docker compose up --build
+```
+
+- **Caminho do Dockerfile do Backend**: [src/backend/Dockerfile](../src/backend/Dockerfile)
+- **Caminho do Docker Compose**: [docker-compose.yml](../docker-compose.yml)
 
 ---
 
 ## 5.2. Proposta de Infraestrutura de Deploy e Ambiente em Produção
 
-[Descreva de forma conceitual como seria estruturado o deploy contínuo (CI/CD) para o ambiente de produção. Por exemplo, indique como seria configurado o GitHub Actions para rodar testes locais e como seria a topologia de implantação na nuvem (ex: Render, AWS, Fly.io, Azure).]
+**Modelo de CI/CD (implementado)**
 
-- **Modelo de CI/CD Planejado**: [Indique que ações seriam realizadas a cada push/pull request para validar o código, como testes rodando automaticamente.]
-- **Arquitetura Física Proposta**: [Apresente as premissas de arquitetura de hospedagem planejadas: onde a API responderia, como seriam geridos os bancos de dados em nuvem e variáveis de ambiente secretas.]
+O projeto já conta com uma esteira de Integração Contínua no **GitHub Actions**, definida em [.github/workflows/backend-ci.yml](../.github/workflows/backend-ci.yml). A pipeline é disparada automaticamente a cada *push* e *pull request* direcionado à branch `main` e executa, em ambiente `ubuntu-latest` com o SDK .NET 9, as seguintes etapas:
+
+1. **Restore** das dependências do projeto (`dotnet restore`).
+2. **Build** da solução em modo `Release` (`dotnet build`).
+3. **Execução dos testes unitários** (`dotnet test`).
+
+Com isso, qualquer alteração que quebre a compilação ou os testes é identificada antes do *merge*, mantendo a `main` sempre estável.
+
+**Arquitetura Física Proposta (deploy em nuvem)**
+
+Como evolução futura, a topologia de implantação proposta seria:
+
+- **API**: publicada em um serviço de contêiner gerenciado (ex.: Render, Azure App Service ou AWS), a partir da mesma imagem Docker já utilizada localmente.
+- **Banco de Dados**: MongoDB Atlas (NoSQL gerenciado na nuvem), que já é usado em ambiente de desenvolvimento.
+- **Variáveis sensíveis** (connection string do Mongo, segredo do JWT, credenciais do Cloudinary): configuradas como *secrets* de ambiente na plataforma de hospedagem, nunca versionadas no repositório.
+- **Pipeline de Deploy**: a mesma esteira do GitHub Actions poderia ser estendida para, após os testes passarem, construir a imagem e publicá-la automaticamente no ambiente de produção (*continuous deployment*).
 
 ---
 
