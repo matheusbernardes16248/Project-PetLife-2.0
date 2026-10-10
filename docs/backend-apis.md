@@ -290,6 +290,7 @@ _(Esta seção atende diretamente à rubrica **H36c**)_
 | **PetService**      | Unitário (EF InMemory + Moq do Cloudinary) | Listar/filtrar por tutor; CRUD; validação de nome, espécie e `tutor_id`; upload de foto (sucesso, pet inexistente, arquivo nulo/vazio) (`PetServiceTests.cs`, 19 testes) |    ✔️ Passou    |
 | **PetDiaryService** | Unitário (EF InMemory)                     | Listagem do veterinário vs. só pets do tutor; filtro por `pet_id`; CRUD; pet inexistente (404); pet de outro tutor (403) (`PetDiaryServiceTests.cs`, 16 testes)          |    ✔️ Passou    |
 | **ShareService**    | Unitário (EF InMemory)                     | CRUD; Código expirado; Excluir código resgatado; Listar veterinários (`ShareServiceTests.cs`, 6 testes)                                                                  |    ✔️ Passou    |
+| **UserManager**     | Unitário (EF InMemory)                     | Senha com confirmação correta; Senha com confirmação incorreta (`RegisterTests.cs`, 2 testes)                                                                            |    ✔️ Passou    |
 
 ---
 
