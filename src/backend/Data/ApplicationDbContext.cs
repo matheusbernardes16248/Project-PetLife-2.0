@@ -18,6 +18,8 @@ namespace PetLife.Api.Data
         public DbSet<EventoRotina> EventosRotina { get; set; } = null!;
         public DbSet<Notificacao> Notificacoes { get; set; } = null!;
         public DbSet<ConfiguracaoNotificacao> ConfiguracoesNotificacao { get; set; } = null!;
+        public DbSet<Share> Shares { get; set; } = null!;
+        public DbSet<ShareCode> ShareCodes { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -31,6 +33,8 @@ namespace PetLife.Api.Data
             builder.Entity<PetDiaryEntry>().ToCollection("diario_pet");
             builder.Entity<EventoRotina>().ToCollection("eventos_rotina");
             builder.Entity<Notificacao>().ToCollection("notificacoes");
+            builder.Entity<Share>().ToCollection("Shares");
+            builder.Entity<ShareCode>().ToCollection("ShareCodes");
 
             // Persiste os enums como texto no MongoDB (ex: "SOLICITADA") em vez de número.
             builder.Entity<Consulta>().Property(c => c.Status).HasConversion<string>();
