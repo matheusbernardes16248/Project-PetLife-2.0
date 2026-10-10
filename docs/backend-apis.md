@@ -134,6 +134,21 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
 |     `GET`      | `/api/reports/user/{user_id}`  | Listagem dos relatórios previamente gerados por um utilizador      |    Sim     |   Mariana Gressi    |
 |     `PUT`      | `/api/reports/{id}`            | Atualização dos parâmetros ou filtros de um relatório existente    |    Sim     |   Mariana Gressi    |
 |    `DELETE`    | `/api/reports/{id}`            | Exclusão de um relatório da conta do utilizador                    |    Sim     |   Mariana Gressi    |
+|     `POST`     | `/api/consultas`               | Registra uma nova consulta no histórico clínico do pet             |    Sim     |  Matheus Bernardes  |
+|     `GET`      | `/api/consultas?pet_id={id}`   | Lista as consultas de um pet                                       |    Sim     |  Matheus Bernardes  |
+|     `GET`      | `/api/consultas/{id}`          | Busca uma consulta específica por id                               |    Sim     |  Matheus Bernardes  |
+|     `PUT`      | `/api/consultas/{id}`          | Atualiza os dados de uma consulta                                  |    Sim     |  Matheus Bernardes  |
+|    `DELETE`    | `/api/consultas/{id}`          | Exclui uma consulta (consulta REALIZADA é mantida no histórico)    |    Sim     |  Matheus Bernardes  |
+|     `POST`     | `/api/vaccines`                | Registra uma vacina aplicada ou histórica de um pet                |    Sim     |  Matheus Bernardes  |
+|     `GET`      | `/api/vaccines?pet_id={id}`    | Lista as vacinas de um pet                                         |    Sim     |  Matheus Bernardes  |
+|     `GET`      | `/api/vaccines/{id}`           | Busca uma vacina específica por id                                 |    Sim     |  Matheus Bernardes  |
+|     `PUT`      | `/api/vaccines/{id}`           | Atualiza os dados de uma vacina                                    |    Sim     |  Matheus Bernardes  |
+|    `DELETE`    | `/api/vaccines/{id}`           | Exclui uma vacina do prontuário do pet                             |    Sim     |  Matheus Bernardes  |
+|     `POST`     | `/api/documents`               | Envia um documento (anexo) do pet, podendo vinculá-lo a uma consulta |    Sim     |  Matheus Bernardes  |
+|     `GET`      | `/api/documents?pet_id={id}`   | Lista os documentos de um pet                                      |    Sim     |  Matheus Bernardes  |
+|     `GET`      | `/api/documents/{id}`          | Busca um documento específico por id                               |    Sim     |  Matheus Bernardes  |
+|     `PUT`      | `/api/documents/{id}`          | Atualiza os dados de um documento                                  |    Sim     |  Matheus Bernardes  |
+|    `DELETE`    | `/api/documents/{id}`          | Exclui um documento do prontuário do pet                           |    Sim     |  Matheus Bernardes  |
 ---
 
 ### 3.2. Detalhamento dos Payloads de Requisição e Resposta (Exemplos)
