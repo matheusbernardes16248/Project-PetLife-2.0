@@ -1,14 +1,12 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PetLife.Api.Data;
 using PetLife.Api.Models;
 
 namespace PetLife.Api.Services
 {
-    public class DocumentService(ApplicationDbContext context, UserManager<User> userManager) : IDocumentService
+    public class DocumentService(ApplicationDbContext context) : IDocumentService
     {
         private readonly ApplicationDbContext _context = context;
-        private readonly UserManager<User> _userManager = userManager;
 
         public async Task<IEnumerable<Document>> GetAllAsync(string? petId = null)
         {
@@ -56,7 +54,7 @@ namespace PetLife.Api.Services
             }
 
             // O usuário que envia o documento precisa existir.
-            if (await _userManager.FindByIdAsync(dto.UsuarioId) == null)
+            if (!await _context.Users.AnyAsync(u => u.Id == dto.UsuarioId))
             {
                 throw new ArgumentException($"Usuário com id '{dto.UsuarioId}' não encontrado.", nameof(dto.UsuarioId));
             }

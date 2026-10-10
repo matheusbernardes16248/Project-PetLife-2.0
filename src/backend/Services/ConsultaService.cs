@@ -1,14 +1,12 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PetLife.Api.Data;
 using PetLife.Api.Models;
 
 namespace PetLife.Api.Services
 {
-    public class ConsultaService(ApplicationDbContext context, UserManager<User> userManager) : IConsultaService
+    public class ConsultaService(ApplicationDbContext context) : IConsultaService
     {
         private readonly ApplicationDbContext _context = context;
-        private readonly UserManager<User> _userManager = userManager;
 
         public async Task<IEnumerable<Consulta>> GetAllAsync(string? petId = null)
         {
@@ -56,20 +54,20 @@ namespace PetLife.Api.Services
             }
 
             // O autor do registro precisa existir como usuário.
-            if (await _userManager.FindByIdAsync(dto.AutorId) == null)
+            if (!await _context.Users.AnyAsync(u => u.Id == dto.AutorId))
             {
                 throw new ArgumentException($"Autor com id '{dto.AutorId}' não encontrado.", nameof(dto.AutorId));
             }
 
             // Tutor e veterinário, quando informados, precisam existir.
             if (!string.IsNullOrWhiteSpace(dto.TutorId)
-                && await _userManager.FindByIdAsync(dto.TutorId) == null)
+                && !await _context.Users.AnyAsync(u => u.Id == dto.TutorId))
             {
                 throw new ArgumentException($"Tutor com id '{dto.TutorId}' não encontrado.", nameof(dto.TutorId));
             }
 
             if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)
-                && await _userManager.FindByIdAsync(dto.VeterinarioId) == null)
+                && !await _context.Users.AnyAsync(u => u.Id == dto.VeterinarioId))
             {
                 throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
             }
@@ -154,7 +152,7 @@ namespace PetLife.Api.Services
             if (dto.VeterinarioId != null)
             {
                 if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)
-                    && await _userManager.FindByIdAsync(dto.VeterinarioId) == null)
+                    && !await _context.Users.AnyAsync(u => u.Id == dto.VeterinarioId))
                 {
                     throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
                 }
