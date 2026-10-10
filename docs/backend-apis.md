@@ -18,7 +18,6 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 8. **H25b-ADS-CST - Implementar corretamente as funcionalidades que envolvem o banco de dados NoSQL para armazenamento e recuperação de dados.**: Planejar e documentar Banco de dados No-SQL, de forma clara e objetiva (Medido em [src/backend/](src/backend/) e na construção real dos endpoints).
 9. **H27a-ADS-CST - Desenvolver testes de unidade.**: Gerenciar APIs e Web Services, testando, implantando e avaliando a solução (Medido na seção [Estratégia e Relatório de Testes Automatizados](#4-estrategia-e-relatorio-de-testes-automatizados)).
 
-
 ---
 
 ## 📅 QUADRO DE CONTRIBUIÇÃO REAL (ETAPA 2)
@@ -29,19 +28,20 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 - **Autoria Git**: Indica se há commits desse estudante nos arquivos da tarefa.
 
 **Atividades Semanais desta Etapa** (ver [Cronograma do Semestre](contexto.md#-cronograma-do-semestre-semana--periodo)):
+
 - `ATV2.1` — Desenvolvimento de Funcionalidades - API (Semanas 5 a 8)
 - `ATV2.2` — Testes - API (Semana 9)
 
-| Rubrica Curricular | ID Tarefa | Atividade Semanal | Descrição Detalhada da Tarefa | Estudante Responsável | GitHub Username | Status de Entrega | Evidência/Seção Temática | Autoria Git |
-| :---: | :---: | :---: | :--- | :--- | :---: | :---: | :--- | :---: |
-| **H36b** | `T2.1` | `ATV2.1` | Configuração do Boilerplate da API, Roteamento e Inicialização | [Nome do Aluno 1] | `username1` | `⌛ Não Iniciado` | [Instalação/README](src/backend/README.md) | [ ] |
-| **H36b** | `T2.2` | `ATV2.1` | Modelagem e Persistência de Dados (Conexão DB, ORM, Schemas) | [Nome do Aluno 2] | `username2` | `⌛ Não Iniciado` | [Seção 2.1](#21-schema-e-diagrama-entidade-relacionamento) | [ ] |
-| **H36b** | `T2.3` | `ATV2.1` | Implementação de Endpoints CRUD e Lógica de Negócios Principal | [Nome do Aluno 3] | `username3` | `⌛ Não Iniciado` | [Seção 3.0](#3-especificacao-avancada-de-endpoints) | [ ] |
-| **H36b** | `T2.4` | `ATV2.1` | Mecanismo de Segurança da API (Autenticação/Autorização JWT) | [Nome do Aluno 4] | `username4` | `⌛ Não Iniciado` | [Seção 3.3](#33-seguranca-e-autorizacao) | [ ] |
-| **H35b** | `T2.5` | `ATV2.1` | Gateway, Integração de Serviços Web e Clientes HTTP Externos | [Nome do Aluno 5] | `username5` | `⌛ Não Iniciado` | [Seção 2.2](#22-integracao-e-infraestrutura-distribuida) | [ ] |
-| **H36c** | `T2.6` | `ATV2.2` | Desenvolvimento de Testes Automatizados (Unitários/Integração) | [Nome do Aluno 6] | `username6` | `⌛ Não Iniciado` | [Seção 4.0](#4-estrategia-e-relatorio-de-testes-automatizados) | [ ] |
-| **H35c** | `T2.7` | `ATV2.1` | Construção de Dockerfile e Configuração de docker-compose | [Nome do Aluno 1] | `username1` | `⌛ Não Iniciado` | [Seção 5.1](#51-conteinerizacao-de-servicos) | [ ] |
-| **H36c** | `T2.8` | `ATV2.2` | Proposta de Implantação e Pipeline de CI/CD Backend | [Nome do Aluno 5] | `username5` | `⌛ Não Iniciado` | [Seção 5.2](#52-proposta-de-infraestrutura-de-deploy-e-ambiente-em-producao) | [ ] |
+| Rubrica Curricular | ID Tarefa | Atividade Semanal | Descrição Detalhada da Tarefa                                  | Estudante Responsável | GitHub Username | Status de Entrega | Evidência/Seção Temática                                                     | Autoria Git |
+| :----------------: | :-------: | :---------------: | :------------------------------------------------------------- | :-------------------- | :-------------: | :---------------: | :--------------------------------------------------------------------------- | :---------: |
+|      **H36b**      |  `T2.1`   |     `ATV2.1`      | Configuração do Boilerplate da API, Roteamento e Inicialização | [Nome do Aluno 1]     |   `username1`   | `⌛ Não Iniciado` | [Instalação/README](src/backend/README.md)                                   |     [ ]     |
+|      **H36b**      |  `T2.2`   |     `ATV2.1`      | Modelagem e Persistência de Dados (Conexão DB, ORM, Schemas)   | [Nome do Aluno 2]     |   `username2`   | `⌛ Não Iniciado` | [Seção 2.1](#21-schema-e-diagrama-entidade-relacionamento)                   |     [ ]     |
+|      **H36b**      |  `T2.3`   |     `ATV2.1`      | Implementação de Endpoints CRUD e Lógica de Negócios Principal | [Nome do Aluno 3]     |   `username3`   | `⌛ Não Iniciado` | [Seção 3.0](#3-especificacao-avancada-de-endpoints)                          |     [ ]     |
+|      **H36b**      |  `T2.4`   |     `ATV2.1`      | Mecanismo de Segurança da API (Autenticação/Autorização JWT)   | [Nome do Aluno 4]     |   `username4`   | `⌛ Não Iniciado` | [Seção 3.3](#33-seguranca-e-autorizacao)                                     |     [ ]     |
+|      **H35b**      |  `T2.5`   |     `ATV2.1`      | Gateway, Integração de Serviços Web e Clientes HTTP Externos   | [Nome do Aluno 5]     |   `username5`   | `⌛ Não Iniciado` | [Seção 2.2](#22-integracao-e-infraestrutura-distribuida)                     |     [ ]     |
+|      **H36c**      |  `T2.6`   |     `ATV2.2`      | Desenvolvimento de Testes Automatizados (Unitários/Integração) | [Nome do Aluno 6]     |   `username6`   | `⌛ Não Iniciado` | [Seção 4.0](#4-estrategia-e-relatorio-de-testes-automatizados)               |     [ ]     |
+|      **H35c**      |  `T2.7`   |     `ATV2.1`      | Construção de Dockerfile e Configuração de docker-compose      | [Nome do Aluno 1]     |   `username1`   | `⌛ Não Iniciado` | [Seção 5.1](#51-conteinerizacao-de-servicos)                                 |     [ ]     |
+|      **H36c**      |  `T2.8`   |     `ATV2.2`      | Proposta de Implantação e Pipeline de CI/CD Backend            | [Nome do Aluno 5]     |   `username5`   | `⌛ Não Iniciado` | [Seção 5.2](#52-proposta-de-infraestrutura-de-deploy-e-ambiente-em-producao) |     [ ]     |
 
 ---
 
@@ -53,12 +53,11 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 
 # 2. Modelagem da Aplicação e Arquitetura de Dados
 
-*(Esta seção atende diretamente à rubrica **H35b**)*
+_(Esta seção atende diretamente à rubrica **H35b**)_
 
 ## 2.1. Schema e Diagrama Entidade-Relacionamento
 
 [Insira aqui o detalhamento lógico de banco de dados por meio de tabelas, relacionamentos, chaves primárias e estrangeiras. Também deve ser incluído o DER (Diagrama Entidade-Relacionamento) ou script de migração schema DDls.]
-
 
 ```mermaid
 erDiagram
@@ -214,33 +213,32 @@ erDiagram
 
 # 3. Especificação Avançada de Endpoints
 
-*(Esta seção atende diretamente à rubrica **H36b**)*
+_(Esta seção atende diretamente à rubrica **H36b**)_
 
 Abaixo devem estar listados os contratos reais que foram ou serão implementados no diretório [src/backend/](src/backend/). Cada endpoint deve ser detalhado descrevendo métodos HTTP, URLs, payloads aceitos e possíveis status codes.
 
 ### 3.1. Relação Geral de Endpoints
 
-| Método / Verbo | Caminho da Rota (URI) | Descrição do Recurso / Ação | Reclama Autenticação? | Responsável Técnico |
-| :---: | :--- | :--- | :---: | :---: |
-| `POST` | `/api/v1/users/register` | Criação de novos usuários na plataforma | Não | [Nome do Aluno] |
-| `POST` | `/api/v1/auth/login` | Autenticação e geração de JWT | Não | [Nome do Aluno] |
-| `GET` | `/api/v1/orders` | Listagem paginada de pedidos com filtros de busca | Sim | [Nome do Aluno] |
-| `POST` | `/api/v1/orders` | Criação e despacho de um novo pedido de transporte | Sim | [Nome do Aluno] |
+| Método / Verbo | Caminho da Rota (URI)    | Descrição do Recurso / Ação                        | Reclama Autenticação? | Responsável Técnico |
+| :------------: | :----------------------- | :------------------------------------------------- | :-------------------: | :-----------------: |
+|     `POST`     | `/api/v1/users/register` | Criação de novos usuários na plataforma            |          Não          |   [Nome do Aluno]   |
+|     `POST`     | `/api/v1/auth/login`     | Autenticação e geração de JWT                      |          Não          |   [Nome do Aluno]   |
+|     `GET`      | `/api/v1/orders`         | Listagem paginada de pedidos com filtros de busca  |          Sim          |   [Nome do Aluno]   |
+|     `POST`     | `/api/v1/orders`         | Criação e despacho de um novo pedido de transporte |          Sim          |   [Nome do Aluno]   |
 
 ---
 
 ### 3.2. Detalhamento dos Payloads de Requisição e Resposta (Exemplos)
 
 #### Endpoint: `/api/v1/orders` (Criação de Pedidos)
+
 - **Verbo**: `POST`
 - **Headers Requeridos**: `Authorization: Bearer <token_jwt>`
 - **Payload de Entrada (JSON)**:
   ```json
   {
     "userId": 45,
-    "itens": [
-      { "produtoId": 302, "quantidade": 2 }
-    ],
+    "itens": [{ "produtoId": 302, "quantidade": 2 }],
     "enderecoEntrega": {
       "rua": "Av. Dom José Gaspar",
       "numero": "500",
@@ -275,28 +273,29 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
 
 # 4. Estratégia e Relatório de Testes Automatizados
 
-*(Esta seção atende diretamente à rubrica **H36c**)*
+_(Esta seção atende diretamente à rubrica **H36c**)_
 
 [Explique a estratégia adotada pela equipe para testar as rotas de backend. Detalhe como rodar os testes localmente no repositório. O processo de avaliação pedagógica identificará a implementação física destes testes no diretório de código para validar as metas da rubrica.]
 
 1. **Ferramenta de Asserção Utilizada**: (Ex: `Jest` em Node, `pytest` em Python, `xUnit/NUnit` em .NET).
 2. **Método de Execução do Comando de Teste**:
-   *(Exemplo)*: `npm run test:cov` ou `dotnet test`.
+   _(Exemplo)_: `npm run test:cov` ou `dotnet test`.
 3. **Cobertura Esperada/Alcançada**: (Porcentagem geral de caminhos de controle avaliados).
 
 ### Quadro de Cobertura de Testes
 
-| Módulo do Sistema | Tipo de Teste (Unitário/Integração) | Cenários Avaliados | Status da Suíte |
-| :--- | :--- | :--- | :---: |
-| **TokenService** | Unitário | JWT de Tutor com claims (`nameid`, e-mail, role); JWT de Veterinário com `crmv`; expiração em 12h via configuração (`TokenServiceTests.cs`, 3 testes) | ✔️ Passou |
-| **PetService** | Unitário (EF InMemory + Moq do Cloudinary) | Listar/filtrar por tutor; CRUD; validação de nome, espécie e `tutor_id`; upload de foto (sucesso, pet inexistente, arquivo nulo/vazio) (`PetServiceTests.cs`, 19 testes) | ✔️ Passou |
-| **PetDiaryService** | Unitário (EF InMemory) | Listagem do veterinário vs. só pets do tutor; filtro por `pet_id`; CRUD; pet inexistente (404); pet de outro tutor (403) (`PetDiaryServiceTests.cs`, 16 testes) | ✔️ Passou |
+| Módulo do Sistema   | Tipo de Teste (Unitário/Integração)        | Cenários Avaliados                                                                                                                                                       | Status da Suíte |
+| :------------------ | :----------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------: |
+| **TokenService**    | Unitário                                   | JWT de Tutor com claims (`nameid`, e-mail, role); JWT de Veterinário com `crmv`; expiração em 12h via configuração (`TokenServiceTests.cs`, 3 testes)                    |    ✔️ Passou    |
+| **PetService**      | Unitário (EF InMemory + Moq do Cloudinary) | Listar/filtrar por tutor; CRUD; validação de nome, espécie e `tutor_id`; upload de foto (sucesso, pet inexistente, arquivo nulo/vazio) (`PetServiceTests.cs`, 19 testes) |    ✔️ Passou    |
+| **PetDiaryService** | Unitário (EF InMemory)                     | Listagem do veterinário vs. só pets do tutor; filtro por `pet_id`; CRUD; pet inexistente (404); pet de outro tutor (403) (`PetDiaryServiceTests.cs`, 16 testes)          |    ✔️ Passou    |
+| **ShareService**    | Unitário (EF InMemory)                     | CRUD; Código expirado; Excluir código resgatado; Listar veterinários (`ShareServiceTests.cs`, 6 testes)                                                                  |    ✔️ Passou    |
 
 ---
 
 # 5. Instruções de Implantação e DevOps
 
-*(Esta seção atende diretamente à rubrica **H35c**)*
+_(Esta seção atende diretamente à rubrica **H35c**)_
 
 Abaixo detalhe como a aplicação backend é empacotada de forma portável e como seria o processo ideal de implantação/hospedagem em nuvem (proposta teórica). **Nota:** Não há cobrança de deploy prático em nuvem nesta disciplina; a avaliação consiste na demonstração teórica da arquitetura física proposta e nas automações de build/testes locais.
 
@@ -304,8 +303,8 @@ Abaixo detalhe como a aplicação backend é empacotada de forma portável e com
 
 [Insira aqui a justificativa e os caminhos de arquivos das imagens Docker criadas. Demonstre como múltiplos contêineres se comunicam na mesma rede por meio de um arquivo `docker-compose.yml` que sobe a API de backend juntamente com quaisquer instâncias de banco de dados ou mensageria de forma auto-contida para execução e testes locais.]
 
-- **Caminho do Dockerfile do Backend**: `[src/backend/Dockerfile](src/backend/Dockerfile)` *(adicione o link do arquivo se ele já existir)*
-- **Caminho do Docker Compose**: `[docker-compose.yml](docker-compose.yml)` *(opcional se na raiz)*
+- **Caminho do Dockerfile do Backend**: `[src/backend/Dockerfile](src/backend/Dockerfile)` _(adicione o link do arquivo se ele já existir)_
+- **Caminho do Docker Compose**: `[docker-compose.yml](docker-compose.yml)` _(opcional se na raiz)_
 
 ---
 
@@ -322,7 +321,6 @@ Abaixo detalhe como a aplicação backend é empacotada de forma portável e com
 
 [Registre as referências que deram suporte técnico para a modelagem lógica, banco de dados ou metodologias de automação do backend das APIs.]
 
-1. **DATE, C. J**. *Introdução a Sistemas de Bancos de Dados*. Rio de Janeiro: Elsevier, 2004.
-2. **RICHARDSON, Leonard; RUBY, Sam**. *RESTful Web Services*. O'Reilly Media, 2007.
+1. **DATE, C. J**. _Introdução a Sistemas de Bancos de Dados_. Rio de Janeiro: Elsevier, 2004.
+2. **RICHARDSON, Leonard; RUBY, Sam**. _RESTful Web Services_. O'Reilly Media, 2007.
 3. [Adicione referências de documentação oficial, SGBDs ou bibliotecas utilizadas].
-
