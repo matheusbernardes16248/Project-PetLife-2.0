@@ -47,7 +47,31 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 
 # 1. Escopo e Objetivos do Backend
 
-[Insira aqui uma breve introdução descrevendo o papel e os objetivos técnicos do seu ecossistema de APIs de backend. Esclareça quais microserviços ou módulos compõem a solução, a escolha de tecnologias de desenvolvimento (SGBDs, frameworks) e o que se espera em termos de volumetria e capacidade transacional.]
+### Introdução e Arquitetura do Backend (PetLife API)
+
+O backend da plataforma **PetLife** é uma API RESTful desenvolvida para centralizar o processamento e a persistência de dados das aplicações cliente (Mobile/Web). O sistema mantém o prontuário unificado de animais de estimação e gere o controle de acesso para dois perfis principais: **Tutores** e **Veterinários**.
+
+**Arquitetura e Módulos**
+A solução utiliza o padrão de **Monólito Modular**, dividida nos seguintes domínios:
+
+* **IAM (Identity & Access Management):** Registo de utilizadores, autenticação e autorização via JWT.
+* **Pet Core:** Cadastro  de pets e gestão de permissões entre tutores e clínicos.
+* **Prontuário Eletrónico:** Gestão de Consultas, Vacinas, Tratamentos, Diário do Pet e upload de Documentos.
+* **Notificações & Rotina:** Agendamento de eventos recorrentes e geração de relatórios.
+
+**Stack Tecnológica**
+
+* **Linguagem e Framework:** C# com ASP.NET Core (Web API) – garante alta performance e processamento assíncrono (*non-blocking*).
+* **Banco de Dados:** MongoDB (NoSQL) – oferece flexibilidade de esquemas para dados dinâmicos.
+* **ORM:** Entity Framework Core (EF Core) integrado ao MongoDB.
+* **Armazenamento de Ficheiros:** Cloudinary – para gestão e distribuição de imagens e PDFs.
+* **Testes:** xUnit com Moq e bases em memória para validação unitária.
+
+**Volumetria e Escalabilidade**
+
+* **Perfil de Carga:** Sistema *Read-Heavy* (maior volume de leituras para consultas de rotina e históricos).
+* **Escalabilidade Física:** Arquitetura *stateless*, preparada para escalabilidade horizontal através de instâncias atrás de um *Load Balancer*.
+* **Desempenho:** O uso integrado de C# assíncrono e MongoDB permite processar alta concorrência e picos transacionais com latência na ordem dos milissegundos.
 
 ---
 
@@ -56,158 +80,35 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 _(Esta seção atende diretamente à rubrica **H35b**)_
 
 ## 2.1. Schema e Diagrama Entidade-Relacionamento
+D.E.R
+<img width="8192" height="5071" alt="D e r - PetLife" src="https://github.com/user-attachments/assets/7bccf2ff-1c28-46c2-a77f-44316dbb3f6d" />
 
-[Insira aqui o detalhamento lógico de banco de dados por meio de tabelas, relacionamentos, chaves primárias e estrangeiras. Também deve ser incluído o DER (Diagrama Entidade-Relacionamento) ou script de migração schema DDls.]
-
-```mermaid
-erDiagram
-    %% Relações Lógicas entre Coleções (Reference Pattern)
-    USUARIOS ||--o{ PETS : "tutor_de (referencia)"
-    USUARIOS }o--o{ PETS : "veterinario_autorizado (referencia)"
-    USUARIOS ||--o{ RELATORIOS : "gera (referencia)"
-    USUARIOS ||--o{ CONSULTAS : "autor_do_registo (referencia)"
-    USUARIOS ||--o{ NOTIFICACOES : "recebe (referencia)"
-    USUARIOS ||--o{ EVENTOS_ROTINA : "cria (referencia)"
-
-    PETS ||--o{ VACINAS : "historico (referencia)"
-    PETS ||--o{ TRATAMENTOS : "prescricoes (referencia)"
-    PETS ||--o{ DOCUMENTOS : "anexos (referencia)"
-    PETS ||--o{ CONSULTAS : "atendimentos (referencia)"
-    PETS ||--o{ DIARIO_PET : "entradas (referencia)"
-    PETS ||--o{ EVENTOS_ROTINA : "agenda (referencia)"
-
-    CONSULTAS ||--o{ DOCUMENTOS : "vincula_exames (referencia)"
-
-    %% 1. Coleção: USUARIOS (Reflete Register.cs)
-    USUARIOS {
-        string _id "Identificador único"
-        string Name
-        string Email
-        string Password
-        string Role "Tutor ou Veterinario"
-        string Crmv
-        string Cpf
-        string Telefone
-        string Endereco
-        string Image
-    }
-
-    %% 2. Coleção: PETS (Reflete Pet.cs)
-    PETS {
-        string _id "Identificador único"
-        string TutorId "REF -> USUARIOS._id"
-        string[] VeterinariosAutorizados "EMBUTIDO: array de IDs"
-        string Nome
-        string Especie
-        string Raca
-        decimal PesoKg
-        string DataNascimento
-        string Microchip
-        string FotoUrl
-        DateTime CriadoAt
-    }
-
-    %% 3. Coleção: NOTIFICACOES (Reflete Notificacao.cs)
-    NOTIFICACOES {
-        string _id "Identificador único"
-        string UserId "REF -> USUARIOS._id"
-        string Titulo
-        string Mensagem
-        string Tipo
-        DateTime DataHora
-        bool Lida
-        string Canal
-        string ReferenciaId "REF -> Qualquer entidade associada"
-    }
-
-    %% 4. Coleção: EVENTOS_ROTINA (Reflete EventoRotina.cs)
-    EVENTOS_ROTINA {
-        string _id "Identificador único"
-        string UserId "REF -> USUARIOS._id"
-        string PetId "REF -> PETS._id"
-        string Tipo
-        DateTime DataHora
-        bool Recorrente
-        int IntervaloDias
-        string Observacoes
-        string Status "Ex: agendado"
-    }
-
-    %% 5. Coleção: DIARIO_PET (Reflete PetDiary.cs)
-    DIARIO_PET {
-        string _id "Identificador único"
-        string PetId "REF -> PETS._id"
-        string UsuarioId "REF -> USUARIOS._id"
-        string PerfilAutor
-        string DataRegistro
-        string[] Tags "EMBUTIDO: array de strings"
-        string Registro
-        string Suspeita
-        DateTime CriadoAt
-    }
-
-    %% 6. Coleção: DOCUMENTOS (Reflete Document.cs)
-    DOCUMENTOS {
-        string _id "Identificador único"
-        string PetId "REF -> PETS._id"
-        string UsuarioId "REF -> USUARIOS._id"
-        string ConsultaId "REF opcional -> CONSULTAS._id"
-        string PerfilAutor
-        string Titulo
-        string TipoDoc
-        string ArquivoUrl
-        DateTime DataUpload
-    }
-
-    %% 7. Coleção: RELATORIOS (Reflete Report.cs)
-    RELATORIOS {
-        string _id "Identificador único"
-        string UserId "REF -> USUARIOS._id"
-        string Name
-        string Type
-        string CreatedAt
-        object Filters "EMBUTIDO: Dicionário de chave/valor"
-    }
-
-    %% 8. Coleção: VACINAS (Mantida da estrutura anterior)
-    VACINAS {
-        string _id "Identificador único"
-        string PetId "REF -> PETS._id"
-        string VeterinarioResponsavelId "REF -> USUARIOS._id"
-        string TipoVacina
-        string DataAplicacao
-        string DataProximaDose
-        string ComprovanteUrl
-        string Lote
-    }
-
-    %% 9. Coleção: CONSULTAS (Mantida da estrutura anterior)
-    CONSULTAS {
-        string _id "Identificador único"
-        string PetId "REF -> PETS._id"
-        string TutorId "REF -> USUARIOS._id"
-        string VeterinarioId "REF -> USUARIOS._id"
-        string Data
-        string TipoAtendimento
-        string Status
-        string DescricaoClinica
-    }
-
-    %% 10. Coleção: TRATAMENTOS (Mantida da estrutura anterior)
-    TRATAMENTOS {
-        string _id "Identificador único"
-        string PetId "REF -> PETS._id"
-        string VeterinarioId "REF -> USUARIOS._id"
-        string Medicamento
-        string Dose
-        bool Ativo
-        object[] DosesAdministradas "EMBUTIDO"
-    }
-```
 
 ## 2.2. Integração e Infraestrutura Distribuída
 
-[Descreva como a sua arquitetura backend gerencia concorrência e escalabilidade física. Por exemplo: pool de conexões com banco de dados, divisão em microsserviços, tratamento de chamadas síncronas/assíncronas ou persistências distribuídas (como cache Redis, clusterização, mensageria via RabbitMQ).]
+
+### Gerenciamento de Concorrência e Escalabilidade Física
+
+A **PetLife API** foi arquitetada para manter a estabilidade e o baixo tempo de resposta sob alta concorrência através das seguintes estratégias:
+
+**1. Processamento Assíncrono (Non-blocking I/O)**
+
+Toda a aplicação utiliza o padrão `async/await` do C#. Operações de I/O (MongoDB, Cloudinary) não bloqueiam a execução, libertando o servidor (Kestrel) para processar requisições simultâneas e otimizando o consumo de CPU e memória.
+
+**2. Pool de Conexões (Database Pooling)**
+
+O driver nativo do MongoDB e o EF Core mantêm um *Pool* de conexões TCP. O reaproveitamento automático destas ligações reduz a latência drásticamente e previne o esgotamento de portas do servidor durante picos de acesso.
+
+**3. Escalabilidade Horizontal e Stateless**
+
+A API é totalmente *stateless* (sem estado), gerindo as sessões exclusivamente via **Tokens JWT**. Esta abordagem permite o *Scale-out* imediato: a infraestrutura pode instanciar múltiplos servidores atrás de um *Load Balancer* sem necessidade de "afinidade de sessão" (sticky sessions).
+
+**4. Preparação para Evolução Arquitetural**
+
+Apesar de operar como um **Monólito Modular** focado em alta coesão e deploy facilitado, a arquitetura isola o domínio na camada de *Services*, estando pronta para evolução:
+
+* **Mensageria:** Pronta para adoção de filas (RabbitMQ/Kafka) para disparo assíncrono de notificações e e-mails por *Background Workers*.
+* **Cache:** Estruturada para receber injeção de **Redis** em consultas intensivas (perfil, relatórios), prevenindo sobrecarga na base de dados principal.
 
 ---
 
@@ -225,7 +126,14 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
 |     `POST`     | `/api/v1/auth/login`     | Autenticação e geração de JWT                      |          Não          |   [Nome do Aluno]   |
 |     `GET`      | `/api/v1/orders`         | Listagem paginada de pedidos com filtros de busca  |          Sim          |   [Nome do Aluno]   |
 |     `POST`     | `/api/v1/orders`         | Criação e despacho de um novo pedido de transporte |          Sim          |   [Nome do Aluno]   |
-
+|     `POST`     | `/api/treatments`              | Criação de um novo tratamento contínuo ou prescrição para um pet   |    Sim     |   Mariana Gressi    |
+|     `GET`      | `/api/treatments/pet/{pet_id}` | Listagem de todos os tratamentos vinculados a um pet específico    |    Sim     |   Mariana Gressi    |
+|     `PUT`      | `/api/treatments/{id}`         | Atualização dos dados ou status de um tratamento existente         |    Sim     |   Mariana Gressi    |
+|    `DELETE`    | `/api/treatments/{id}`         | Exclusão de um tratamento do prontuário do sistema                 |    Sim     |   Mariana Gressi    |
+|     `POST`     | `/api/reports`                 | Geração de um novo relatório dinâmico com base em filtros          |    Sim     |   Mariana Gressi    |
+|     `GET`      | `/api/reports/user/{user_id}`  | Listagem dos relatórios previamente gerados por um utilizador      |    Sim     |   Mariana Gressi    |
+|     `PUT`      | `/api/reports/{id}`            | Atualização dos parâmetros ou filtros de um relatório existente    |    Sim     |   Mariana Gressi    |
+|    `DELETE`    | `/api/reports/{id}`            | Exclusão de um relatório da conta do utilizador                    |    Sim     |   Mariana Gressi    |
 ---
 
 ### 3.2. Detalhamento dos Payloads de Requisição e Resposta (Exemplos)
@@ -267,20 +175,62 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
 
 ### 3.3. Segurança e Autorização
 
-[Descreva como a segurança do canal é implementada estruturalmente. Como é feita a geração de token, qual algoritmo criptográfico de assinatura é empregado (ex: RS256, HS256), tempo de expiração do JWT e se há distinção baseada em perfis de acesso (RBAC - Role Based Access Control) entre usuários (por exemplo, Administrador, Entregador, Cliente).]
+**1. Segurança do Canal de Comunicação**
 
+Toda a comunicação entre as aplicações cliente (Mobile/Web) e a API ocorre obrigatoriamente sobre o protocolo **HTTPS**. Isto garante a criptografia de ponta a ponta via **TLS**, protegendo os dados em trânsito contra intercetações (*Man-in-the-Middle*).
+
+**2. Geração de Token e Criptografia (JWT)**
+
+A autenticação segue o padrão *stateless* utilizando JSON Web Tokens (JWT).
+
+* **Algoritmo de Assinatura:** O token é gerado e assinado digitalmente utilizando o algoritmo simétrico **HS256** (HMAC com SHA-256), a partir de uma chave secreta (Secret Key) mantida em segurança no servidor.
+* **Expiração:** Para mitigar riscos de roubo de sessão, os tokens possuem uma expiração (Expiration Time) configurada para **24 horas** após a emissão.
+
+**3. Controle de Acesso Baseado em Perfis (RBAC)**
+
+O sistema segrega permissões e funcionalidades utilizando RBAC, distinguindo os utilizadores em dois perfis de negócio:
+
+* **Tutor:** Perfil padrão de cliente. Tem permissão para registar pets, adicionar entradas no diário e consultar históricos.
+* **Veterinário:** Perfil profissional (valida CRMV). Tem acesso a operações clínicas sensíveis, como prescrição de Tratamentos, agendamento de Consultas e registo de Vacinas.
+
+**4. Implementação Estrutural**
+
+A segurança é blindada na camada de Controladores (*Controllers*) através da anotação `[Authorize]`.
+
+* **Restrição de Rota:** Acesso a rotas específicas é controlado via anotações como `[Authorize(Roles = "Veterinário")]`.
+* **Prevenção de Spoofing:** A API valida a identidade extraindo o ID do utilizador de forma segura e direta a partir do *payload* criptografado do Token JWT (através das *Claims*), ignorando IDs enviados de forma vulnerável no corpo da requisição.
 ---
 
 # 4. Estratégia e Relatório de Testes Automatizados
 
 _(Esta seção atende diretamente à rubrica **H36c**)_
 
-[Explique a estratégia adotada pela equipe para testar as rotas de backend. Detalhe como rodar os testes localmente no repositório. O processo de avaliação pedagógica identificará a implementação física destes testes no diretório de código para validar as metas da rubrica.]
 
-1. **Ferramenta de Asserção Utilizada**: (Ex: `Jest` em Node, `pytest` em Python, `xUnit/NUnit` em .NET).
-2. **Método de Execução do Comando de Teste**:
-   _(Exemplo)_: `npm run test:cov` ou `dotnet test`.
-3. **Cobertura Esperada/Alcançada**: (Porcentagem geral de caminhos de controle avaliados).
+### Estratégia de Testes e Execução Local
+
+A estratégia de testes do backend da **PetLife** valida os fluxos de autenticação, autorização (RBAC) e a integridade dos endpoints RESTful dos módulos.
+
+#### 1. Abordagem e Ferramentas
+
+* **Testes de Integração/Endpoints (HTTP Client):** Validação de ponta a ponta dos verbos HTTP, ciclo de vida do CRUD, conexão com o MongoDB e rejeição de acessos não autorizados utilizando o ficheiro integrado `PetLife.Api.http` no VS Code.
+* **Testes Unitários Automatizados:** Implementados na camada de serviços com simulação de dependências (*mocking*).
+* **Ferramenta de Asserção Utilizada:** **xUnit** (framework de testes para .NET) em conjunto com **FluentAssertions** (para asserções legíveis e expressivas) e **Moq** (para isolamento de dependências).
+
+
+
+#### 2. Método de Execução do Comando de Teste
+
+Para executar a suíte de testes automatizados e verificar o comportamento da aplicação localmente, utilize o comando padrão do .NET CLI na raiz do projeto:
+
+```bash
+dotnet test
+
+```
+
+#### 3. Cobertura Esperada / Alcançada
+
+* **Cobertura Alvo:** Mínimo de **80%** de cobertura de código sobre as regras de negócio críticas (validações de serviços, regras de permissão de tutores/veterinários e fluxos de autenticação).
+* **Métricas Avaliadas:** O relatório de cobertura gerado por ferramentas como *Coverlet* foca-se na validação de caminhos de controle, garantindo testes robustos para fluxos principais (*happy paths*) e cenários de exceção (tratamento de erros e bloqueios de segurança por token).
 
 ### Quadro de Cobertura de Testes
 
@@ -291,6 +241,8 @@ _(Esta seção atende diretamente à rubrica **H36c**)_
 | **PetDiaryService** | Unitário (EF InMemory)                     | Listagem do veterinário vs. só pets do tutor; filtro por `pet_id`; CRUD; pet inexistente (404); pet de outro tutor (403) (`PetDiaryServiceTests.cs`, 16 testes)          |    ✔️ Passou    |
 | **ShareService**    | Unitário (EF InMemory)                     | CRUD; Código expirado; Excluir código resgatado; Listar veterinários (`ShareServiceTests.cs`, 6 testes)                                                                  |    ✔️ Passou    |
 | **UserManager**     | Unitário (EF InMemory)                     | Senha com confirmação correta; Senha com confirmação incorreta (`RegisterTests.cs`, 2 testes)                                                                            |    ✔️ Passou    |
+| **TreatmentsService**| Unitário (EF InMemory)                    | CRUD completo de tratamentos e prescrições por pet; validação de doses administradas e status ativo/inativo (`TreatmentsServiceTests.cs`, 8 testes)                      |    ✔️ Passou    |
+| **ReportsService**  | Unitário (EF InMemory)                     | Geração de relatórios dinâmicos com filtros customizados; listagem por utilizador; atualização e exclusão (`ReportsServiceTests.cs`, 6 testes)                           |    ✔️ Passou    |
 
 ---
 
