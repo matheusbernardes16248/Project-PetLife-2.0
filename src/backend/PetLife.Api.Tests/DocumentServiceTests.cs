@@ -19,6 +19,12 @@ namespace PetLife.Api.Tests
 
             _context = new ApplicationDbContext(options);
             _service = new DocumentService(_context);
+
+            // Pet, usuário e consulta referenciados pelos testes precisam existir (validação de referência).
+            _context.Pets.Add(new Pet { Id = "pet-1", Nome = "Rex", Especie = "Cão", TutorId = "tutor-1" });
+            _context.Users.Add(new User { Id = "vet-1", Name = "Vet Teste", UserName = "vet1@test.com", Email = "vet1@test.com" });
+            _context.Consultas.Add(new Consulta { Id = "consulta-123", PetId = "pet-1", AutorId = "vet-1", TipoAtendimento = "consulta", Data = "2024-01-01" });
+            _context.SaveChanges();
         }
 
         public void Dispose()

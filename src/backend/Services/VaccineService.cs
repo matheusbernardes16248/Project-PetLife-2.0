@@ -1,14 +1,12 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PetLife.Api.Data;
 using PetLife.Api.Models;
 
 namespace PetLife.Api.Services
 {
-    public class VaccineService(ApplicationDbContext context, UserManager<User> userManager) : IVaccineService
+    public class VaccineService(ApplicationDbContext context) : IVaccineService
     {
         private readonly ApplicationDbContext _context = context;
-        private readonly UserManager<User> _userManager = userManager;
 
         public async Task<IEnumerable<Vaccine>> GetAllAsync(string? petId = null)
         {
@@ -52,13 +50,10 @@ namespace PetLife.Api.Services
             }
 
             // Se um veterinário foi informado, ele precisa existir como usuário.
-            if (!string.IsNullOrWhiteSpace(dto.VeterinarioId))
+            if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)
+                && !await _context.Users.AnyAsync(u => u.Id == dto.VeterinarioId))
             {
-                var vetExiste = await _userManager.FindByIdAsync(dto.VeterinarioId) != null;
-                if (!vetExiste)
-                {
-                    throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
-                }
+                throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
             }
 
             var origem = dto.OrigemRegistro ?? OrigemRegistro.VETERINARIO;
@@ -154,7 +149,7 @@ namespace PetLife.Api.Services
             if (dto.VeterinarioId != null)
             {
                 if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)
-                    && await _userManager.FindByIdAsync(dto.VeterinarioId) == null)
+                    && !await _context.Users.AnyAsync(u => u.Id == dto.VeterinarioId))
                 {
                     throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
                 }
