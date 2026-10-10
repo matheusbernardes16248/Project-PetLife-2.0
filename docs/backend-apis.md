@@ -134,6 +134,21 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
 |     `GET`      | `/api/reports/user/{user_id}`  | Listagem dos relatórios previamente gerados por um utilizador      |    Sim     |   Mariana Gressi    |
 |     `PUT`      | `/api/reports/{id}`            | Atualização dos parâmetros ou filtros de um relatório existente    |    Sim     |   Mariana Gressi    |
 |    `DELETE`    | `/api/reports/{id}`            | Exclusão de um relatório da conta do utilizador                    |    Sim     |   Mariana Gressi    |
+|     `POST`     | `/api/consultas`               | Registra uma nova consulta no histórico clínico do pet             |    Sim     |  Matheus Bernardes  |
+|     `GET`      | `/api/consultas?pet_id={id}`   | Lista as consultas de um pet                                       |    Sim     |  Matheus Bernardes  |
+|     `GET`      | `/api/consultas/{id}`          | Busca uma consulta específica por id                               |    Sim     |  Matheus Bernardes  |
+|     `PUT`      | `/api/consultas/{id}`          | Atualiza os dados de uma consulta                                  |    Sim     |  Matheus Bernardes  |
+|    `DELETE`    | `/api/consultas/{id}`          | Exclui uma consulta (consulta REALIZADA é mantida no histórico)    |    Sim     |  Matheus Bernardes  |
+|     `POST`     | `/api/vaccines`                | Registra uma vacina aplicada ou histórica de um pet                |    Sim     |  Matheus Bernardes  |
+|     `GET`      | `/api/vaccines?pet_id={id}`    | Lista as vacinas de um pet                                         |    Sim     |  Matheus Bernardes  |
+|     `GET`      | `/api/vaccines/{id}`           | Busca uma vacina específica por id                                 |    Sim     |  Matheus Bernardes  |
+|     `PUT`      | `/api/vaccines/{id}`           | Atualiza os dados de uma vacina                                    |    Sim     |  Matheus Bernardes  |
+|    `DELETE`    | `/api/vaccines/{id}`           | Exclui uma vacina do prontuário do pet                             |    Sim     |  Matheus Bernardes  |
+|     `POST`     | `/api/documents`               | Envia um documento (anexo) do pet, podendo vinculá-lo a uma consulta |    Sim     |  Matheus Bernardes  |
+|     `GET`      | `/api/documents?pet_id={id}`   | Lista os documentos de um pet                                      |    Sim     |  Matheus Bernardes  |
+|     `GET`      | `/api/documents/{id}`          | Busca um documento específico por id                               |    Sim     |  Matheus Bernardes  |
+|     `PUT`      | `/api/documents/{id}`          | Atualiza os dados de um documento                                  |    Sim     |  Matheus Bernardes  |
+|    `DELETE`    | `/api/documents/{id}`          | Exclui um documento do prontuário do pet                           |    Sim     |  Matheus Bernardes  |
 ---
 
 ### 3.2. Detalhamento dos Payloads de Requisição e Resposta (Exemplos)
@@ -243,6 +258,9 @@ dotnet test
 | **UserManager**     | Unitário (EF InMemory)                     | Senha com confirmação correta; Senha com confirmação incorreta (`RegisterTests.cs`, 2 testes)                                                                            |    ✔️ Passou    |
 | **TreatmentsService**| Unitário (EF InMemory)                    | CRUD completo de tratamentos e prescrições por pet; validação de doses administradas e status ativo/inativo (`TreatmentsServiceTests.cs`, 8 testes)                      |    ✔️ Passou    |
 | **ReportsService**  | Unitário (EF InMemory)                     | Geração de relatórios dinâmicos com filtros customizados; listagem por utilizador; atualização e exclusão (`ReportsServiceTests.cs`, 6 testes)                           |    ✔️ Passou    |
+| **VaccineService**  | Unitário (EF InMemory)                     | Listar/filtrar por pet; CRUD; cálculo automático da próxima dose; regra do tutor (apenas registros históricos); validação de existência de pet e veterinário (`VaccineServiceTests.cs`, 10 testes) |    ✔️ Passou    |
+| **ConsultaService** | Unitário (EF InMemory)                     | CRUD; autoria (só o autor edita/exclui); descrição clínica exclusiva do veterinário; consulta REALIZADA não pode ser excluída; validação de existência de pet, autor, tutor e veterinário (`ConsultaServiceTests.cs`, 10 testes) |    ✔️ Passou    |
+| **DocumentService** | Unitário (EF InMemory)                     | CRUD; autoria; vínculo opcional com consulta via `consulta_id`; validação de existência de pet, usuário e consulta (`DocumentServiceTests.cs`, 9 testes) |    ✔️ Passou    |
 
 ---
 
@@ -254,19 +272,46 @@ Abaixo detalhe como a aplicação backend é empacotada de forma portável e com
 
 ## 5.1. Conteinerização de Serviços
 
-[Insira aqui a justificativa e os caminhos de arquivos das imagens Docker criadas. Demonstre como múltiplos contêineres se comunicam na mesma rede por meio de um arquivo `docker-compose.yml` que sobe a API de backend juntamente com quaisquer instâncias de banco de dados ou mensageria de forma auto-contida para execução e testes locais.]
+A API foi conteinerizada para permitir a execução local de forma portável e auto-contida, sem depender de instalações manuais na máquina do desenvolvedor.
 
-- **Caminho do Dockerfile do Backend**: `[src/backend/Dockerfile](src/backend/Dockerfile)` _(adicione o link do arquivo se ele já existir)_
-- **Caminho do Docker Compose**: `[docker-compose.yml](docker-compose.yml)` _(opcional se na raiz)_
+O **Dockerfile** do backend utiliza *build multi-stage*: um primeiro estágio com o SDK do .NET 9 compila e publica a aplicação em modo `Release`, e um segundo estágio usa a imagem enxuta do ASP.NET Core apenas com o runtime, o que reduz o tamanho final da imagem e a superfície de ataque (a aplicação ainda roda como usuário não-root).
+
+O **docker-compose.yml** orquestra dois contêineres na mesma rede (`petlife-net`):
+
+- **`api`**: a aplicação backend, construída a partir do Dockerfile, exposta em `http://localhost:5210`.
+- **`mongo`**: uma instância local do MongoDB, usada no lugar do Atlas durante o desenvolvimento, com volume próprio para persistir os dados e *healthcheck* para a API só subir após o banco estar pronto.
+
+A conexão entre os contêineres é feita por variável de ambiente (`MongoDB__ConnectionString`), apontando a API para o serviço `mongo` da rede interna. Dessa forma, todo o ambiente (API + banco) sobe com um único comando:
+
+```bash
+docker compose up --build
+```
+
+- **Caminho do Dockerfile do Backend**: [src/backend/Dockerfile](../src/backend/Dockerfile)
+- **Caminho do Docker Compose**: [docker-compose.yml](../docker-compose.yml)
 
 ---
 
 ## 5.2. Proposta de Infraestrutura de Deploy e Ambiente em Produção
 
-[Descreva de forma conceitual como seria estruturado o deploy contínuo (CI/CD) para o ambiente de produção. Por exemplo, indique como seria configurado o GitHub Actions para rodar testes locais e como seria a topologia de implantação na nuvem (ex: Render, AWS, Fly.io, Azure).]
+**Modelo de CI/CD (implementado)**
 
-- **Modelo de CI/CD Planejado**: [Indique que ações seriam realizadas a cada push/pull request para validar o código, como testes rodando automaticamente.]
-- **Arquitetura Física Proposta**: [Apresente as premissas de arquitetura de hospedagem planejadas: onde a API responderia, como seriam geridos os bancos de dados em nuvem e variáveis de ambiente secretas.]
+O projeto já conta com uma esteira de Integração Contínua no **GitHub Actions**, definida em [.github/workflows/backend-ci.yml](../.github/workflows/backend-ci.yml). A pipeline é disparada automaticamente a cada *push* e *pull request* direcionado à branch `main` e executa, em ambiente `ubuntu-latest` com o SDK .NET 9, as seguintes etapas:
+
+1. **Restore** das dependências do projeto (`dotnet restore`).
+2. **Build** da solução em modo `Release` (`dotnet build`).
+3. **Execução dos testes unitários** (`dotnet test`).
+
+Com isso, qualquer alteração que quebre a compilação ou os testes é identificada antes do *merge*, mantendo a `main` sempre estável.
+
+**Arquitetura Física Proposta (deploy em nuvem)**
+
+Como evolução futura, a topologia de implantação proposta seria:
+
+- **API**: publicada em um serviço de contêiner gerenciado (ex.: Render, Azure App Service ou AWS), a partir da mesma imagem Docker já utilizada localmente.
+- **Banco de Dados**: MongoDB Atlas (NoSQL gerenciado na nuvem), que já é usado em ambiente de desenvolvimento.
+- **Variáveis sensíveis** (connection string do Mongo, segredo do JWT, credenciais do Cloudinary): configuradas como *secrets* de ambiente na plataforma de hospedagem, nunca versionadas no repositório.
+- **Pipeline de Deploy**: a mesma esteira do GitHub Actions poderia ser estendida para, após os testes passarem, construir a imagem e publicá-la automaticamente no ambiente de produção (*continuous deployment*).
 
 ---
 
