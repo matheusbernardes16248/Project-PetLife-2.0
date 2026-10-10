@@ -1,35 +1,32 @@
-name: Backend CI
+name: CI de Backend
 
 on:
   push:
-    branches:
-      - main
-      - feature/ci-backend
+    branches: [ main, feature/auth-treatments-reports ]
   pull_request:
-    branches:
-      - main
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: checkout code
-        uses: actions/checkout@v4
+    - name: Checkout code
+      uses: actions/checkout@v4
 
-      - name: Setup dotnet
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '9.0.x'  
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '9.0.x'
 
-      - name: Restore dependencies
-        run: dotnet restore   src/backend/PetLife.Api.slnx
+    - name: Restore dependencies
+      run: dotnet restore src/backend/PetLife.Api.slnx
 
-      - name: Build
-        run: dotnet build src/backend/PetLife.Api.slnx --no-restore --configuration Release
-      
-      - name: Rodar testes unitários
-        run: dotnet test src/backend/PetLife.Api.slnx --no-build --configuration Release
+    - name: Build project
+      run: dotnet build src/backend/PetLife.Api.slnx --no-restore --configuration Release
+
+    - name: Run unit tests
+      run: dotnet test src/backend/PetLife.Api.slnx --no-build --configuration Release
       
 
     
