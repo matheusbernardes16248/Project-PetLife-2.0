@@ -258,6 +258,9 @@ dotnet test
 | **UserManager**     | Unitário (EF InMemory)                     | Senha com confirmação correta; Senha com confirmação incorreta (`RegisterTests.cs`, 2 testes)                                                                            |    ✔️ Passou    |
 | **TreatmentsService**| Unitário (EF InMemory)                    | CRUD completo de tratamentos e prescrições por pet; validação de doses administradas e status ativo/inativo (`TreatmentsServiceTests.cs`, 8 testes)                      |    ✔️ Passou    |
 | **ReportsService**  | Unitário (EF InMemory)                     | Geração de relatórios dinâmicos com filtros customizados; listagem por utilizador; atualização e exclusão (`ReportsServiceTests.cs`, 6 testes)                           |    ✔️ Passou    |
+| **VaccineService**  | Unitário (EF InMemory)                     | Listar/filtrar por pet; CRUD; cálculo automático da próxima dose; regra do tutor (apenas registros históricos); validação de existência de pet e veterinário (`VaccineServiceTests.cs`, 10 testes) |    ✔️ Passou    |
+| **ConsultaService** | Unitário (EF InMemory)                     | CRUD; autoria (só o autor edita/exclui); descrição clínica exclusiva do veterinário; consulta REALIZADA não pode ser excluída; validação de existência de pet, autor, tutor e veterinário (`ConsultaServiceTests.cs`, 10 testes) |    ✔️ Passou    |
+| **DocumentService** | Unitário (EF InMemory)                     | CRUD; autoria; vínculo opcional com consulta via `consulta_id`; validação de existência de pet, usuário e consulta (`DocumentServiceTests.cs`, 9 testes) |    ✔️ Passou    |
 
 ---
 
