@@ -19,6 +19,10 @@ namespace PetLife.Api.Tests
 
             _context = new ApplicationDbContext(options);
             _service = new VaccineService(_context);
+
+            // Pet referenciado pelos testes precisa existir (validação de referência).
+            _context.Pets.Add(new Pet { Id = "pet-1", Nome = "Rex", Especie = "Cão", TutorId = "tutor-1" });
+            _context.SaveChanges();
         }
 
         public void Dispose()

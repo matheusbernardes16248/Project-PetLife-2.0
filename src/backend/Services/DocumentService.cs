@@ -47,6 +47,25 @@ namespace PetLife.Api.Services
                 throw new ArgumentException("A URL do arquivo é obrigatória.", nameof(dto.ArquivoUrl));
             }
 
+            // O pet referenciado precisa existir.
+            if (!await _context.Pets.AnyAsync(p => p.Id == dto.PetId))
+            {
+                throw new ArgumentException($"Pet com id '{dto.PetId}' não encontrado.", nameof(dto.PetId));
+            }
+
+            // O usuário que envia o documento precisa existir.
+            if (!await _context.Users.AnyAsync(u => u.Id == dto.UsuarioId))
+            {
+                throw new ArgumentException($"Usuário com id '{dto.UsuarioId}' não encontrado.", nameof(dto.UsuarioId));
+            }
+
+            // Se o documento é vinculado a uma consulta, ela precisa existir.
+            if (!string.IsNullOrWhiteSpace(dto.ConsultaId)
+                && !await _context.Consultas.AnyAsync(c => c.Id == dto.ConsultaId))
+            {
+                throw new ArgumentException($"Consulta com id '{dto.ConsultaId}' não encontrada.", nameof(dto.ConsultaId));
+            }
+
             var document = new Document
             {
                 Id = Guid.NewGuid().ToString(),
@@ -107,6 +126,11 @@ namespace PetLife.Api.Services
 
             if (dto.ConsultaId != null)
             {
+                if (!string.IsNullOrWhiteSpace(dto.ConsultaId)
+                    && !await _context.Consultas.AnyAsync(c => c.Id == dto.ConsultaId))
+                {
+                    throw new ArgumentException($"Consulta com id '{dto.ConsultaId}' não encontrada.", nameof(dto.ConsultaId));
+                }
                 document.ConsultaId = string.IsNullOrWhiteSpace(dto.ConsultaId) ? null : dto.ConsultaId;
             }
 

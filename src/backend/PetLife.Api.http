@@ -1,7 +1,7 @@
 @PetLife.Api_HostAddress = http://localhost:5210
 
 ### ========================================
-### 🔐 AUTENTICAÇÃO E USUÁRIOS
+###  AUTENTICAÇÃO E USUÁRIOS
 ### ========================================
 
 ### Registrar Usuário - Tutor
@@ -79,7 +79,7 @@ Accept: application/json
 ###
 
 ### ========================================
-### 🐾 CRUD DE PETS
+###  CRUD DE PETS
 ### ========================================
 
 ### Listar todos os pets
@@ -133,7 +133,7 @@ DELETE {{PetLife.Api_HostAddress}}/api/pets/325013bf-8a3e-45d1-a5bc-1dcef3979ae3
 
 ###
 ### ========================================
-### 💊 CRUD DE TRATAMENTOS (TREATMENTS)
+###  CRUD DE TRATAMENTOS (TREATMENTS)
 ### ========================================
 
 ### 1. Criar Tratamento (Create)
@@ -170,7 +170,7 @@ Content-Type: application/json
 DELETE {{PetLife.Api_HostAddress}}/api/treatments/02845449-87cd-4f3c-b2fc-c98495a8182f
 
 ### ========================================
-### 📊 CRUD DE RELATÓRIOS (REPORTS)
+###  CRUD DE RELATÓRIOS (REPORTS)
 ### ========================================
 
 ### 1. Criar Relatório com Filtros (Create)
@@ -209,17 +209,16 @@ Content-Type: application/json
 DELETE {{PetLife.Api_HostAddress}}/api/reports/9fc4d8d6-bc16-40cc-8f8d-876679c75f15
 
 ### ========================================
-### 📖 DIÁRIO DO PET (PET DIARY)
+###  DIÁRIO DO PET (PET DIARY)
 ### ========================================
 
-### 1. Cadastrar Registro no Diário (Create)
+### 1. Cadastrar Registro no Diário (Create) — exige token de Tutor
 POST {{PetLife.Api_HostAddress}}/api/pet-diary
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "pet_id": "pet-123",
-  "usuario_id": "user-123",
-  "perfil_autor": "tutor",
   "data_registro": "2026-09-27T00:00:00.000Z",
   "tags": ["vacina", "febre"],
   "Registro": "Pet apresentou leve febre após a vacinação.",
@@ -228,18 +227,22 @@ Content-Type: application/json
 
 ### 2. Listar Diário por pet_id (Compatível com Mobile)
 GET {{PetLife.Api_HostAddress}}/api/pet-diary?pet_id=pet-123
+Authorization: Bearer {{token}}
 Accept: application/json
 
 ### 3. Listar Diário via Rota Alternativa
 GET {{PetLife.Api_HostAddress}}/api/pets/pet-123/diary
+Authorization: Bearer {{token}}
 Accept: application/json
 
 ### 4. Buscar Registro do Diário por ID
 GET {{PetLife.Api_HostAddress}}/api/pet-diary/32668117-eda9-405e-aaa4-ceb9141d0a3c
+Authorization: Bearer {{token}}
 Accept: application/json
 
-### 5. Atualizar Registro do Diário (Update)
+### 5. Atualizar Registro do Diário (Update) — exige token de Tutor
 PUT {{PetLife.Api_HostAddress}}/api/pet-diary/32668117-eda9-405e-aaa4-ceb9141d0a3c
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -248,8 +251,9 @@ Content-Type: application/json
   "tags": ["recuperado"]
 }
 
-### 6. Excluir Registro do Diário (Delete)
+### 6. Excluir Registro do Diário (Delete) — exige token de Tutor
 DELETE {{PetLife.Api_HostAddress}}/api/pet-diary/entry-id-aqui
+Authorization: Bearer {{token}}
 
 ### ========================================
 ### 🩺 CRUD DE CONSULTAS (HISTÓRICO CLÍNICO - RF-06)
@@ -299,7 +303,7 @@ Content-Type: application/json
 DELETE {{PetLife.Api_HostAddress}}/api/consultas/id-da-consulta-aqui?solicitante_id=vet-123
 
 ### ========================================
-### 💉 CRUD DE VACINAS (RF-03)
+###  CRUD DE VACINAS (RF-03)
 ### ========================================
 
 ### 1. Registrar Vacina (Create)
@@ -344,7 +348,7 @@ Content-Type: application/json
 DELETE {{PetLife.Api_HostAddress}}/api/vaccines/id-da-vacina-aqui
 
 ### ========================================
-### 📎 CRUD DE DOCUMENTOS (ANEXOS - RF-05)
+###  CRUD DE DOCUMENTOS (ANEXOS - RF-05)
 ### ========================================
 
 ### 1. Enviar Documento (Create) - pode vincular a uma consulta via consulta_id
@@ -384,7 +388,7 @@ Content-Type: application/json
 DELETE {{PetLife.Api_HostAddress}}/api/documents/id-do-documento-aqui?solicitante_id=vet-123
 
 ### ========================================
-### 📅 EVENTOS DE ROTINA E NOTIFICAÇÕES
+###  EVENTOS DE ROTINA E NOTIFICAÇÕES
 ### ========================================
 
 @token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1laWQiOiI3NTI1ZDcwMS01ZjBhLTQ3MWYtOTY0My05NzQwMTA2MTFkNWQiLCJ1bmlxdWVfbmFtZSI6IkxhcmEgTWFyaWEiLCJlbWFpbCI6ImxhcmFAcGV0bGlmZS5jb20iLCJyb2xlIjoiVHV0b3IiLCJqdGkiOiI3ZDcwODljYi0xODhkLTQ4ODUtYmNiMy0zNzllYTc3NDRkMjQiLCJuYmYiOjE3OTE2Nzk5ODUsImV4cCI6MTc5MTc2NjM4NSwiaWF0IjoxNzkxNjc5OTg1LCJpc3MiOiJQZXRMaWZlQXBpIiwiYXVkIjoiUGV0TGlmZUNsaWVudHMifQ.1yoeh6cESghE6RKRWCbkbcSWDHSc5XNnK5ffwz0-fnM

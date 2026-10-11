@@ -42,6 +42,20 @@ namespace PetLife.Api.Services
                 throw new ArgumentException("A data de aplicação é obrigatória.", nameof(dto.DataAplicacao));
             }
 
+            // O pet referenciado precisa existir.
+            var petExiste = await _context.Pets.AnyAsync(p => p.Id == dto.PetId);
+            if (!petExiste)
+            {
+                throw new ArgumentException($"Pet com id '{dto.PetId}' não encontrado.", nameof(dto.PetId));
+            }
+
+            // Se um veterinário foi informado, ele precisa existir como usuário.
+            if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)
+                && !await _context.Users.AnyAsync(u => u.Id == dto.VeterinarioId))
+            {
+                throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
+            }
+
             var origem = dto.OrigemRegistro ?? OrigemRegistro.VETERINARIO;
             var dataAplicacao = ParseDate(dto.DataAplicacao);
 
@@ -134,6 +148,11 @@ namespace PetLife.Api.Services
 
             if (dto.VeterinarioId != null)
             {
+                if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)
+                    && !await _context.Users.AnyAsync(u => u.Id == dto.VeterinarioId))
+                {
+                    throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
+                }
                 vaccine.VeterinarioId = string.IsNullOrWhiteSpace(dto.VeterinarioId) ? null : dto.VeterinarioId;
             }
 

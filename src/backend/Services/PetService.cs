@@ -22,6 +22,13 @@ namespace PetLife.Api.Services
             return await query.ToListAsync();
         }
 
+        public async Task<IEnumerable<Pet>> GetSharedAsync(string? vetId = null)
+        {
+            var shares = _context.Shares.Where(s => s.VetId == vetId);
+            var ids = shares.Select(s => s.PetId).ToArray();
+            var pets = _context.Pets.Where(p => ids.Contains(p.Id));
+            return await pets.ToListAsync();
+        }
         public async Task<Pet?> GetByIdAsync(string id)
         {
             return await _context.Pets.FirstOrDefaultAsync(p => p.Id == id);

@@ -47,6 +47,31 @@ namespace PetLife.Api.Services
                 throw new ArgumentException("A data é obrigatória.", nameof(dto.Data));
             }
 
+            // O pet referenciado precisa existir.
+            if (!await _context.Pets.AnyAsync(p => p.Id == dto.PetId))
+            {
+                throw new ArgumentException($"Pet com id '{dto.PetId}' não encontrado.", nameof(dto.PetId));
+            }
+
+            // O autor do registro precisa existir como usuário.
+            if (!await _context.Users.AnyAsync(u => u.Id == dto.AutorId))
+            {
+                throw new ArgumentException($"Autor com id '{dto.AutorId}' não encontrado.", nameof(dto.AutorId));
+            }
+
+            // Tutor e veterinário, quando informados, precisam existir.
+            if (!string.IsNullOrWhiteSpace(dto.TutorId)
+                && !await _context.Users.AnyAsync(u => u.Id == dto.TutorId))
+            {
+                throw new ArgumentException($"Tutor com id '{dto.TutorId}' não encontrado.", nameof(dto.TutorId));
+            }
+
+            if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)
+                && !await _context.Users.AnyAsync(u => u.Id == dto.VeterinarioId))
+            {
+                throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
+            }
+
             var origem = dto.OrigemRegistro ?? OrigemRegistro.VETERINARIO;
 
             // Somente o veterinário registra a descrição clínica (diagnóstico/registro profissional).
@@ -126,6 +151,11 @@ namespace PetLife.Api.Services
 
             if (dto.VeterinarioId != null)
             {
+                if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)
+                    && !await _context.Users.AnyAsync(u => u.Id == dto.VeterinarioId))
+                {
+                    throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
+                }
                 consulta.VeterinarioId = string.IsNullOrWhiteSpace(dto.VeterinarioId) ? null : dto.VeterinarioId;
             }
 
