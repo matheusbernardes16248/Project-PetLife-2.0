@@ -181,6 +181,11 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
 |     `GET`      | `/api/pet-diary/{id}`                 | Busca um registro do diário por id                                   |          Sim          |     Lucas Costa     |
 |     `PUT`      | `/api/pet-diary/{id}`                 | Atualiza um registro do diário                                       |          Sim          |     Lucas Costa     |
 |    `DELETE`    | `/api/pet-diary/{id}`                 | Exclui um registro do diário                                         |          Sim          |     Lucas Costa     |
+|     `POST`     | `/api/shares/createshare`             | Cria um compartilhamento de pet com veterinário                      |          Sim          |  Erison Guimarães   |
+|    `DELETE`    | `/api/shares/{id}`                    | Deleta um compartilhamento                                           |          Sim          |  Erison Guimarães   |
+|     `POST`     | `/api/shares/createsharecode`         | Gera um código de compartilhamento                                   |          Sim          |  Erison Guimarães   |
+|     `POST`     | `/api/shares/redeemsharecode`         | Resgata um código de compartilhamento                                |          Sim          |  Erison Guimarães   |
+|     `GET`      | `/api/shares/getprofiles`             | Lista veterinários que possuem acesso ao perfil do pet               |          Sim          |  Erison Guimarães   |
 
 ---
 
