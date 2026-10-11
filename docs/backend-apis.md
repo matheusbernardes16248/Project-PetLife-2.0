@@ -54,24 +54,24 @@ O backend da plataforma **PetLife** é uma API RESTful desenvolvida para central
 **Arquitetura e Módulos**
 A solução utiliza o padrão de **Monólito Modular**, dividida nos seguintes domínios:
 
-* **IAM (Identity & Access Management):** Registo de utilizadores, autenticação e autorização via JWT.
-* **Pet Core:** Cadastro  de pets e gestão de permissões entre tutores e clínicos.
-* **Prontuário Eletrónico:** Gestão de Consultas, Vacinas, Tratamentos, Diário do Pet e upload de Documentos.
-* **Notificações & Rotina:** Agendamento de eventos recorrentes e geração de relatórios.
+- **IAM (Identity & Access Management):** Registo de utilizadores, autenticação e autorização via JWT.
+- **Pet Core:** Cadastro de pets e gestão de permissões entre tutores e clínicos.
+- **Prontuário Eletrónico:** Gestão de Consultas, Vacinas, Tratamentos, Diário do Pet e upload de Documentos.
+- **Notificações & Rotina:** Agendamento de eventos recorrentes e geração de relatórios.
 
 **Stack Tecnológica**
 
-* **Linguagem e Framework:** C# com ASP.NET Core (Web API) – garante alta performance e processamento assíncrono (*non-blocking*).
-* **Banco de Dados:** MongoDB (NoSQL) – oferece flexibilidade de esquemas para dados dinâmicos.
-* **ORM:** Entity Framework Core (EF Core) integrado ao MongoDB.
-* **Armazenamento de Ficheiros:** Cloudinary – para gestão e distribuição de imagens e PDFs.
-* **Testes:** xUnit com Moq e bases em memória para validação unitária.
+- **Linguagem e Framework:** C# com ASP.NET Core (Web API) – garante alta performance e processamento assíncrono (_non-blocking_).
+- **Banco de Dados:** MongoDB (NoSQL) – oferece flexibilidade de esquemas para dados dinâmicos.
+- **ORM:** Entity Framework Core (EF Core) integrado ao MongoDB.
+- **Armazenamento de Ficheiros:** Cloudinary – para gestão e distribuição de imagens e PDFs.
+- **Testes:** xUnit com Moq e bases em memória para validação unitária.
 
 **Volumetria e Escalabilidade**
 
-* **Perfil de Carga:** Sistema *Read-Heavy* (maior volume de leituras para consultas de rotina e históricos).
-* **Escalabilidade Física:** Arquitetura *stateless*, preparada para escalabilidade horizontal através de instâncias atrás de um *Load Balancer*.
-* **Desempenho:** O uso integrado de C# assíncrono e MongoDB permite processar alta concorrência e picos transacionais com latência na ordem dos milissegundos.
+- **Perfil de Carga:** Sistema _Read-Heavy_ (maior volume de leituras para consultas de rotina e históricos).
+- **Escalabilidade Física:** Arquitetura _stateless_, preparada para escalabilidade horizontal através de instâncias atrás de um _Load Balancer_.
+- **Desempenho:** O uso integrado de C# assíncrono e MongoDB permite processar alta concorrência e picos transacionais com latência na ordem dos milissegundos.
 
 ---
 
@@ -80,6 +80,7 @@ A solução utiliza o padrão de **Monólito Modular**, dividida nos seguintes d
 _(Esta seção atende diretamente à rubrica **H35b**)_
 
 ## 2.1. Schema e Diagrama Entidade-Relacionamento
+
 D.E.R
 <img width="8192" height="5071" alt="D e r - PetLife" src="https://github.com/user-attachments/assets/7bccf2ff-1c28-46c2-a77f-44316dbb3f6d" />
 
@@ -88,7 +89,6 @@ D.E.R
 ![Diagrama de classes](img/diagrama-classes-v4.png)
 
 ## 2.2. Integração e Infraestrutura Distribuída
-
 
 ### Gerenciamento de Concorrência e Escalabilidade Física
 
@@ -100,18 +100,18 @@ Toda a aplicação utiliza o padrão `async/await` do C#. Operações de I/O (Mo
 
 **2. Pool de Conexões (Database Pooling)**
 
-O driver nativo do MongoDB e o EF Core mantêm um *Pool* de conexões TCP. O reaproveitamento automático destas ligações reduz a latência drásticamente e previne o esgotamento de portas do servidor durante picos de acesso.
+O driver nativo do MongoDB e o EF Core mantêm um _Pool_ de conexões TCP. O reaproveitamento automático destas ligações reduz a latência drásticamente e previne o esgotamento de portas do servidor durante picos de acesso.
 
 **3. Escalabilidade Horizontal e Stateless**
 
-A API é totalmente *stateless* (sem estado), gerindo as sessões exclusivamente via **Tokens JWT**. Esta abordagem permite o *Scale-out* imediato: a infraestrutura pode instanciar múltiplos servidores atrás de um *Load Balancer* sem necessidade de "afinidade de sessão" (sticky sessions).
+A API é totalmente _stateless_ (sem estado), gerindo as sessões exclusivamente via **Tokens JWT**. Esta abordagem permite o _Scale-out_ imediato: a infraestrutura pode instanciar múltiplos servidores atrás de um _Load Balancer_ sem necessidade de "afinidade de sessão" (sticky sessions).
 
 **4. Preparação para Evolução Arquitetural**
 
-Apesar de operar como um **Monólito Modular** focado em alta coesão e deploy facilitado, a arquitetura isola o domínio na camada de *Services*, estando pronta para evolução:
+Apesar de operar como um **Monólito Modular** focado em alta coesão e deploy facilitado, a arquitetura isola o domínio na camada de _Services_, estando pronta para evolução:
 
-* **Mensageria:** Pronta para adoção de filas (RabbitMQ/Kafka) para disparo assíncrono de notificações e e-mails por *Background Workers*.
-* **Cache:** Estruturada para receber injeção de **Redis** em consultas intensivas (perfil, relatórios), prevenindo sobrecarga na base de dados principal.
+- **Mensageria:** Pronta para adoção de filas (RabbitMQ/Kafka) para disparo assíncrono de notificações e e-mails por _Background Workers_.
+- **Cache:** Estruturada para receber injeção de **Redis** em consultas intensivas (perfil, relatórios), prevenindo sobrecarga na base de dados principal.
 
 ---
 
@@ -123,61 +123,65 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
 
 ### 3.1. Relação Geral de Endpoints
 
-| Método / Verbo | Caminho da Rota (URI)    | Descrição do Recurso / Ação                        | Reclama Autenticação? | Responsável Técnico |
-| :------------: | :----------------------- | :------------------------------------------------- | :-------------------: | :-----------------: |
-|     `POST`     | `/api/v1/users/register` | Criação de novos usuários na plataforma            |          Não          |   [Nome do Aluno]   |
-|     `POST`     | `/api/v1/auth/login`     | Autenticação e geração de JWT                      |          Não          |   [Nome do Aluno]   |
-|     `GET`      | `/api/v1/orders`         | Listagem paginada de pedidos com filtros de busca  |          Sim          |   [Nome do Aluno]   |
-|     `POST`     | `/api/v1/orders`         | Criação e despacho de um novo pedido de transporte |          Sim          |   [Nome do Aluno]   |
-|     `POST`     | `/api/treatments`              | Criação de um novo tratamento contínuo ou prescrição para um pet   |    Sim     |   Mariana Gressi    |
-|     `GET`      | `/api/treatments/pet/{pet_id}` | Listagem de todos os tratamentos vinculados a um pet específico    |    Sim     |   Mariana Gressi    |
-|     `PUT`      | `/api/treatments/{id}`         | Atualização dos dados ou status de um tratamento existente         |    Sim     |   Mariana Gressi    |
-|    `DELETE`    | `/api/treatments/{id}`         | Exclusão de um tratamento do prontuário do sistema                 |    Sim     |   Mariana Gressi    |
-|     `POST`     | `/api/reports`                 | Geração de um novo relatório dinâmico com base em filtros          |    Sim     |   Mariana Gressi    |
-|     `GET`      | `/api/reports/user/{user_id}`  | Listagem dos relatórios previamente gerados por um utilizador      |    Sim     |   Mariana Gressi    |
-|     `PUT`      | `/api/reports/{id}`            | Atualização dos parâmetros ou filtros de um relatório existente    |    Sim     |   Mariana Gressi    |
-|    `DELETE`    | `/api/reports/{id}`            | Exclusão de um relatório da conta do utilizador                    |    Sim     |   Mariana Gressi    |
-|     `POST`     | `/api/consultas`               | Registra uma nova consulta no histórico clínico do pet             |    Sim     |  Matheus Bernardes  |
-|     `GET`      | `/api/consultas?pet_id={id}`   | Lista as consultas de um pet                                       |    Sim     |  Matheus Bernardes  |
-|     `GET`      | `/api/consultas/{id}`          | Busca uma consulta específica por id                               |    Sim     |  Matheus Bernardes  |
-|     `PUT`      | `/api/consultas/{id}`          | Atualiza os dados de uma consulta                                  |    Sim     |  Matheus Bernardes  |
-|    `DELETE`    | `/api/consultas/{id}`          | Exclui uma consulta (consulta REALIZADA é mantida no histórico)    |    Sim     |  Matheus Bernardes  |
-|     `POST`     | `/api/vaccines`                | Registra uma vacina aplicada ou histórica de um pet                |    Sim     |  Matheus Bernardes  |
-|     `GET`      | `/api/vaccines?pet_id={id}`    | Lista as vacinas de um pet                                         |    Sim     |  Matheus Bernardes  |
-|     `GET`      | `/api/vaccines/{id}`           | Busca uma vacina específica por id                                 |    Sim     |  Matheus Bernardes  |
-|     `PUT`      | `/api/vaccines/{id}`           | Atualiza os dados de uma vacina                                    |    Sim     |  Matheus Bernardes  |
-|    `DELETE`    | `/api/vaccines/{id}`           | Exclui uma vacina do prontuário do pet                             |    Sim     |  Matheus Bernardes  |
-|     `POST`     | `/api/documents`               | Envia um documento (anexo) do pet, podendo vinculá-lo a uma consulta |    Sim     |  Matheus Bernardes  |
-|     `GET`      | `/api/documents?pet_id={id}`   | Lista os documentos de um pet                                      |    Sim     |  Matheus Bernardes  |
-|     `GET`      | `/api/documents/{id}`          | Busca um documento específico por id                               |    Sim     |  Matheus Bernardes  |
-|     `PUT`      | `/api/documents/{id}`          | Atualiza os dados de um documento                                  |    Sim     |  Matheus Bernardes  |
-|    `DELETE`    | `/api/documents/{id}`          | Exclui um documento do prontuário do pet                           |    Sim     |  Matheus Bernardes  |
-|     `POST`     | `/api/EventosRotina`                   | Cria um novo evento de rotina/agendamento para um pet              |    Sim     |   Lara Silva   |
-|     `GET`      | `/api/EventosRotina/pet/{petId}`       | Lista todos os eventos de rotina de um pet específico              |    Sim     |   Lara Silva   |
-|     `GET`      | `/api/EventosRotina/usuario/{userId}`  | Lista todos os eventos de rotina de um usuário                     |    Sim     |   Lara Silva   |
-|     `GET`      | `/api/EventosRotina/{id}`              | Busca um evento de rotina específico por id                        |    Sim     |   Lara Silva   |
-|     `PUT`      | `/api/EventosRotina/{id}`              | Atualiza os dados ou status de um evento de rotina                 |    Sim     |   Lara Silva  |
-|    `DELETE`    | `/api/EventosRotina/{id}`              | Exclui um evento de rotina da agenda do pet                        |    Sim     |   Lara Silva   |
-|    `GET`     | `/api/Notificacoes?userId={id}`   | Lista as notificações de um usuário   |    Sim    |   Lara Silva   |
-|   `PATCH`    | `/api/Notificacoes/{id}/lida`     | Marca uma notificação como lida       |    Sim    |   Lara Silva |
-|   `DELETE`   | `/api/Notificacoes/{id}`          | Exclui uma notificação                |    Sim    |   Lara Silva |
-|    `GET`     | `/api/Notificacoes/config`         | Obtém as preferências de notificação do usuário     |    Sim    |   Lara Silva   |
-|    `PUT`     | `/api/Notificacoes/config`         | Salva/atualiza as preferências (email, push, token) |    Sim    |   Lara Silva   |
-|     `POST`     | `/api/users/login`                 | Autenticação do usuário e geração do JWT (Tutor ou Veterinário) |    Não     |    Lucas Costa    |
-|     `POST`     | `/api/pets`                        | Cadastra um novo pet vinculado ao tutor autenticado            |    Sim     |    Lucas Costa    |
-|     `GET`      | `/api/pets`                        | Lista os pets do tutor autenticado                             |    Sim     |    Lucas Costa    |
-|     `GET`      | `/api/pets/shared`                 | Lista os pets compartilhados com o veterinário autenticado     |    Sim     |    Lucas Costa    |
-|     `GET`      | `/api/pets/{id}`                   | Busca um pet por id (tutor dono ou veterinário com share)      |    Sim     |    Lucas Costa    |
-|     `PUT`      | `/api/pets/{id}`                   | Atualiza os dados cadastrais do pet                            |    Sim     |    Lucas Costa    |
-|    `DELETE`    | `/api/pets/{id}`                   | Exclui um pet do tutor autenticado                             |    Sim     |    Lucas Costa    |
-|     `POST`     | `/api/pets/{id}/photo`             | Envia a foto do pet e atualiza a URL no cadastro               |    Sim     |    Lucas Costa    |
-|     `POST`     | `/api/pets/upload-photo`           | Faz upload avulso de imagem (sem vincular a um pet)            |    Sim     |    Lucas Costa    |
-|     `POST`     | `/api/pet-diary`                   | Cria um registro no diário do pet                              |    Sim     |    Lucas Costa    |
-|     `GET`      | `/api/pet-diary?pet_id={id}`       | Lista os registros do diário (filtro opcional por pet)         |    Sim     |    Lucas Costa    |
-|     `GET`      | `/api/pet-diary/pet/{petId}`       | Lista o diário de um pet específico                            |    Sim     |    Lucas Costa    |
-|     `GET`      | `/api/pet-diary/{id}`              | Busca um registro do diário por id                             |    Sim     |    Lucas Costa    |
-|     `PUT`      | `/api/pet-diary/{id}`              | Atualiza um registro do diário                                 |    Sim     |    Lucas Costa    |
-|    `DELETE`    | `/api/pet-diary/{id}`              | Exclui um registro do diário                                   |    Sim     |    Lucas Costa    |
+| Método / Verbo | Caminho da Rota (URI)                 | Descrição do Recurso / Ação                                          | Reclama Autenticação? | Responsável Técnico |
+| :------------: | :------------------------------------ | :------------------------------------------------------------------- | :-------------------: | :-----------------: |
+|     `POST`     | `/api/users/register`                 | Criação de novos usuários na plataforma                              |          Não          |  Erison Guimarães   |
+|     `POST`     | `/api/users/login`                    | Autenticação e geração de JWT                                        |          Não          |  Erison Guimarães   |
+|     `GET`      | `/api/users/me`                       | Obtenção de dados do usuário logado                                  |          Sim          |  Erison Guimarães   |
+|     `POST`     | `/api/users/changepassword`           | Alteração de senha                                                   |          Sim          |  Erison Guimarães   |
+|     `POST`     | `/api/users/changeprofile`            | Alteração de perfil de usuário                                       |          Sim          |  Erison Guimarães   |
+|     `POST`     | `/api/users/forgotpassword`           | Envio de email para recuperação de senha                             |          Não          |  Erison Guimarães   |
+|     `POST`     | `/api/users/resetpassword`            | Recuperação de senha                                                 |          Sim          |  Erison Guimarães   |
+|     `POST`     | `/api/treatments`                     | Criação de um novo tratamento contínuo ou prescrição para um pet     |          Sim          |   Mariana Gressi    |
+|     `GET`      | `/api/treatments/pet/{pet_id}`        | Listagem de todos os tratamentos vinculados a um pet específico      |          Sim          |   Mariana Gressi    |
+|     `PUT`      | `/api/treatments/{id}`                | Atualização dos dados ou status de um tratamento existente           |          Sim          |   Mariana Gressi    |
+|    `DELETE`    | `/api/treatments/{id}`                | Exclusão de um tratamento do prontuário do sistema                   |          Sim          |   Mariana Gressi    |
+|     `POST`     | `/api/reports`                        | Geração de um novo relatório dinâmico com base em filtros            |          Sim          |   Mariana Gressi    |
+|     `GET`      | `/api/reports/user/{user_id}`         | Listagem dos relatórios previamente gerados por um utilizador        |          Sim          |   Mariana Gressi    |
+|     `PUT`      | `/api/reports/{id}`                   | Atualização dos parâmetros ou filtros de um relatório existente      |          Sim          |   Mariana Gressi    |
+|    `DELETE`    | `/api/reports/{id}`                   | Exclusão de um relatório da conta do utilizador                      |          Sim          |   Mariana Gressi    |
+|     `POST`     | `/api/consultas`                      | Registra uma nova consulta no histórico clínico do pet               |          Sim          |  Matheus Bernardes  |
+|     `GET`      | `/api/consultas?pet_id={id}`          | Lista as consultas de um pet                                         |          Sim          |  Matheus Bernardes  |
+|     `GET`      | `/api/consultas/{id}`                 | Busca uma consulta específica por id                                 |          Sim          |  Matheus Bernardes  |
+|     `PUT`      | `/api/consultas/{id}`                 | Atualiza os dados de uma consulta                                    |          Sim          |  Matheus Bernardes  |
+|    `DELETE`    | `/api/consultas/{id}`                 | Exclui uma consulta (consulta REALIZADA é mantida no histórico)      |          Sim          |  Matheus Bernardes  |
+|     `POST`     | `/api/vaccines`                       | Registra uma vacina aplicada ou histórica de um pet                  |          Sim          |  Matheus Bernardes  |
+|     `GET`      | `/api/vaccines?pet_id={id}`           | Lista as vacinas de um pet                                           |          Sim          |  Matheus Bernardes  |
+|     `GET`      | `/api/vaccines/{id}`                  | Busca uma vacina específica por id                                   |          Sim          |  Matheus Bernardes  |
+|     `PUT`      | `/api/vaccines/{id}`                  | Atualiza os dados de uma vacina                                      |          Sim          |  Matheus Bernardes  |
+|    `DELETE`    | `/api/vaccines/{id}`                  | Exclui uma vacina do prontuário do pet                               |          Sim          |  Matheus Bernardes  |
+|     `POST`     | `/api/documents`                      | Envia um documento (anexo) do pet, podendo vinculá-lo a uma consulta |          Sim          |  Matheus Bernardes  |
+|     `GET`      | `/api/documents?pet_id={id}`          | Lista os documentos de um pet                                        |          Sim          |  Matheus Bernardes  |
+|     `GET`      | `/api/documents/{id}`                 | Busca um documento específico por id                                 |          Sim          |  Matheus Bernardes  |
+|     `PUT`      | `/api/documents/{id}`                 | Atualiza os dados de um documento                                    |          Sim          |  Matheus Bernardes  |
+|    `DELETE`    | `/api/documents/{id}`                 | Exclui um documento do prontuário do pet                             |          Sim          |  Matheus Bernardes  |
+|     `POST`     | `/api/EventosRotina`                  | Cria um novo evento de rotina/agendamento para um pet                |          Sim          |     Lara Silva      |
+|     `GET`      | `/api/EventosRotina/pet/{petId}`      | Lista todos os eventos de rotina de um pet específico                |          Sim          |     Lara Silva      |
+|     `GET`      | `/api/EventosRotina/usuario/{userId}` | Lista todos os eventos de rotina de um usuário                       |          Sim          |     Lara Silva      |
+|     `GET`      | `/api/EventosRotina/{id}`             | Busca um evento de rotina específico por id                          |          Sim          |     Lara Silva      |
+|     `PUT`      | `/api/EventosRotina/{id}`             | Atualiza os dados ou status de um evento de rotina                   |          Sim          |     Lara Silva      |
+|    `DELETE`    | `/api/EventosRotina/{id}`             | Exclui um evento de rotina da agenda do pet                          |          Sim          |     Lara Silva      |
+|     `GET`      | `/api/Notificacoes?userId={id}`       | Lista as notificações de um usuário                                  |          Sim          |     Lara Silva      |
+|    `PATCH`     | `/api/Notificacoes/{id}/lida`         | Marca uma notificação como lida                                      |          Sim          |     Lara Silva      |
+|    `DELETE`    | `/api/Notificacoes/{id}`              | Exclui uma notificação                                               |          Sim          |     Lara Silva      |
+|     `GET`      | `/api/Notificacoes/config`            | Obtém as preferências de notificação do usuário                      |          Sim          |     Lara Silva      |
+|     `PUT`      | `/api/Notificacoes/config`            | Salva/atualiza as preferências (email, push, token)                  |          Sim          |     Lara Silva      |
+|     `POST`     | `/api/users/login`                    | Autenticação do usuário e geração do JWT (Tutor ou Veterinário)      |          Não          |     Lucas Costa     |
+|     `POST`     | `/api/pets`                           | Cadastra um novo pet vinculado ao tutor autenticado                  |          Sim          |     Lucas Costa     |
+|     `GET`      | `/api/pets`                           | Lista os pets do tutor autenticado                                   |          Sim          |     Lucas Costa     |
+|     `GET`      | `/api/pets/shared`                    | Lista os pets compartilhados com o veterinário autenticado           |          Sim          |     Lucas Costa     |
+|     `GET`      | `/api/pets/{id}`                      | Busca um pet por id (tutor dono ou veterinário com share)            |          Sim          |     Lucas Costa     |
+|     `PUT`      | `/api/pets/{id}`                      | Atualiza os dados cadastrais do pet                                  |          Sim          |     Lucas Costa     |
+|    `DELETE`    | `/api/pets/{id}`                      | Exclui um pet do tutor autenticado                                   |          Sim          |     Lucas Costa     |
+|     `POST`     | `/api/pets/{id}/photo`                | Envia a foto do pet e atualiza a URL no cadastro                     |          Sim          |     Lucas Costa     |
+|     `POST`     | `/api/pets/upload-photo`              | Faz upload avulso de imagem (sem vincular a um pet)                  |          Sim          |     Lucas Costa     |
+|     `POST`     | `/api/pet-diary`                      | Cria um registro no diário do pet                                    |          Sim          |     Lucas Costa     |
+|     `GET`      | `/api/pet-diary?pet_id={id}`          | Lista os registros do diário (filtro opcional por pet)               |          Sim          |     Lucas Costa     |
+|     `GET`      | `/api/pet-diary/pet/{petId}`          | Lista o diário de um pet específico                                  |          Sim          |     Lucas Costa     |
+|     `GET`      | `/api/pet-diary/{id}`                 | Busca um registro do diário por id                                   |          Sim          |     Lucas Costa     |
+|     `PUT`      | `/api/pet-diary/{id}`                 | Atualiza um registro do diário                                       |          Sim          |     Lucas Costa     |
+|    `DELETE`    | `/api/pet-diary/{id}`                 | Exclui um registro do diário                                         |          Sim          |     Lucas Costa     |
+
 ---
 
 ### 3.2. Detalhamento dos Payloads de Requisição e Resposta (Exemplos)
@@ -221,34 +225,34 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
 
 **1. Segurança do Canal de Comunicação**
 
-Toda a comunicação entre as aplicações cliente (Mobile/Web) e a API ocorre obrigatoriamente sobre o protocolo **HTTPS**. Isto garante a criptografia de ponta a ponta via **TLS**, protegendo os dados em trânsito contra intercetações (*Man-in-the-Middle*).
+Toda a comunicação entre as aplicações cliente (Mobile/Web) e a API ocorre obrigatoriamente sobre o protocolo **HTTPS**. Isto garante a criptografia de ponta a ponta via **TLS**, protegendo os dados em trânsito contra intercetações (_Man-in-the-Middle_).
 
 **2. Geração de Token e Criptografia (JWT)**
 
-A autenticação segue o padrão *stateless* utilizando JSON Web Tokens (JWT).
+A autenticação segue o padrão _stateless_ utilizando JSON Web Tokens (JWT).
 
-* **Algoritmo de Assinatura:** O token é gerado e assinado digitalmente utilizando o algoritmo simétrico **HS256** (HMAC com SHA-256), a partir de uma chave secreta (Secret Key) mantida em segurança no servidor.
-* **Expiração:** Para mitigar riscos de roubo de sessão, os tokens possuem uma expiração (Expiration Time) configurada para **24 horas** após a emissão.
+- **Algoritmo de Assinatura:** O token é gerado e assinado digitalmente utilizando o algoritmo simétrico **HS256** (HMAC com SHA-256), a partir de uma chave secreta (Secret Key) mantida em segurança no servidor.
+- **Expiração:** Para mitigar riscos de roubo de sessão, os tokens possuem uma expiração (Expiration Time) configurada para **24 horas** após a emissão.
 
 **3. Controle de Acesso Baseado em Perfis (RBAC)**
 
 O sistema segrega permissões e funcionalidades utilizando RBAC, distinguindo os utilizadores em dois perfis de negócio:
 
-* **Tutor:** Perfil padrão de cliente. Tem permissão para registar pets, adicionar entradas no diário e consultar históricos.
-* **Veterinário:** Perfil profissional (valida CRMV). Tem acesso a operações clínicas sensíveis, como prescrição de Tratamentos, agendamento de Consultas e registo de Vacinas.
+- **Tutor:** Perfil padrão de cliente. Tem permissão para registar pets, adicionar entradas no diário e consultar históricos.
+- **Veterinário:** Perfil profissional (valida CRMV). Tem acesso a operações clínicas sensíveis, como prescrição de Tratamentos, agendamento de Consultas e registo de Vacinas.
 
 **4. Implementação Estrutural**
 
-A segurança é blindada na camada de Controladores (*Controllers*) através da anotação `[Authorize]`.
+A segurança é blindada na camada de Controladores (_Controllers_) através da anotação `[Authorize]`.
 
-* **Restrição de Rota:** Acesso a rotas específicas é controlado via anotações como `[Authorize(Roles = "Veterinário")]`.
-* **Prevenção de Spoofing:** A API valida a identidade extraindo o ID do utilizador de forma segura e direta a partir do *payload* criptografado do Token JWT (através das *Claims*), ignorando IDs enviados de forma vulnerável no corpo da requisição.
+- **Restrição de Rota:** Acesso a rotas específicas é controlado via anotações como `[Authorize(Roles = "Veterinário")]`.
+- **Prevenção de Spoofing:** A API valida a identidade extraindo o ID do utilizador de forma segura e direta a partir do _payload_ criptografado do Token JWT (através das _Claims_), ignorando IDs enviados de forma vulnerável no corpo da requisição.
+
 ---
 
 # 4. Estratégia e Relatório de Testes Automatizados
 
 _(Esta seção atende diretamente à rubrica **H36c**)_
-
 
 ### Estratégia de Testes e Execução Local
 
@@ -256,11 +260,9 @@ A estratégia de testes do backend da **PetLife** valida os fluxos de autentica�
 
 #### 1. Abordagem e Ferramentas
 
-* **Testes de Integração/Endpoints (HTTP Client):** Validação de ponta a ponta dos verbos HTTP, ciclo de vida do CRUD, conexão com o MongoDB e rejeição de acessos não autorizados utilizando o ficheiro integrado `PetLife.Api.http` no VS Code.
-* **Testes Unitários Automatizados:** Implementados na camada de serviços com simulação de dependências (*mocking*).
-* **Ferramenta de Asserção Utilizada:** **xUnit** (framework de testes para .NET) em conjunto com **FluentAssertions** (para asserções legíveis e expressivas) e **Moq** (para isolamento de dependências).
-
-
+- **Testes de Integração/Endpoints (HTTP Client):** Validação de ponta a ponta dos verbos HTTP, ciclo de vida do CRUD, conexão com o MongoDB e rejeição de acessos não autorizados utilizando o ficheiro integrado `PetLife.Api.http` no VS Code.
+- **Testes Unitários Automatizados:** Implementados na camada de serviços com simulação de dependências (_mocking_).
+- **Ferramenta de Asserção Utilizada:** **xUnit** (framework de testes para .NET) em conjunto com **FluentAssertions** (para asserções legíveis e expressivas) e **Moq** (para isolamento de dependências).
 
 #### 2. Método de Execução do Comando de Teste
 
@@ -273,27 +275,25 @@ dotnet test
 
 #### 3. Cobertura Esperada / Alcançada
 
-* **Cobertura Alvo:** Mínimo de **80%** de cobertura de código sobre as regras de negócio críticas (validações de serviços, regras de permissão de tutores/veterinários e fluxos de autenticação).
-* **Métricas Avaliadas:** O relatório de cobertura gerado por ferramentas como *Coverlet* foca-se na validação de caminhos de controle, garantindo testes robustos para fluxos principais (*happy paths*) e cenários de exceção (tratamento de erros e bloqueios de segurança por token).
+- **Cobertura Alvo:** Mínimo de **80%** de cobertura de código sobre as regras de negócio críticas (validações de serviços, regras de permissão de tutores/veterinários e fluxos de autenticação).
+- **Métricas Avaliadas:** O relatório de cobertura gerado por ferramentas como _Coverlet_ foca-se na validação de caminhos de controle, garantindo testes robustos para fluxos principais (_happy paths_) e cenários de exceção (tratamento de erros e bloqueios de segurança por token).
 
 ### Quadro de Cobertura de Testes
 
-| Módulo do Sistema   | Tipo de Teste (Unitário/Integração)        | Cenários Avaliados                                                                                                                                                       | Status da Suíte |
-| :------------------ | :----------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------: |
-| **TokenService**    | Unitário                                   | JWT de Tutor com claims (`nameid`, e-mail, role); JWT de Veterinário com `crmv`; expiração em 12h via configuração (`TokenServiceTests.cs`, 3 testes)                    |    ✔️ Passou    |
-| **PetService**      | Unitário (EF InMemory + Moq do Cloudinary) | Listar/filtrar por tutor; CRUD; validação de nome, espécie e `tutor_id`; upload de foto (sucesso, pet inexistente, arquivo nulo/vazio) (`PetServiceTests.cs`, 19 testes) |    ✔️ Passou    |
-| **PetDiaryService** | Unitário (EF InMemory)                     | Listagem do veterinário vs. só pets do tutor; filtro por `pet_id`; CRUD; pet inexistente (404); pet de outro tutor (403) (`PetDiaryServiceTests.cs`, 16 testes)          |    ✔️ Passou    |
-| **ShareService**    | Unitário (EF InMemory)                     | CRUD; Código expirado; Excluir código resgatado; Listar veterinários (`ShareServiceTests.cs`, 6 testes)                                                                  |    ✔️ Passou    |
-| **UserManager**     | Unitário (EF InMemory)                     | Senha com confirmação correta; Senha com confirmação incorreta (`RegisterTests.cs`, 2 testes)                                                                            |    ✔️ Passou    |
-| **TreatmentsService**| Unitário (EF InMemory)                    | CRUD completo de tratamentos e prescrições por pet; validação de doses administradas e status ativo/inativo (`TreatmentsServiceTests.cs`, 8 testes)                      |    ✔️ Passou    |
-| **ReportsService**  | Unitário (EF InMemory)                     | Geração de relatórios dinâmicos com filtros customizados; listagem por utilizador; atualização e exclusão (`ReportsServiceTests.cs`, 6 testes)                           |    ✔️ Passou    |
-| **VaccineService**  | Unitário (EF InMemory)                     | Listar/filtrar por pet; CRUD; cálculo automático da próxima dose; regra do tutor (apenas registros históricos); validação de existência de pet e veterinário (`VaccineServiceTests.cs`, 10 testes) |    ✔️ Passou    |
-| **ConsultaService** | Unitário (EF InMemory)                     | CRUD; autoria (só o autor edita/exclui); descrição clínica exclusiva do veterinário; consulta REALIZADA não pode ser excluída; validação de existência de pet, autor, tutor e veterinário (`ConsultaServiceTests.cs`, 10 testes) |    ✔️ Passou    |
-| **DocumentService** | Unitário (EF InMemory)                     | CRUD; autoria; vínculo opcional com consulta via `consulta_id`; validação de existência de pet, usuário e consulta (`DocumentServiceTests.cs`, 9 testes) |    ✔️ Passou    |
-| EventoRotinaService | Unitário (EF InMemory + fake do NotificacaoService) | CRUD; listagem por pet e por usuário; geração automática de Id; disparo de notificação ao criar; mapeamento de tipo (vacina→proxima_vacina); evento inexistente (null/false) (EventoRotinaServiceTests.cs, 12 testes) | ✔️ Passou |
-| NotificacaoService | Unitário (EF InMemory + Moq do IMailService) | Criação com e-mail e push (config ativa, sem config, só e-mail, só push); disparo de e-mail ao usuário cadastrado; listagem por usuário ordenada por data; marcar como lida (existente/inexistente); exclusão (existente/inexistente); obter preferências (com/sem config); salvar preferências (criar/atualizar) (NotificacaoServiceTests.cs, 16 testes) | ✔️ Passou |
-
-
+| Módulo do Sistema     | Tipo de Teste (Unitário/Integração)                 | Cenários Avaliados                                                                                                                                                                                                                                                                                                                                        | Status da Suíte |
+| :-------------------- | :-------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------: |
+| **TokenService**      | Unitário                                            | JWT de Tutor com claims (`nameid`, e-mail, role); JWT de Veterinário com `crmv`; expiração em 12h via configuração (`TokenServiceTests.cs`, 3 testes)                                                                                                                                                                                                     |    ✔️ Passou    |
+| **PetService**        | Unitário (EF InMemory + Moq do Cloudinary)          | Listar/filtrar por tutor; CRUD; validação de nome, espécie e `tutor_id`; upload de foto (sucesso, pet inexistente, arquivo nulo/vazio) (`PetServiceTests.cs`, 19 testes)                                                                                                                                                                                  |    ✔️ Passou    |
+| **PetDiaryService**   | Unitário (EF InMemory)                              | Listagem do veterinário vs. só pets do tutor; filtro por `pet_id`; CRUD; pet inexistente (404); pet de outro tutor (403) (`PetDiaryServiceTests.cs`, 16 testes)                                                                                                                                                                                           |    ✔️ Passou    |
+| **ShareService**      | Unitário (EF InMemory)                              | CRUD; Código expirado; Excluir código resgatado; Listar veterinários (`ShareServiceTests.cs`, 6 testes)                                                                                                                                                                                                                                                   |    ✔️ Passou    |
+| **UserManager**       | Unitário (EF InMemory)                              | Senha com confirmação correta; Senha com confirmação incorreta (`RegisterTests.cs`, 2 testes)                                                                                                                                                                                                                                                             |    ✔️ Passou    |
+| **TreatmentsService** | Unitário (EF InMemory)                              | CRUD completo de tratamentos e prescrições por pet; validação de doses administradas e status ativo/inativo (`TreatmentsServiceTests.cs`, 8 testes)                                                                                                                                                                                                       |    ✔️ Passou    |
+| **ReportsService**    | Unitário (EF InMemory)                              | Geração de relatórios dinâmicos com filtros customizados; listagem por utilizador; atualização e exclusão (`ReportsServiceTests.cs`, 6 testes)                                                                                                                                                                                                            |    ✔️ Passou    |
+| **VaccineService**    | Unitário (EF InMemory)                              | Listar/filtrar por pet; CRUD; cálculo automático da próxima dose; regra do tutor (apenas registros históricos); validação de existência de pet e veterinário (`VaccineServiceTests.cs`, 10 testes)                                                                                                                                                        |    ✔️ Passou    |
+| **ConsultaService**   | Unitário (EF InMemory)                              | CRUD; autoria (só o autor edita/exclui); descrição clínica exclusiva do veterinário; consulta REALIZADA não pode ser excluída; validação de existência de pet, autor, tutor e veterinário (`ConsultaServiceTests.cs`, 10 testes)                                                                                                                          |    ✔️ Passou    |
+| **DocumentService**   | Unitário (EF InMemory)                              | CRUD; autoria; vínculo opcional com consulta via `consulta_id`; validação de existência de pet, usuário e consulta (`DocumentServiceTests.cs`, 9 testes)                                                                                                                                                                                                  |    ✔️ Passou    |
+| EventoRotinaService   | Unitário (EF InMemory + fake do NotificacaoService) | CRUD; listagem por pet e por usuário; geração automática de Id; disparo de notificação ao criar; mapeamento de tipo (vacina→proxima_vacina); evento inexistente (null/false) (EventoRotinaServiceTests.cs, 12 testes)                                                                                                                                     |    ✔️ Passou    |
+| NotificacaoService    | Unitário (EF InMemory + Moq do IMailService)        | Criação com e-mail e push (config ativa, sem config, só e-mail, só push); disparo de e-mail ao usuário cadastrado; listagem por usuário ordenada por data; marcar como lida (existente/inexistente); exclusão (existente/inexistente); obter preferências (com/sem config); salvar preferências (criar/atualizar) (NotificacaoServiceTests.cs, 16 testes) |    ✔️ Passou    |
 
 ---
 
@@ -307,12 +307,12 @@ Abaixo detalhe como a aplicação backend é empacotada de forma portável e com
 
 A API foi conteinerizada para permitir a execução local de forma portável e auto-contida, sem depender de instalações manuais na máquina do desenvolvedor.
 
-O **Dockerfile** do backend utiliza *build multi-stage*: um primeiro estágio com o SDK do .NET 9 compila e publica a aplicação em modo `Release`, e um segundo estágio usa a imagem enxuta do ASP.NET Core apenas com o runtime, o que reduz o tamanho final da imagem e a superfície de ataque (a aplicação ainda roda como usuário não-root).
+O **Dockerfile** do backend utiliza _build multi-stage_: um primeiro estágio com o SDK do .NET 9 compila e publica a aplicação em modo `Release`, e um segundo estágio usa a imagem enxuta do ASP.NET Core apenas com o runtime, o que reduz o tamanho final da imagem e a superfície de ataque (a aplicação ainda roda como usuário não-root).
 
 O **docker-compose.yml** orquestra dois contêineres na mesma rede (`petlife-net`):
 
 - **`api`**: a aplicação backend, construída a partir do Dockerfile, exposta em `http://localhost:5210`.
-- **`mongo`**: uma instância local do MongoDB, usada no lugar do Atlas durante o desenvolvimento, com volume próprio para persistir os dados e *healthcheck* para a API só subir após o banco estar pronto.
+- **`mongo`**: uma instância local do MongoDB, usada no lugar do Atlas durante o desenvolvimento, com volume próprio para persistir os dados e _healthcheck_ para a API só subir após o banco estar pronto.
 
 A conexão entre os contêineres é feita por variável de ambiente (`MongoDB__ConnectionString`), apontando a API para o serviço `mongo` da rede interna. Dessa forma, todo o ambiente (API + banco) sobe com um único comando:
 
@@ -329,13 +329,13 @@ docker compose up --build
 
 **Modelo de CI/CD (implementado)**
 
-O projeto já conta com uma esteira de Integração Contínua no **GitHub Actions**, definida em [.github/workflows/backend-ci.yml](../.github/workflows/backend-ci.yml). A pipeline é disparada automaticamente a cada *push* e *pull request* direcionado à branch `main` e executa, em ambiente `ubuntu-latest` com o SDK .NET 9, as seguintes etapas:
+O projeto já conta com uma esteira de Integração Contínua no **GitHub Actions**, definida em [.github/workflows/backend-ci.yml](../.github/workflows/backend-ci.yml). A pipeline é disparada automaticamente a cada _push_ e _pull request_ direcionado à branch `main` e executa, em ambiente `ubuntu-latest` com o SDK .NET 9, as seguintes etapas:
 
 1. **Restore** das dependências do projeto (`dotnet restore`).
 2. **Build** da solução em modo `Release` (`dotnet build`).
 3. **Execução dos testes unitários** (`dotnet test`).
 
-Com isso, qualquer alteração que quebre a compilação ou os testes é identificada antes do *merge*, mantendo a `main` sempre estável.
+Com isso, qualquer alteração que quebre a compilação ou os testes é identificada antes do _merge_, mantendo a `main` sempre estável.
 
 **Arquitetura Física Proposta (deploy em nuvem)**
 
@@ -343,8 +343,8 @@ Como evolução futura, a topologia de implantação proposta seria:
 
 - **API**: publicada em um serviço de contêiner gerenciado (ex.: Render, Azure App Service ou AWS), a partir da mesma imagem Docker já utilizada localmente.
 - **Banco de Dados**: MongoDB Atlas (NoSQL gerenciado na nuvem), que já é usado em ambiente de desenvolvimento.
-- **Variáveis sensíveis** (connection string do Mongo, segredo do JWT, credenciais do Cloudinary): configuradas como *secrets* de ambiente na plataforma de hospedagem, nunca versionadas no repositório.
-- **Pipeline de Deploy**: a mesma esteira do GitHub Actions poderia ser estendida para, após os testes passarem, construir a imagem e publicá-la automaticamente no ambiente de produção (*continuous deployment*).
+- **Variáveis sensíveis** (connection string do Mongo, segredo do JWT, credenciais do Cloudinary): configuradas como _secrets_ de ambiente na plataforma de hospedagem, nunca versionadas no repositório.
+- **Pipeline de Deploy**: a mesma esteira do GitHub Actions poderia ser estendida para, após os testes passarem, construir a imagem e publicá-la automaticamente no ambiente de produção (_continuous deployment_).
 
 ---
 
