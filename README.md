@@ -1,4 +1,4 @@
-# TÍTULO DO PROJETO
+# PetLife
 
 `CURSO: Analise e Desenvolvimento de Sistemas`
 
@@ -6,20 +6,23 @@
 
 `EIXO: 4`
 
-Descrever resumidamente, em um ou dois parágrafos, o projeto que está sendo desenvolvido
+O **PetLife** é uma plataforma distribuída para a gestão do prontuário eletrônico de animais de estimação, desenvolvida como projeto da disciplina de Desenvolvimento de uma Aplicação Distribuída. O sistema centraliza, em um único lugar, todo o histórico de saúde do pet — consultas, vacinas, tratamentos, documentos e registros de rotina —, conectando de forma segura os dois perfis de usuário do domínio: tutores e veterinários.
+
+A motivação do projeto parte de um problema comum: as informações de saúde dos animais costumam ficar dispersas em papéis, carteirinhas e diferentes clínicas, o que dificulta o acompanhamento contínuo e a tomada de decisão clínica. O PetLife resolve isso oferecendo um prontuário unificado e sempre acessível, no qual o tutor acompanha a vida do seu pet e o veterinário registra o atendimento com praticidade, rastreabilidade e controle de acesso por perfil.
+
+A solução é composta por três aplicações integradas: uma API RESTful (backend), uma interface web e uma aplicação mobile. O backend é construído em C# com ASP.NET Core e banco de dados NoSQL MongoDB, com autenticação via JWT, enquanto as aplicações cliente consomem os serviços da API para entregar a experiência ao usuário final. A arquitetura distribuída permite escalabilidade e manutenção independente de cada camada do sistema.
 
 ## Integrantes
 
-- [Nome completo do aluno 1](docs/atas/aluno1.md)
-- [Nome completo do aluno 2](docs/atas/aluno2.md)
-- [Nome completo do aluno 3](docs/atas/aluno3.md)
-- [Nome completo do aluno 4](docs/atas/aluno4.md)
-- [Nome completo do aluno 5](docs/atas/aluno5.md)
-- [Nome completo do aluno 6](docs/atas/aluno6.md)
+- [Erison Guimarães](docs/atas/aluno1.md)
+- [Lara Paula Silva](docs/atas/aluno2.md)
+- [Lucas Costa](docs/atas/aluno3.md)
+- [Mariana Gressi](docs/atas/aluno4.md)
+- [Matheus Feliciano Andrade Bernardes](docs/atas/aluno5.md)
 
 ## Orientador
 
-- Nome completo do professor 1
+- Sinaide Nunes Bezerra
 
 # Planejamento
 
