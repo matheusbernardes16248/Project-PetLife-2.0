@@ -83,6 +83,9 @@ _(Esta seção atende diretamente à rubrica **H35b**)_
 D.E.R
 <img width="8192" height="5071" alt="D e r - PetLife" src="https://github.com/user-attachments/assets/7bccf2ff-1c28-46c2-a77f-44316dbb3f6d" />
 
+## Diagrama de classes
+
+![Diagrama de classes](docs/diagrama-classes-v4.png)
 
 ## 2.2. Integração e Infraestrutura Distribuída
 
@@ -149,6 +152,17 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
 |     `GET`      | `/api/documents/{id}`          | Busca um documento específico por id                               |    Sim     |  Matheus Bernardes  |
 |     `PUT`      | `/api/documents/{id}`          | Atualiza os dados de um documento                                  |    Sim     |  Matheus Bernardes  |
 |    `DELETE`    | `/api/documents/{id}`          | Exclui um documento do prontuário do pet                           |    Sim     |  Matheus Bernardes  |
+|     `POST`     | `/api/EventosRotina`                   | Cria um novo evento de rotina/agendamento para um pet              |    Sim     |   Lara Silva   |
+|     `GET`      | `/api/EventosRotina/pet/{petId}`       | Lista todos os eventos de rotina de um pet específico              |    Sim     |   Lara Silva   |
+|     `GET`      | `/api/EventosRotina/usuario/{userId}`  | Lista todos os eventos de rotina de um usuário                     |    Sim     |   Lara Silva   |
+|     `GET`      | `/api/EventosRotina/{id}`              | Busca um evento de rotina específico por id                        |    Sim     |   Lara Silva   |
+|     `PUT`      | `/api/EventosRotina/{id}`              | Atualiza os dados ou status de um evento de rotina                 |    Sim     |   Lara Silva  |
+|    `DELETE`    | `/api/EventosRotina/{id}`              | Exclui um evento de rotina da agenda do pet                        |    Sim     |   Lara Silva   |
+|    `GET`     | `/api/Notificacoes?userId={id}`   | Lista as notificações de um usuário   |    Sim    |   Lara Silva   |
+|   `PATCH`    | `/api/Notificacoes/{id}/lida`     | Marca uma notificação como lida       |    Sim    |   Lara Silva |
+|   `DELETE`   | `/api/Notificacoes/{id}`          | Exclui uma notificação                |    Sim    |   Lara Silva |
+|    `GET`     | `/api/Notificacoes/config`         | Obtém as preferências de notificação do usuário     |    Sim    |   Lara Silva   |
+|    `PUT`     | `/api/Notificacoes/config`         | Salva/atualiza as preferências (email, push, token) |    Sim    |   Lara Silva   |
 ---
 
 ### 3.2. Detalhamento dos Payloads de Requisição e Resposta (Exemplos)
@@ -261,6 +275,10 @@ dotnet test
 | **VaccineService**  | Unitário (EF InMemory)                     | Listar/filtrar por pet; CRUD; cálculo automático da próxima dose; regra do tutor (apenas registros históricos); validação de existência de pet e veterinário (`VaccineServiceTests.cs`, 10 testes) |    ✔️ Passou    |
 | **ConsultaService** | Unitário (EF InMemory)                     | CRUD; autoria (só o autor edita/exclui); descrição clínica exclusiva do veterinário; consulta REALIZADA não pode ser excluída; validação de existência de pet, autor, tutor e veterinário (`ConsultaServiceTests.cs`, 10 testes) |    ✔️ Passou    |
 | **DocumentService** | Unitário (EF InMemory)                     | CRUD; autoria; vínculo opcional com consulta via `consulta_id`; validação de existência de pet, usuário e consulta (`DocumentServiceTests.cs`, 9 testes) |    ✔️ Passou    |
+| EventoRotinaService | Unitário (EF InMemory + fake do NotificacaoService) | CRUD; listagem por pet e por usuário; geração automática de Id; disparo de notificação ao criar; mapeamento de tipo (vacina→proxima_vacina); evento inexistente (null/false) (EventoRotinaServiceTests.cs, 12 testes) | ✔️ Passou |
+| NotificacaoService | Unitário (EF InMemory + Moq do IMailService) | Criação com e-mail e push (config ativa, sem config, só e-mail, só push); disparo de e-mail ao usuário cadastrado; listagem por usuário ordenada por data; marcar como lida (existente/inexistente); exclusão (existente/inexistente); obter preferências (com/sem config); salvar preferências (criar/atualizar) (NotificacaoServiceTests.cs, 16 testes) | ✔️ Passou |
+
+
 
 ---
 
