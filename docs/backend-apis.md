@@ -191,40 +191,8 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
 
 ### 3.2. Detalhamento dos Payloads de Requisição e Resposta (Exemplos)
 
-#### Endpoint: `/api/v1/orders` (Criação de Pedidos)
+[Registro de teste.docx.pdf](https://github.com/user-attachments/files/33314764/Registro.de.teste.docx.pdf)
 
-- **Verbo**: `POST`
-- **Headers Requeridos**: `Authorization: Bearer <token_jwt>`
-- **Payload de Entrada (JSON)**:
-  ```json
-  {
-    "userId": 45,
-    "itens": [{ "produtoId": 302, "quantidade": 2 }],
-    "enderecoEntrega": {
-      "rua": "Av. Dom José Gaspar",
-      "numero": "500",
-      "cidade": "Belo Horizonte"
-    }
-  }
-  ```
-- **Payload de Resposta de Sucesso (`201 Created`)**:
-  ```json
-  {
-    "orderId": 8092,
-    "status": "pending",
-    "createdAt": "2026-07-28T14:32:00Z",
-    "previsaoEntrega": "2026-07-28T16:00:00Z"
-  }
-  ```
-- **Comportamento em caso de Erro (`400 Bad Request` - Parâmetro Ausente)**:
-  ```json
-  {
-    "errorCode": "INVALID_PARAMETERS",
-    "message": "O campo 'enderecoEntrega.cidade' é obrigatório."
-  }
-  ```
-
----
 
 ### 3.3. Segurança e Autorização
 
