@@ -85,7 +85,7 @@ D.E.R
 
 ## Diagrama de classes
 
-![Diagrama de classes](docs/diagrama-classes-v4.png)
+![Diagrama de classes](img/diagrama-classes-v4.png)
 
 ## 2.2. Integração e Infraestrutura Distribuída
 
