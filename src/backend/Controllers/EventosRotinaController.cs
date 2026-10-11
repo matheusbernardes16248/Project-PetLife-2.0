@@ -6,6 +6,7 @@ using PetLife.Api.Services;
 
 namespace PetLife.Api.Controllers
 {
+    [Authorize]  
     [Route("api/[controller]")]
     [ApiController]
     public class EventosRotinaController(IEventoRotinaService eventoRotinaService) : ControllerBase
