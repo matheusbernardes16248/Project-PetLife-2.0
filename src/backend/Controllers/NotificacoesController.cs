@@ -1,49 +1,66 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MongoDB.Driver;
 using PetLife.Api.Models;
+using PetLife.Api.Services;
 
 namespace PetLife.Api.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
-    public class NotificacoesController(IConfiguration configuration) : ControllerBase
+    public class NotificacoesController(INotificacaoService notificacaoService) : ControllerBase
     {
+        private readonly INotificacaoService _notificacaoService = notificacaoService;
+
+        private string? ObterUserIdLogado()
+        {
+            return User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                ?? User.FindFirst("sub")?.Value
+                ?? User.FindFirst("id")?.Value
+                ?? User.FindFirst("userId")?.Value;
+        }
+
         [HttpGet]
-        public async Task<IActionResult> Listar([FromQuery] string userId)
+        public async Task<IActionResult> Listar([FromQuery] string? userId)
         {
             try
             {
-                var client = new MongoClient(configuration["MongoDB:ConnectionString"]);
-                var database = client.GetDatabase(configuration["MongoDB:DatabaseName"]);
-                var colecao = database.GetCollection<Notificacao>("Notificacoes");
+                var userIdToken = ObterUserIdLogado();
 
-                var lista = await colecao.Find(n => n.UserId == userId).ToListAsync();
+                if (string.IsNullOrEmpty(userIdToken))
+                    return Unauthorized(new { Message = "Usuário não identificado no token." });
 
+
+                var userIdAlvo = string.IsNullOrEmpty(userId) ? userIdToken : userId;
+
+                if (userIdAlvo != userIdToken)
+                    return Forbid();
+
+                var lista = await _notificacaoService.GetByUserAsync(userIdAlvo);
                 return Ok(lista);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { Message = $"Erro ao buscar notificacoes no MongoDB: {ex.Message}" });
+                return StatusCode(500, new { Message = $"Erro ao buscar notificações: {ex.Message}" });
             }
         }
+       
 
         [HttpPatch("{id}/lida")]
         public async Task<IActionResult> MarcarComoLida(string id)
         {
             try
             {
-                var client = new MongoClient(configuration["MongoDB:ConnectionString"]);
-                var database = client.GetDatabase(configuration["MongoDB:DatabaseName"]);
-                var colecao = database.GetCollection<Notificacao>("Notificacoes");
+                var sucesso = await _notificacaoService.MarcarComoLidaAsync(id);
+                if (!sucesso)
+                    return NotFound(new { Message = "Notificação não encontrada." });
 
-                var update = Builders<Notificacao>.Update.Set(n => n.Lida, true);
-                await colecao.UpdateOneAsync(n => n.Id == id, update);
-
-                return Ok(new { Message = "Notificacao marcada como lida." });
+                return Ok(new { Message = "Notificação marcada como lida." });
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { Message = $"Erro ao atualizar notificacao no MongoDB: {ex.Message}" });
+                return StatusCode(500, new { Message = $"Erro ao atualizar notificação: {ex.Message}" });
             }
         }
 
@@ -52,17 +69,53 @@ namespace PetLife.Api.Controllers
         {
             try
             {
-                var client = new MongoClient(configuration["MongoDB:ConnectionString"]);
-                var database = client.GetDatabase(configuration["MongoDB:DatabaseName"]);
-                var colecao = database.GetCollection<Notificacao>("Notificacoes");
+                var sucesso = await _notificacaoService.DeleteAsync(id);
+                if (!sucesso)
+                    return NotFound(new { Message = "Notificação não encontrada." });
 
-                await colecao.DeleteOneAsync(n => n.Id == id);
-
-                return Ok(new { Message = "Notificacao apagada." });
+                return NoContent();
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { Message = $"Erro ao apagar notificacao no MongoDB: {ex.Message}" });
+                return StatusCode(500, new { Message = $"Erro ao apagar notificação: {ex.Message}" });
+            }
+        }
+
+        [HttpGet("config")]
+        public async Task<IActionResult> ObterPreferencias()
+        {
+            try
+            {
+                var userId = ObterUserIdLogado();
+                if (string.IsNullOrEmpty(userId))
+                    return Unauthorized(new { Message = "Usuário não identificado no token." });
+
+                var config = await _notificacaoService.ObterPreferenciasAsync(userId);
+                return Ok(config);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Erro ao obter preferências: {ex.Message}" });
+            }
+        }
+
+        [HttpPut("config")]
+        public async Task<IActionResult> SalvarPreferencias([FromBody] ConfiguracaoNotificacao config)
+        {
+            try
+            {
+                var userId = ObterUserIdLogado();
+                if (string.IsNullOrEmpty(userId))
+                    return Unauthorized(new { Message = "Usuário não identificado no token." });
+
+                config.UserId = userId;
+
+                var salvo = await _notificacaoService.SalvarPreferenciasAsync(config);
+                return Ok(salvo);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Erro ao salvar preferências: {ex.Message}" });
             }
         }
     }

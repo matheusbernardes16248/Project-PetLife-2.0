@@ -391,35 +391,87 @@ DELETE {{PetLife.Api_HostAddress}}/api/documents/id-do-documento-aqui?solicitant
 ###  EVENTOS DE ROTINA E NOTIFICAÇÕES
 ### ========================================
 
-@host = https://localhost:5210
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1laWQiOiI3NTI1ZDcwMS01ZjBhLTQ3MWYtOTY0My05NzQwMTA2MTFkNWQiLCJ1bmlxdWVfbmFtZSI6IkxhcmEgTWFyaWEiLCJlbWFpbCI6ImxhcmFAcGV0bGlmZS5jb20iLCJyb2xlIjoiVHV0b3IiLCJqdGkiOiI3ZDcwODljYi0xODhkLTQ4ODUtYmNiMy0zNzllYTc3NDRkMjQiLCJuYmYiOjE3OTE2Nzk5ODUsImV4cCI6MTc5MTc2NjM4NSwiaWF0IjoxNzkxNjc5OTg1LCJpc3MiOiJQZXRMaWZlQXBpIiwiYXVkIjoiUGV0TGlmZUNsaWVudHMifQ.1yoeh6cESghE6RKRWCbkbcSWDHSc5XNnK5ffwz0-fnM
 
-### 1. Criar Evento de Rotina (Create) - também envia e-mail e gera notificação
+### 1. Criar Evento de Rotina (Create) - Sucesso
+### Também envia e-mail e gera notificação
 # @name criarEvento
 POST {{PetLife.Api_HostAddress}}/api/EventosRotina
-Authorization: Bearer SEU_TOKEN_JWT_AQUI
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "userId": "1",
   "petId": "1",
-  "tipo": "Exame",
-  "dataHora": "2026-10-05T14:30:00",
+  "tipo": "Tosa",
+  "dataHora": "2026-10-10T00:30:00",
   "recorrente": true,
   "intervaloDias": 30,
-  "observacoes": "Levar resultados anteriores",
+  "observacoes": "Levar no horario",
   "status": "agendado"
 }
 
-### 2. Buscar Evento por ID (Read)
-GET {{PetLife.Api_HostAddress}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
-Accept: application/json
-
-###### 3. Atualizar Evento (Update)
-PUT {{PetLife.Api_HostAddress}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
+### 2. Criar Evento (Create) - Erro (400 esperado: sem autenticação)
+POST {{PetLife.Api_HostAddress}}/api/EventosRotina
 Content-Type: application/json
 
 {
-  "petId": "6706f1a2c3d4e5f6a7b8c9d0",
+  "userId": "1",
+  "petId": "1",
+  "tipo": "tosa",
+  "dataHora": "2026-10-10T00:30:00",
+  "recorrente": true,
+  "intervaloDias": 30,
+  "observacoes": "Levar no horario",
+  "status": "agendado"
+}
+
+### 3. Criar Evento (Create) - Erro (401 esperado: sem token)
+POST {{PetLife.Api_HostAddress}}/api/EventosRotina
+Content-Type: application/json
+
+{
+  "userId": "1",
+  "petId": "1",
+  "tipo": "Tosa",
+  "dataHora": "2026-10-10T00:30:00",
+  "recorrente": true,
+  "intervaloDias": 30,
+  "observacoes": "Levar no horario",
+  "status": "agendado"
+}
+
+### 4. Buscar Evento por ID (Read) - Sucesso
+GET {{PetLife.Api_HostAddress}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 5. Buscar Evento por ID (Read) - Erro (404 esperado)
+GET {{PetLife.Api_HostAddress}}/api/EventosRotina/000000000000000000000000
+Authorization: Bearer {{token}}
+Accept: application/json
+
+###6. Atualizar Evento (Update) - Sucesso
+PUT {{PetLife.Api_HostAddress}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "petId": "1",
+  "tipo": "vacina",
+  "dataHora": "2026-10-05T14:30:00",
+  "recorrente": true,
+  "intervaloDias": 30,
+  "observacoes": "Levar o shamppo",
+  "status": "concluido"
+}
+
+### 7. Atualizar Evento (Update) - Erro (404 esperado)
+PUT {{PetLife.Api_HostAddress}}/api/EventosRotina/000000000000000000000000
+Content-Type: application/json
+
+{
+  "petId": "1",
   "tipo": "vacina",
   "dataHora": "2026-10-05T14:30:00",
   "recorrente": true,
@@ -428,21 +480,65 @@ Content-Type: application/json
   "status": "concluido"
 }
 
-### 4. Listar Notificações do Usuário (Read)
-GET {{PetLife.Api_HostAddress}}/api/Notificacoes?userId=194ad214-ae91-450a-8d72-59b46dc9bfd7
+### 8. Listar Eventos por Pet (Read)
+GET {{PetLife.Api_HostAddress}}/api/EventosRotina/pet/1
+Authorization: Bearer {{token}}
 Accept: application/json
 
-### 5. Notificações sem userId (esperado: 400)
+### 9. Excluir Evento (Delete) - Sucesso
+DELETE {{PetLife.Api_HostAddress}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 10. Excluir Evento (Delete) - Erro (404 esperado)
+DELETE {{PetLife.Api_HostAddress}}/api/EventosRotina/000000000000000000000000
+Accept: application/json
+
+### ---- NOTIFICAÇÕES ----
+
+### 12. Listar Notificações do Usuário Logado (Read) - Sucesso (200)
+GET {{PetLife.Api_HostAddress}}/api/Notificacoes
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 13. Listar Notificações sem token (Read) - Erro (401 esperado)
 GET {{PetLife.Api_HostAddress}}/api/Notificacoes
 Accept: application/json
 
-### 6. Listar Eventos do Usuário (Read)
-GET {{PetLife.Api_HostAddress}}/api/Notificacoes?userId=194ad214-ae91-450a-8d72-59b46dc9bfd7
+### 14. Marcar Notificação como Lida (Update) - Sucesso (200)
+### Pegue um id da resposta da requisição 12
+PATCH {{PetLife.Api_HostAddress}}/api/Notificacoes/COLE_O_ID_AQUI/lida
+Authorization: Bearer {{token}}
 Accept: application/json
 
-### 6.1 Listar Eventos por Pet (Read)
-GET {{PetLife.Api_HostAddress}}/api/EventosRotina/pet/6706f1a2c3d4e5f6a7b8c9d0
+### 15. Marcar Notificação como Lida - Erro (404 esperado: id inexistente)
+PATCH {{PetLife.Api_HostAddress}}/api/Notificacoes/000000000000000000000000/lida
+Authorization: Bearer {{token}}
 Accept: application/json
 
-### 7. Excluir Evento (Delete)
-DELETE {{PetLife.Api_HostAddress}}/api/EventosRotina/{{criarEvento.response.body.$.id}}
+### 16. Excluir Notificação (Delete) - Sucesso (204)
+### Pegue um id da resposta da requisição 12
+DELETE {{PetLife.Api_HostAddress}}/api/Notificacoes/6acb778cf13c607d574a061b
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 17. Excluir Notificação (Delete) - Erro (404 esperado: id inexistente)
+DELETE {{PetLife.Api_HostAddress}}/api/Notificacoes/000000000000000000000000
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 18. Obter Preferências de Notificação (Read) - Sucesso (200)
+GET {{PetLife.Api_HostAddress}}/api/Notificacoes/config
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### 19. Salvar Preferências de Notificação (Update) - Sucesso (200)
+PUT {{PetLife.Api_HostAddress}}/api/Notificacoes/config
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "emailAtivo": true,
+  "pushAtivo": false,
+  "fcmToken": "token-fcm-exemplo-123"
+}
