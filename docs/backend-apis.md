@@ -163,6 +163,21 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
 |   `DELETE`   | `/api/Notificacoes/{id}`          | Exclui uma notificação                |    Sim    |   Lara Silva |
 |    `GET`     | `/api/Notificacoes/config`         | Obtém as preferências de notificação do usuário     |    Sim    |   Lara Silva   |
 |    `PUT`     | `/api/Notificacoes/config`         | Salva/atualiza as preferências (email, push, token) |    Sim    |   Lara Silva   |
+|     `POST`     | `/api/users/login`                 | Autenticação do usuário e geração do JWT (Tutor ou Veterinário) |    Não     |    Lucas Costa    |
+|     `POST`     | `/api/pets`                        | Cadastra um novo pet vinculado ao tutor autenticado            |    Sim     |    Lucas Costa    |
+|     `GET`      | `/api/pets`                        | Lista os pets do tutor autenticado                             |    Sim     |    Lucas Costa    |
+|     `GET`      | `/api/pets/shared`                 | Lista os pets compartilhados com o veterinário autenticado     |    Sim     |    Lucas Costa    |
+|     `GET`      | `/api/pets/{id}`                   | Busca um pet por id (tutor dono ou veterinário com share)      |    Sim     |    Lucas Costa    |
+|     `PUT`      | `/api/pets/{id}`                   | Atualiza os dados cadastrais do pet                            |    Sim     |    Lucas Costa    |
+|    `DELETE`    | `/api/pets/{id}`                   | Exclui um pet do tutor autenticado                             |    Sim     |    Lucas Costa    |
+|     `POST`     | `/api/pets/{id}/photo`             | Envia a foto do pet e atualiza a URL no cadastro               |    Sim     |    Lucas Costa    |
+|     `POST`     | `/api/pets/upload-photo`           | Faz upload avulso de imagem (sem vincular a um pet)            |    Sim     |    Lucas Costa    |
+|     `POST`     | `/api/pet-diary`                   | Cria um registro no diário do pet                              |    Sim     |    Lucas Costa    |
+|     `GET`      | `/api/pet-diary?pet_id={id}`       | Lista os registros do diário (filtro opcional por pet)         |    Sim     |    Lucas Costa    |
+|     `GET`      | `/api/pet-diary/pet/{petId}`       | Lista o diário de um pet específico                            |    Sim     |    Lucas Costa    |
+|     `GET`      | `/api/pet-diary/{id}`              | Busca um registro do diário por id                             |    Sim     |    Lucas Costa    |
+|     `PUT`      | `/api/pet-diary/{id}`              | Atualiza um registro do diário                                 |    Sim     |    Lucas Costa    |
+|    `DELETE`    | `/api/pet-diary/{id}`              | Exclui um registro do diário                                   |    Sim     |    Lucas Costa    |
 ---
 
 ### 3.2. Detalhamento dos Payloads de Requisição e Resposta (Exemplos)
