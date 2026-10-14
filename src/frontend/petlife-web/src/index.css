@@ -1,0 +1,124 @@
+@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap");
+
+/*
+ * Tokens de design do PetLife — extraídos fielmente do `constants/theme.ts`
+ * do app PetLife 1.0 (React Native). Mantenha sincronizado com o app.
+ */
+:root {
+  /* --- Cores principais --- */
+  --color-orange-medium: #ff6900;
+  --color-pink-medium: #f4359b;
+  --color-blue-medium: #497dfd;
+  --color-blue-dark: #155dfc;
+  --color-green-medium: #00bba7;
+  --color-purple-medium: #9333ea;
+
+  /* --- Cores de gradiente (com transparência) --- */
+  --color-orange-transparent: #ff8a04d0;
+  --color-pink-transparent: #fb64b7d8;
+  --color-blue-transparent: #51a2ffd7;
+  --color-transparent-white-bg: #ffffff2d;
+  --color-transparent-white-border: #ffffff3f;
+
+  /* --- Base --- */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-border: #e5e7eb;
+  --color-border-strong: #d1d5db;
+
+  /* --- Cores semânticas --- */
+  --color-default: #ff6900;
+  --color-default-soft: #ffaa6d;
+  --color-success: #16a34a;
+  --color-success-soft: #9ddbb5;
+  --color-warning: #f1b307;
+  --color-warning-soft: #f7d885;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fd9d9d;
+  --color-info: #2563eb;
+  --color-info-soft: #8aafff;
+
+  /* --- Texto --- */
+  --color-text: #11181c;
+  --color-text-muted: #6b7280;
+  --color-text-light: #9ca3af;
+  --color-background: #ffffff;
+
+  /* --- Gradientes de assinatura --- */
+  /* Card principal do app: laranja -> rosa -> azul */
+  --gradient-brand: linear-gradient(
+    135deg,
+    var(--color-orange-medium),
+    var(--color-pink-medium),
+    var(--color-blue-medium)
+  );
+  /* Card de stats do veterinário: verde -> azul */
+  --gradient-vet: linear-gradient(135deg, #18c4ad, #1b7df5);
+
+  /* --- Tipografia (Nunito) --- */
+  --font-family: "Nunito", system-ui, sans-serif;
+  --font-weight-primary: 800; /* ExtraBold — títulos */
+  --font-weight-secondary: 600; /* SemiBold — subtítulos, labels, botões */
+  --font-weight-body: 400; /* Regular — texto corrido */
+
+  /* Tamanhos de fonte (Typography) */
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-md: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 30px;
+
+  /* --- Espaçamento (Spacing) --- */
+  --space-xxs: 2px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+  --space-3xl: 32px;
+
+  /* --- Raio de borda (Radius) --- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-pill: 999px;
+
+  /* --- Tamanho de ícone (IconSize) --- */
+  --icon-xs: 12px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --icon-xl: 28px;
+
+  /* --- Sombras (Shadows) --- */
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.12);
+
+  color: var(--color-text);
+  font-family: var(--font-family);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--color-background);
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-body);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--color-blue-dark);
+  text-decoration: none;
+}
