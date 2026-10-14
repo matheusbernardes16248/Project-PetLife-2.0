@@ -1,21 +1,73 @@
 # 💻 Módulo Frontend (Aplicação Web)
 
-Este diretório deve conter todo o código-fonte da aplicação Web do projeto (interface responsiva).
+Aplicação web do PetLife, construída em **React + Vite + TypeScript**, que consome a
+API do [backend](../../src/backend). O código do projeto fica em [`petlife-web/`](petlife-web).
 
 ---
 
-## 🚀 Orientações de Desenvolvimento
+## 🛠️ Stack
 
-Para manter a organização e a qualidade do projeto, garanta que:
-1. O frontend consuma de forma dinâmica as APIs construídas no módulo [backend](../../src/backend).
-2. O layout seja responsivo e reflita as escolhas de design e wireframes descritas em [docs/frontend-web.md](../../docs/frontend-web.md).
-3. A pasta possua os roteiros de testes de interface adequados.
+- **React 18** + **TypeScript** — interface por componentes, com tipagem.
+- **Vite** — servidor de desenvolvimento e build.
+- **React Router** — navegação entre páginas.
+- **Axios** — consumo da API (com token JWT automático).
+- **CSS Modules** — estilos por componente, usando os tokens de design em `src/index.css`.
 
-## 🛠️ Como Executar a Aplicação (Preencher)
+## 🚀 Como executar
 
-*[Estudantes: substituam esta seção pelas instruções reais de infraestrutura de desenvolvimento do Frontend Web]*
+Pré-requisito: **Node.js 18+** (testado com Node 24).
 
-1. **Requisitos Prévios**: [Instalar Node.js, etc]
-2. **Setup do Projeto**: `[npm install]`
-3. **Execução**: `[npm run dev]`
-4. **Testes**: `[npm run test]`
+```bash
+cd src/frontend/petlife-web
+npm install            # instala as dependências (primeira vez)
+npm run dev            # sobe o servidor em http://localhost:5173
+```
+
+Outros comandos:
+
+```bash
+npm run build          # build de produção (gera dist/)
+npm run preview        # pré-visualiza o build
+npm run lint           # checagem de estilo/qualidade (ESLint)
+```
+
+### Configuração da API
+
+A URL da API é lida da variável `VITE_API_URL`. Copie o `.env.example` para `.env`:
+
+```bash
+# .env
+VITE_API_URL=http://localhost:5210
+```
+
+Se não definir, o padrão é `http://localhost:5210` (API local).
+
+## 📁 Estrutura de pastas (`petlife-web/src`)
+
+```
+src/
+├─ api/          → cliente Axios (client.ts) com baseURL e token JWT
+├─ types/        → tipos TypeScript espelhando os models do backend
+├─ contexts/     → estado global (AuthContext: usuário logado + token)
+├─ routes/       → AppRouter (registre aqui a rota de cada página)
+├─ components/   → componentes reutilizáveis (cada um cria os seus)
+├─ pages/        → telas da aplicação (cada integrante cria a sua)
+├─ index.css     → tokens de design (cores, fonte Nunito, espaçamentos)
+├─ App.tsx       → raiz (AuthProvider + AppRouter)
+└─ main.tsx      → ponto de entrada
+```
+
+## 👥 Fluxo de trabalho em equipe
+
+1. Crie sua página em `src/pages/` (ex: `Login.tsx` + `Login.module.css`).
+2. Registre a rota em `src/routes/AppRouter.tsx`.
+3. Para dados, use o cliente Axios e os tipos:
+
+```tsx
+import api from "../api/client";
+import type { Pet } from "../types";
+
+const { data } = await api.get<Pet[]>("/api/pets");
+```
+
+4. Siga os tokens de cor/estilo de `src/index.css` para manter a identidade visual.
