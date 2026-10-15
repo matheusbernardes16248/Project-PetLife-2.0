@@ -12,6 +12,8 @@ API do [backend](../../src/backend). O código do projeto fica em [`petlife-web/
 - **React Router** — navegação entre páginas.
 - **Axios** — consumo da API (com token JWT automático).
 - **CSS Modules** — estilos por componente, usando os tokens de design em `src/index.css`.
+- **lucide-react** — biblioteca de ícones (a mesma do app mobile, Lucide), para manter
+  a identidade visual entre web e mobile.
 
 ## 🚀 Como executar
 
