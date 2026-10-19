@@ -15,6 +15,12 @@ dist-ssr
 # Variáveis de ambiente locais (mantém versionado apenas o .env.example)
 .env
 
+# Artefatos de teste (Playwright e Vitest)
+/test-results/
+/playwright-report/
+/playwright/.cache/
+/coverage/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

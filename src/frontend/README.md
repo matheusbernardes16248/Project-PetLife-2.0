@@ -55,9 +55,12 @@ src/
 ├─ components/   → componentes reutilizáveis (cada um cria os seus)
 ├─ pages/        → telas da aplicação (cada integrante cria a sua)
 ├─ index.css     → tokens de design (cores, fonte Nunito, espaçamentos)
+├─ test/         → setup dos testes unitários (Vitest)
 ├─ App.tsx       → raiz (AuthProvider + AppRouter)
 └─ main.tsx      → ponto de entrada
 ```
+
+Os testes **E2E** (Playwright) ficam na pasta `petlife-web/e2e/`.
 
 ## 👥 Fluxo de trabalho em equipe
 
@@ -73,3 +76,37 @@ const { data } = await api.get<Pet[]>("/api/pets");
 ```
 
 4. Siga os tokens de cor/estilo de `src/index.css` para manter a identidade visual.
+
+## 🧪 Testes
+
+A estratégia de testes usa duas ferramentas complementares:
+
+- **Vitest + React Testing Library** — testes **unitários/de componente**, rápidos e
+  isolados (não precisam da aplicação rodando). Os arquivos ficam ao lado do componente,
+  com a extensão `.test.tsx` (ex: `src/pages/HomePage.test.tsx`).
+- **Playwright** — testes **E2E (ponta a ponta)**, que abrem um navegador real e navegam
+  pela aplicação como um usuário. Ficam na pasta `e2e/` (ex: `e2e/homepage.spec.ts`).
+
+### Comandos
+
+```bash
+# Testes unitários (Vitest)
+npm run test            # modo watch (re-roda ao salvar)
+npm run test:run        # roda uma vez e encerra
+npm run test:coverage   # roda com relatório de cobertura
+
+# Testes E2E (Playwright) — sobe o dev server automaticamente
+npm run test:e2e        # roda os testes E2E
+npm run test:e2e:ui     # abre a interface visual do Playwright
+```
+
+Na primeira vez, instale os navegadores do Playwright:
+
+```bash
+npx playwright install chromium
+```
+
+### Convenção para o time
+
+- Teste de componente/página → crie `NomeDaPagina.test.tsx` ao lado do componente.
+- Teste de fluxo E2E → crie `nome-do-fluxo.spec.ts` na pasta `e2e/`.
