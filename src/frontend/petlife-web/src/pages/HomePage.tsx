@@ -12,6 +12,7 @@ import {
   Star,
 } from "lucide-react";
 import styles from "./HomePage.module.css";
+import { Link } from "react-router-dom";
 
 const features = [
   {
@@ -79,7 +80,9 @@ export default function HomePage() {
         </nav>
         <div className={styles.headerActions}>
           <button className={styles.btnOutline}>Entrar</button>
-          <button className={styles.btnPrimary}>Criar conta grátis</button>
+          <Link className={styles.btnPrimary} to={"/register"}>
+            Criar conta grátis
+          </Link>
         </div>
       </header>
 
@@ -91,7 +94,9 @@ export default function HomePage() {
         />
         <div className={styles.heroOverlay}>
           <div className={styles.heroContent}>
-            <span className={styles.badge}>Prontuário eletrônico para pets</span>
+            <span className={styles.badge}>
+              Prontuário eletrônico para pets
+            </span>
             <h1 className={styles.heroTitle}>
               Toda a saúde do seu pet{" "}
               <span className={styles.highlightPink}>em um</span>{" "}
@@ -103,9 +108,9 @@ export default function HomePage() {
               detalhe.
             </p>
             <div className={styles.heroActions}>
-              <button className={styles.btnPrimary}>
-                Começar agora <ArrowRight size={18} />
-              </button>
+              <Link className={styles.btnPrimary} to={"/register"}>
+                Criar conta grátis <ArrowRight size={18} />
+              </Link>
               <button className={styles.btnOutline}>Sou veterinário</button>
             </div>
           </div>
@@ -188,9 +193,10 @@ export default function HomePage() {
         <div className={styles.ctaText}>
           <h2>Comece a cuidar melhor do seu pet hoje</h2>
           <p>É rápido, seguro e gratuito. Seu pet merece o melhor.</p>
-          <button className={styles.btnWhite}>
+
+          <Link className={styles.btnWhite} to={"/register"}>
             Criar conta grátis <ArrowRight size={18} />
-          </button>
+          </Link>
         </div>
         <ul className={styles.ctaPerks}>
           <li>
