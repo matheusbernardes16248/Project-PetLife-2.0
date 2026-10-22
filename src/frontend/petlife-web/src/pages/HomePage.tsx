@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import {
   PawPrint,
   FileText,
@@ -62,6 +63,8 @@ const testimonials = [
 ];
 
 export default function HomePage() {
+  const navigate = useNavigate();
+
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -78,8 +81,18 @@ export default function HomePage() {
           <a href="#sobre">Sobre</a>
         </nav>
         <div className={styles.headerActions}>
-          <button className={styles.btnOutline}>Entrar</button>
-          <button className={styles.btnPrimary}>Criar conta grátis</button>
+          <button
+            className={styles.btnOutline}
+            onClick={() => navigate("/tutor")}
+          >
+            Entrar
+          </button>
+          <button
+            className={styles.btnPrimary}
+            onClick={() => navigate("/tutor")}
+          >
+            Criar conta grátis
+          </button>
         </div>
       </header>
 
@@ -103,10 +116,18 @@ export default function HomePage() {
               detalhe.
             </p>
             <div className={styles.heroActions}>
-              <button className={styles.btnPrimary}>
+              <button
+                className={styles.btnPrimary}
+                onClick={() => navigate("/tutor")}
+              >
                 Começar agora <ArrowRight size={18} />
               </button>
-              <button className={styles.btnOutline}>Sou veterinário</button>
+              <button
+                className={styles.btnOutline}
+                onClick={() => navigate("/vet")}
+              >
+                Sou veterinário
+              </button>
             </div>
           </div>
         </div>
@@ -145,7 +166,12 @@ export default function HomePage() {
             informações, agilizando o atendimento e melhorando a comunicação com
             os tutores.
           </p>
-          <button className={styles.btnWhite}>Saiba mais</button>
+          <button
+            className={styles.btnWhite}
+            onClick={() => navigate("/vet")}
+          >
+            Saiba mais
+          </button>
         </div>
         <img
           className={styles.vetImage}

@@ -1,0 +1,88 @@
+.section {
+  display: flex;
+  flex-direction: column;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.sectionIcon {
+  font-size: 18px;
+}
+
+.sectionTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.alertList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.alertCard {
+  background-color: #eaf0f6;
+  border-radius: 16px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-left: 5px solid transparent;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.alertCard:hover {
+  background-color: #e2eaf3;
+  transform: translateX(2px);
+}
+
+.borderBlue {
+  border-left-color: #3b82f6;
+}
+
+.borderPink {
+  border-left-color: #f4359b;
+}
+
+.contentCol {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.petName {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.message {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.chevronIcon {
+  color: #94a3b8;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.alertCard:hover .chevronIcon {
+  transform: translateX(3px);
+  color: #64748b;
+}
+
+.emptyState {
+  font-size: 14px;
+  color: #94a3b8;
+  padding: 16px 0;
+}

@@ -1,0 +1,79 @@
+import { Link, useLocation } from "react-router-dom";
+import {
+  Home,
+  PawPrint,
+  Plus,
+  Calendar,
+  Bell,
+  User as UserIcon,
+} from "lucide-react";
+import { useAuth } from "../../contexts/AuthContext";
+import styles from "./VetSidebar.module.css";
+
+interface VetSidebarProps {
+  activePath?: string;
+}
+
+export default function VetSidebar({ activePath }: VetSidebarProps) {
+  const location = useLocation();
+  const currentPath = activePath ?? location.pathname;
+  const { user } = useAuth();
+
+  const vetName = user?.name || "Dra. Paula";
+  const userRole = user?.crmv ? `CRMV ${user.crmv}` : "Veterinária";
+
+  const navItems = [
+    { label: "Início", path: "/vet", icon: Home },
+    { label: "Pacientes", path: "/vet/pacientes", icon: PawPrint },
+    { label: "Novo Paciente", path: "/vet/pacientes/novo", icon: Plus },
+    { label: "Calendário", path: "/vet/calendario", icon: Calendar },
+    { label: "Notificações", path: "/vet/notificacoes", icon: Bell },
+    { label: "Perfil", path: "/vet/perfil", icon: UserIcon },
+  ];
+
+  return (
+    <aside className={styles.sidebar}>
+      <Link to="/vet" className={styles.logoContainer} aria-label="PetLife Veterinário">
+        <div className={styles.logoIconWrapper}>
+          <PawPrint size={20} strokeWidth={2.4} />
+        </div>
+        <span className={styles.logoText}>
+          <span className={styles.logoPet}>Pet</span>
+          <span className={styles.logoLife}>Life</span>
+        </span>
+      </Link>
+
+      <nav className={styles.nav} aria-label="Menu principal veterinário">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = currentPath === item.path || (item.path === "/vet" && currentPath === "/vet");
+
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={`${styles.navItem} ${isActive ? styles.active : ""}`}
+            >
+              <Icon className={styles.navIcon} strokeWidth={isActive ? 2.5 : 2} />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <Link to="/vet/perfil" className={styles.userFooter} title="Ver Perfil">
+        <div className={styles.avatar}>
+          {user?.imagem ? (
+            <img src={user.imagem} alt={vetName} className={styles.avatarImg} />
+          ) : (
+            <UserIcon size={20} />
+          )}
+        </div>
+        <div className={styles.userInfo}>
+          <span className={styles.userName}>{vetName}</span>
+          <span className={styles.userRole}>{userRole}</span>
+        </div>
+      </Link>
+    </aside>
+  );
+}
