@@ -202,19 +202,29 @@ export default function CalendarPage() {
           </p>
         )}
 
-        <section className={styles.calendarCard}>
-          <div className={styles.calendarToolbar}>
-            <div className={styles.monthNav}>
-              <button type="button" className={styles.navBtn} onClick={mesAnterior}>
-                <ChevronLeft size={20} />
-              </button>
-              <h2 className={styles.monthTitle}>
-                {nomesMeses[mes]} {ano}
-              </h2>
-              <button type="button" className={styles.navBtn} onClick={proximoMes}>
-                <ChevronRight size={20} />
-              </button>
-            </div>
+<section className={styles.calendarCard}>
+  <div className={styles.calendarToolbar}>
+    <div className={styles.monthNav}>
+      <button
+        type="button"
+        className={styles.navBtn}
+        onClick={mesAnterior}
+        aria-label="Mês anterior"
+      >
+        <ChevronLeft size={20} />
+      </button>
+      <h2 className={styles.monthTitle}>
+        {nomesMeses[mes]} {ano}
+      </h2>
+      <button
+        type="button"
+        className={styles.navBtn}
+        onClick={proximoMes}
+        aria-label="Próximo mês"
+      >
+        <ChevronRight size={20} />
+      </button>
+    </div>
 
             <div className={styles.viewToggle}>
               <button type="button" className={`${styles.viewBtn} ${styles.viewBtnActive}`}>
