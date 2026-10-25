@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import {
   PawPrint,
   FileText,
@@ -63,6 +64,8 @@ const testimonials = [
 ];
 
 export default function HomePage() {
+  const navigate = useNavigate();
+
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -83,6 +86,18 @@ export default function HomePage() {
           <Link className={styles.btnPrimary} to={"/register"}>
             Criar conta grátis
           </Link>
+          <button
+            className={styles.btnOutline}
+            onClick={() => navigate("/tutor")}
+          >
+            Entrar
+          </button>
+          <button
+            className={styles.btnPrimary}
+            onClick={() => navigate("/tutor")}
+          >
+            Criar conta grátis
+          </button>
         </div>
       </header>
 
@@ -112,6 +127,18 @@ export default function HomePage() {
                 Criar conta grátis <ArrowRight size={18} />
               </Link>
               <button className={styles.btnOutline}>Sou veterinário</button>
+              <button
+                className={styles.btnPrimary}
+                onClick={() => navigate("/tutor")}
+              >
+                Começar agora <ArrowRight size={18} />
+              </button>
+              <button
+                className={styles.btnOutline}
+                onClick={() => navigate("/vet")}
+              >
+                Sou veterinário
+              </button>
             </div>
           </div>
         </div>
@@ -150,7 +177,12 @@ export default function HomePage() {
             informações, agilizando o atendimento e melhorando a comunicação com
             os tutores.
           </p>
-          <button className={styles.btnWhite}>Saiba mais</button>
+          <button
+            className={styles.btnWhite}
+            onClick={() => navigate("/vet")}
+          >
+            Saiba mais
+          </button>
         </div>
         <img
           className={styles.vetImage}

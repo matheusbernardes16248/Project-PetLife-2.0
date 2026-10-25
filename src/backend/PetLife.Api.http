@@ -9,7 +9,7 @@ POST {{PetLife.Api_HostAddress}}/api/users/register
 Content-Type: application/json
 
 {
-  "email": "tutor.lucas@petlife.com",
+  "email": "tutor.lucascosta@petlife.com",
   "name": "Lucas Costa",
   "password": "SenhaForte123",
   "confirmPassword": "SenhaForte123",
@@ -84,22 +84,25 @@ Accept: application/json
 
 ### Listar todos os pets
 GET {{PetLife.Api_HostAddress}}/api/pets
+Authorization: Bearer {{token}}
 Accept: application/json
 
 ###
 
 ### Listar pets por tutor_id (compatível com mobile)
 GET {{PetLife.Api_HostAddress}}/api/pets?tutor_id=tutor-teste-123
+Authorization: Bearer {{token}}
 Accept: application/json
 
 ###
 
 ### Cadastrar novo pet (payload enviado pelo add-pet.tsx)
 POST {{PetLife.Api_HostAddress}}/api/pets
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "nome": "Rex",
+  "nome": "Lindinha",
   "tutor_id": "ba6bad76-da20-422c-b4e0-fa77fab35477",
   "especie": "Cachorro",
   "raca": "Golden Retriever",
@@ -112,24 +115,27 @@ Content-Type: application/json
 ###
 
 ### Buscar pet por ID (substitua pelo ID gerado)
-GET {{PetLife.Api_HostAddress}}/api/pets/325013bf-8a3e-45d1-a5bc-1dcef3979ae3
+GET {{PetLife.Api_HostAddress}}/api/pets/df137de9-7f6c-4ec6-a75f-1b28b988bc54
+Authorization: Bearer {{token}}
 Accept: application/json
 
 ###
 
 ### Atualizar pet
-PUT {{PetLife.Api_HostAddress}}/api/pets/325013bf-8a3e-45d1-a5bc-1dcef3979ae3
+PUT {{PetLife.Api_HostAddress}}/api/pets/df137de9-7f6c-4ec6-a75f-1b28b988bc54
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "nome": "Rex Atualizado",
+  "nome": "Florzinha",
   "peso_kg": 29.0
 }
 
 ###
 
 ### Excluir pet
-DELETE {{PetLife.Api_HostAddress}}/api/pets/325013bf-8a3e-45d1-a5bc-1dcef3979ae3
+DELETE {{PetLife.Api_HostAddress}}/api/pets/df137de9-7f6c-4ec6-a75f-1b28b988bc53
+Authorization: Bearer {{token}}
 
 ###
 ### ========================================
@@ -218,15 +224,15 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "pet_id": "pet-123",
-  "data_registro": "2026-09-27T00:00:00.000Z",
+  "pet_id": "7bfba19f-48c4-46a0-8716-4b374270a71f",
+  "data_registro": "2026-10-11T00:00:00.000Z",
   "tags": ["vacina", "febre"],
   "Registro": "Pet apresentou leve febre após a vacinação.",
   "suspeita": "Possível reação vacinal"
 }
 
 ### 2. Listar Diário por pet_id (Compatível com Mobile)
-GET {{PetLife.Api_HostAddress}}/api/pet-diary?pet_id=pet-123
+GET {{PetLife.Api_HostAddress}}/api/pet-diary?pet_id=7bfba19f-48c4-46a0-8716-4b374270a71e
 Authorization: Bearer {{token}}
 Accept: application/json
 
@@ -236,12 +242,12 @@ Authorization: Bearer {{token}}
 Accept: application/json
 
 ### 4. Buscar Registro do Diário por ID
-GET {{PetLife.Api_HostAddress}}/api/pet-diary/32668117-eda9-405e-aaa4-ceb9141d0a3c
+GET {{PetLife.Api_HostAddress}}/api/pet-diary/080d3117-11e7-400b-8050-2b2ef4dd9bb8
 Authorization: Bearer {{token}}
 Accept: application/json
 
 ### 5. Atualizar Registro do Diário (Update) — exige token de Tutor
-PUT {{PetLife.Api_HostAddress}}/api/pet-diary/32668117-eda9-405e-aaa4-ceb9141d0a3c
+PUT {{PetLife.Api_HostAddress}}/api/pet-diary/080d3117-11e7-400b-8050-2b2ef4dd9bb8
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -252,7 +258,7 @@ Content-Type: application/json
 }
 
 ### 6. Excluir Registro do Diário (Delete) — exige token de Tutor
-DELETE {{PetLife.Api_HostAddress}}/api/pet-diary/entry-id-aqui
+DELETE {{PetLife.Api_HostAddress}}/api/pet-diary/080d3117-11e7-400b-8050-2b2ef4dd9bb8
 Authorization: Bearer {{token}}
 
 ### ========================================

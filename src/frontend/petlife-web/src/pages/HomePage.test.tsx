@@ -1,10 +1,15 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import HomePage from "./HomePage";
 
 describe("HomePage", () => {
   beforeEach(() => {
-    render(<HomePage />);
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
   });
 
   describe("Cabeçalho e marca", () => {
