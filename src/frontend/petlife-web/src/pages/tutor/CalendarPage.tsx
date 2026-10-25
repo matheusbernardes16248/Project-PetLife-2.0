@@ -6,6 +6,7 @@ import {
   PawPrint,
   Plus,
 } from "lucide-react";
+import TutorLayout from "../../components/layout/TutorLayout";
 import styles from "./CalendarPage.module.css";
 
 const diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -70,7 +71,7 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <TutorLayout>
       <div className={styles.pageContainer}>
         <header className={styles.topHeader}>
           <div className={styles.titleGroup}>
@@ -156,6 +157,6 @@ export default function CalendarPage() {
           </div>
         </section>
       </div>
-    </div>
+    </TutorLayout>
   );
 }
