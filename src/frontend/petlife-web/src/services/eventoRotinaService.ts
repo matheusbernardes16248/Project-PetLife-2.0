@@ -24,3 +24,18 @@ export async function buscarPetsDoTutor() {
   const resposta = await api.get<Pet[]>("/api/pets");
   return resposta.data;
 }
+export type NovoEvento = {
+  userId: string;
+  petId: string;
+  tipo: string;
+  dataHora: string;
+  recorrente: boolean;
+  intervaloDias: number | null;
+  observacoes: string;
+  status: string;
+};
+
+export async function criarEvento(dados: NovoEvento) {
+  const resposta = await api.post("/api/EventosRotina", dados);
+  return resposta.data;
+}

@@ -8,11 +8,13 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import TutorLayout from "../../components/layout/TutorLayout";
+import NovoEventoModal from "../../components/tutor/NewEventModal";
 import {
   buscarEventosDoUsuario,
   buscarPetsDoTutor,
   type EventoRotina,
 } from "../../services/eventoRotinaService";
+import type { Pet } from "../../types";
 import styles from "./CalendarPage.module.css";
 
 const diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -27,6 +29,7 @@ const nomesTipos: Record<string, string> = {
   vermifugo: "Vermífugo",
   antipulgas: "Antipulgas",
   consulta: "Consulta",
+  tosa: "Tosa",
 };
 
 type Evento = {
@@ -49,9 +52,10 @@ function lerDataHora(texto: string) {
 }
 
 function corDoEvento(tipo: string) {
-  if (tipo === "vacina") return styles.eventVacina;
-  if (tipo === "vermifugo") return styles.eventVermifugo;
-  if (tipo === "antipulgas") return styles.eventAntipulgas;
+  const t = tipo.toLowerCase();
+  if (t === "vacina") return styles.eventVacina;
+  if (t === "vermifugo") return styles.eventVermifugo;
+  if (t === "antipulgas") return styles.eventAntipulgas;
   return styles.eventConsulta;
 }
 
@@ -61,28 +65,46 @@ export default function CalendarPage() {
   const [mes, setMes] = useState(hoje.getMonth());
   const [ano, setAno] = useState(hoje.getFullYear());
   const [eventos, setEventos] = useState<Evento[]>([]);
+  const [pets, setPets] = useState<Pet[]>([]);
   const [erro, setErro] = useState(false);
+  const [modalAberto, setModalAberto] = useState(false);
+  const [versao, setVersao] = useState(0);
 
   useEffect(() => {
     if (!user?.id) return;
 
-    Promise.all([buscarEventosDoUsuario(user.id), buscarPetsDoTutor(user.id)])
-      .then(([lista, pets]) => {
-        const convertidos = lista.map((e: EventoRotina) => {
-          const pet = pets.find((p) => p.id === e.petId);
-          const nomeTipo = nomesTipos[e.tipo] ?? e.tipo;
-          return {
-            id: e.id,
-            data: formatarData(lerDataHora(e.dataHora)),
-            titulo: pet ? nomeTipo + " " + pet.nome : nomeTipo,
-            tipo: e.tipo,
-          };
-        });
-        setEventos(convertidos);
-        setErro(false);
-      })
-      .catch(() => setErro(true));
-  }, [user?.id]);
+    Promise.allSettled([
+      buscarEventosDoUsuario(user.id),
+      buscarPetsDoTutor(),
+    ]).then(([resEventos, resPets]) => {
+      if (resEventos.status !== "fulfilled") {
+        setErro(true);
+        return;
+      }
+
+      const listaPets = resPets.status === "fulfilled" ? resPets.value : [];
+      setPets(listaPets);
+
+      const convertidos = resEventos.value.map((e: EventoRotina) => {
+        const pet = listaPets.find((p) => p.id === e.petId);
+        const nomeTipo = nomesTipos[e.tipo.toLowerCase()] ?? e.tipo;
+        return {
+          id: e.id,
+          data: formatarData(lerDataHora(e.dataHora)),
+          titulo: pet ? nomeTipo + " " + pet.nome : nomeTipo,
+          tipo: e.tipo,
+        };
+      });
+
+      setEventos(convertidos);
+      setErro(false);
+    });
+  }, [user?.id, versao]);
+
+  function depoisDeSalvar() {
+    setModalAberto(false);
+    setVersao(versao + 1);
+  }
 
   function mesAnterior() {
     if (mes === 0) {
@@ -127,7 +149,11 @@ export default function CalendarPage() {
             </div>
           </div>
 
-          <button type="button" className={styles.btnPrimary}>
+          <button
+            type="button"
+            className={styles.btnPrimary}
+            onClick={() => setModalAberto(true)}
+          >
             <Plus size={20} />
             Novo evento
           </button>
@@ -204,6 +230,14 @@ export default function CalendarPage() {
           </div>
         </section>
       </div>
+
+      {modalAberto && (
+        <NovoEventoModal
+          pets={pets}
+          aoFechar={() => setModalAberto(false)}
+          aoSalvar={depoisDeSalvar}
+        />
+      )}
     </TutorLayout>
   );
 }
