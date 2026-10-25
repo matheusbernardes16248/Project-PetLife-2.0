@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import TutorLayout from "../../components/layout/TutorLayout";
-import NovoEventoModal from "../../components/tutor/NewEventModal";
+import NewEventModal from "../../components/tutor/NewEventModal";
 import {
   buscarEventosDoUsuario,
   buscarPetsDoTutor,
@@ -232,7 +232,7 @@ export default function CalendarPage() {
       </div>
 
       {modalAberto && (
-        <NovoEventoModal
+        <NewEventModal
           pets={pets}
           aoFechar={() => setModalAberto(false)}
           aoSalvar={depoisDeSalvar}
