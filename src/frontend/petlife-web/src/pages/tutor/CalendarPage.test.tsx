@@ -5,6 +5,8 @@ import {
   buscarEventosDoUsuario,
   buscarPetsDoTutor,
   apagarEvento,
+  atualizarEvento,
+
 } from "../../services/eventoRotinaService";
 
 vi.mock("../../contexts/AuthContext", () => ({
@@ -51,6 +53,7 @@ describe("CalendarPage", () => {
     vi.mocked(buscarEventosDoUsuario).mockResolvedValue(eventos as never);
     vi.mocked(buscarPetsDoTutor).mockResolvedValue(pets as never);
     vi.mocked(apagarEvento).mockResolvedValue(undefined);
+    vi.mocked(atualizarEvento).mockResolvedValue(undefined);
   });
 
   it("mostra o título e o mês atual", async () => {
@@ -125,5 +128,37 @@ describe("CalendarPage", () => {
     fireEvent.click(janela.querySelector("button") as HTMLElement);
 
     expect(apagarEvento).not.toHaveBeenCalled();
+  });
+    it("mostra os dados do evento preenchidos na edição", async () => {
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Vacina Belinha"));
+
+    expect(screen.getByLabelText("Tipo")).toHaveValue("vacina");
+    expect(screen.getByLabelText("Pet")).toHaveValue("pet-1");
+    expect(screen.getByLabelText("Observações")).toHaveValue("teste");
+  });
+
+  it("salva as alterações ao editar um evento", async () => {
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Vacina Belinha"));
+
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "tosa" } });
+    fireEvent.change(screen.getByLabelText("Observações"), {
+      target: { value: "mudei a observação" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => {
+      expect(atualizarEvento).toHaveBeenCalledWith(
+        "evento-1",
+        expect.objectContaining({
+          petId: "pet-1",
+          tipo: "tosa",
+          observacoes: "mudei a observação",
+        })
+      );
+    });
   });
 });
