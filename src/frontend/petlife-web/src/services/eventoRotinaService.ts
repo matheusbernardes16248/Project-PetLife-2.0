@@ -39,3 +39,11 @@ export async function criarEvento(dados: NovoEvento) {
   const resposta = await api.post("/api/EventosRotina", dados);
   return resposta.data;
 }
+export async function atualizarEvento(id: string, dados: NovoEvento) {
+  const resposta = await api.put("/api/EventosRotina/" + id, dados);
+  return resposta.data;
+}
+
+export async function apagarEvento(id: string) {
+  await api.delete("/api/EventosRotina/" + id);
+}

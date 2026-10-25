@@ -8,7 +8,9 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import TutorLayout from "../../components/layout/TutorLayout";
-import NewEventModal from "../../components/tutor/NewEventModal";
+import NewEventModal, {
+  type EventoParaEditar,
+} from "../../components/tutor/NewEventModal";
 import {
   buscarEventosDoUsuario,
   buscarPetsDoTutor,
@@ -37,6 +39,7 @@ type Evento = {
   data: string;
   titulo: string;
   tipo: string;
+  original: EventoRotina;
 };
 
 function formatarData(data: Date) {
@@ -44,6 +47,12 @@ function formatarData(data: Date) {
   const mes = String(data.getMonth() + 1).padStart(2, "0");
   const dia = String(data.getDate()).padStart(2, "0");
   return ano + "-" + mes + "-" + dia;
+}
+
+function formatarHora(data: Date) {
+  const h = String(data.getHours()).padStart(2, "0");
+  const m = String(data.getMinutes()).padStart(2, "0");
+  return h + ":" + m;
 }
 
 function lerDataHora(texto: string) {
@@ -68,6 +77,7 @@ export default function CalendarPage() {
   const [pets, setPets] = useState<Pet[]>([]);
   const [erro, setErro] = useState(false);
   const [modalAberto, setModalAberto] = useState(false);
+  const [eventoEditando, setEventoEditando] = useState<EventoParaEditar | undefined>(undefined);
   const [versao, setVersao] = useState(0);
 
   useEffect(() => {
@@ -93,6 +103,7 @@ export default function CalendarPage() {
           data: formatarData(lerDataHora(e.dataHora)),
           titulo: pet ? nomeTipo + " " + pet.nome : nomeTipo,
           tipo: e.tipo,
+          original: e,
         };
       });
 
@@ -101,8 +112,34 @@ export default function CalendarPage() {
     });
   }, [user?.id, versao]);
 
-  function depoisDeSalvar() {
+  function abrirNovo() {
+    setEventoEditando(undefined);
+    setModalAberto(true);
+  }
+
+  function abrirEdicao(evento: Evento) {
+    const o = evento.original;
+    const quando = lerDataHora(o.dataHora);
+
+    setEventoEditando({
+      id: o.id,
+      petId: o.petId,
+      tipo: o.tipo,
+      data: formatarData(quando),
+      hora: formatarHora(quando),
+      observacoes: o.observacoes ?? "",
+      status: o.status ?? "agendado",
+    });
+    setModalAberto(true);
+  }
+
+  function fecharModal() {
     setModalAberto(false);
+    setEventoEditando(undefined);
+  }
+
+  function depoisDeSalvar() {
+    fecharModal();
     setVersao(versao + 1);
   }
 
@@ -152,7 +189,7 @@ export default function CalendarPage() {
           <button
             type="button"
             className={styles.btnPrimary}
-            onClick={() => setModalAberto(true)}
+            onClick={abrirNovo}
           >
             <Plus size={20} />
             Novo evento
@@ -219,6 +256,7 @@ export default function CalendarPage() {
                     <div
                       key={evento.id}
                       className={`${styles.eventChip} ${corDoEvento(evento.tipo)}`}
+                      onClick={() => abrirEdicao(evento)}
                     >
                       <PawPrint size={12} />
                       <span className={styles.eventText}>{evento.titulo}</span>
@@ -234,7 +272,8 @@ export default function CalendarPage() {
       {modalAberto && (
         <NewEventModal
           pets={pets}
-          aoFechar={() => setModalAberto(false)}
+          evento={eventoEditando}
+          aoFechar={fecharModal}
           aoSalvar={depoisDeSalvar}
         />
       )}

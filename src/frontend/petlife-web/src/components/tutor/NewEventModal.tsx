@@ -1,12 +1,27 @@
 import { useState, type FormEvent } from "react";
-import { X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
-import { criarEvento } from "../../services/eventoRotinaService";
+import {
+  criarEvento,
+  atualizarEvento,
+  apagarEvento,
+} from "../../services/eventoRotinaService";
 import type { Pet } from "../../types";
 import styles from "./NewEventModal.module.css";
 
+export type EventoParaEditar = {
+  id: string;
+  petId: string;
+  tipo: string;
+  data: string;
+  hora: string;
+  observacoes: string;
+  status: string;
+};
+
 type Props = {
   pets: Pet[];
+  evento?: EventoParaEditar;
   aoFechar: () => void;
   aoSalvar: () => void;
 };
@@ -23,22 +38,25 @@ function somarDias(data: string, hora: string, dias: number) {
 
 export default function NewEventModal({
   pets,
+  evento,
   aoFechar,
   aoSalvar,
 }: Props) {
   const { user } = useAuth();
+  const editando = evento !== undefined;
 
   const [petId, setPetId] = useState(
-    pets.length > 0 ? pets[0].id : ""
+    evento ? evento.petId : pets.length > 0 ? pets[0].id : ""
   );
-  const [tipo, setTipo] = useState("vacina");
-  const [data, setData] = useState("");
-  const [hora, setHora] = useState("");
+  const [tipo, setTipo] = useState(evento ? evento.tipo.toLowerCase() : "vacina");
+  const [data, setData] = useState(evento ? evento.data : "");
+  const [hora, setHora] = useState(evento ? evento.hora : "");
   const [recorrente, setRecorrente] = useState(false);
   const [intervaloDias, setIntervaloDias] = useState("30");
   const [quantidade, setQuantidade] = useState("6");
-  const [observacoes, setObservacoes] = useState("");
+  const [observacoes, setObservacoes] = useState(evento ? evento.observacoes : "");
   const [salvando, setSalvando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const [erro, setErro] = useState("");
 
   async function enviar(e: FormEvent) {
@@ -60,9 +78,9 @@ export default function NewEventModal({
     }
 
     const intervalo = Number(intervaloDias);
-    const vezes = recorrente ? Number(quantidade) : 1;
+    const vezes = recorrente && !editando ? Number(quantidade) : 1;
 
-    if (recorrente && (intervalo < 1 || vezes < 1 || vezes > 24)) {
+    if (recorrente && !editando && (intervalo < 1 || vezes < 1 || vezes > 24)) {
       setErro("Use um intervalo de 1 dia ou mais e de 1 a 24 repetições.");
       return;
     }
@@ -71,22 +89,51 @@ export default function NewEventModal({
     setErro("");
 
     try {
-      for (let i = 0; i < vezes; i++) {
-        await criarEvento({
+      if (editando && evento) {
+        await atualizarEvento(evento.id, {
           userId: user?.id ?? "",
           petId: petId,
           tipo: tipo,
-          dataHora: i === 0 ? `${data}T${hora}:00` : somarDias(data, hora, intervalo * i),
+          dataHora: `${data}T${hora}:00`,
           recorrente: false,
           intervaloDias: null,
           observacoes: observacoes,
-          status: "pendente",
+          status: evento.status,
         });
+      } else {
+        for (let i = 0; i < vezes; i++) {
+          await criarEvento({
+            userId: user?.id ?? "",
+            petId: petId,
+            tipo: tipo,
+            dataHora: i === 0 ? `${data}T${hora}:00` : somarDias(data, hora, intervalo * i),
+            recorrente: false,
+            intervaloDias: null,
+            observacoes: observacoes,
+            status: "agendado",
+          });
+        }
       }
 
       aoSalvar();
     } catch {
       setErro("Não foi possível salvar o evento. Tente novamente.");
+      setSalvando(false);
+    }
+  }
+
+  async function confirmarApagar() {
+    if (!evento) return;
+
+    setSalvando(true);
+    setErro("");
+
+    try {
+      await apagarEvento(evento.id);
+      aoSalvar();
+    } catch {
+      setConfirmando(false);
+      setErro("Não foi possível apagar o evento. Tente novamente.");
       setSalvando(false);
     }
   }
@@ -99,9 +146,13 @@ export default function NewEventModal({
       >
         <div className={styles.cabecalho}>
           <div className={styles.infoCabecalho}>
-            <h2 className={styles.titulo}>Novo evento</h2>
+            <h2 className={styles.titulo}>
+              {editando ? "Editar evento" : "Novo evento"}
+            </h2>
             <p className={styles.subtitulo}>
-              Adicione um novo compromisso para o seu pet.
+              {editando
+                ? "Altere os dados ou apague este compromisso."
+                : "Adicione um novo compromisso para o seu pet."}
             </p>
           </div>
 
@@ -116,7 +167,7 @@ export default function NewEventModal({
         </div>
 
         <form onSubmit={enviar} className={styles.formulario}>
-          <label className={styles.campo}>
+          <label className={`${styles.campo} ${styles.cheio}`}>
             Pet
 
             <select
@@ -136,7 +187,7 @@ export default function NewEventModal({
             </select>
           </label>
 
-          <label className={styles.campo}>
+          <label className={`${styles.campo} ${styles.cheio}`}>
             Tipo
 
             <select
@@ -174,17 +225,19 @@ export default function NewEventModal({
             />
           </label>
 
-          <label className={styles.checkbox}>
-            <input
-              type="checkbox"
-              checked={recorrente}
-              onChange={(e) => setRecorrente(e.target.checked)}
-            />
+          {!editando && (
+            <label className={`${styles.checkbox} ${styles.cheio}`}>
+              <input
+                type="checkbox"
+                checked={recorrente}
+                onChange={(e) => setRecorrente(e.target.checked)}
+              />
 
-            Evento recorrente
-          </label>
+              Evento recorrente
+            </label>
+          )}
 
-          {recorrente && (
+          {recorrente && !editando && (
             <>
               <label className={styles.campo}>
                 Repetir a cada quantos dias?
@@ -200,7 +253,7 @@ export default function NewEventModal({
               </label>
 
               <label className={styles.campo}>
-                Quantas vezes no total? (contando a primeira)
+                Quantas vezes no total?
 
                 <input
                   type="number"
@@ -215,7 +268,7 @@ export default function NewEventModal({
             </>
           )}
 
-          <label className={styles.campo}>
+          <label className={`${styles.campo} ${styles.cheio}`}>
             Observações
 
             <textarea
@@ -227,12 +280,23 @@ export default function NewEventModal({
           </label>
 
           {erro && (
-            <p className={styles.erro} role="alert">
+            <p className={`${styles.erro} ${styles.cheio}`} role="alert">
               {erro}
             </p>
           )}
 
-          <div className={styles.botoes}>
+          <div className={`${styles.botoes} ${styles.cheio}`}>
+            {editando && (
+              <button
+                type="button"
+                className={styles.btnApagar}
+                onClick={() => setConfirmando(true)}
+                disabled={salvando}
+              >
+                Apagar
+              </button>
+            )}
+
             <button
               type="button"
               className={styles.btnCancelar}
@@ -247,11 +311,55 @@ export default function NewEventModal({
               className={styles.btnSalvar}
               disabled={salvando || pets.length === 0}
             >
-              {salvando ? "Salvando..." : "Salvar"}
+              {salvando ? "Salvando..." : editando ? "Salvar alterações" : "Salvar"}
             </button>
           </div>
         </form>
       </div>
+
+      {confirmando && (
+        <div
+          className={styles.fundoConfirmacao}
+          onClick={(e) => {
+            e.stopPropagation();
+            setConfirmando(false);
+          }}
+        >
+          <div
+            className={styles.confirmacao}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={styles.iconeConfirmacao}>
+              <Trash2 size={26} />
+            </div>
+
+            <h3 className={styles.tituloConfirmacao}>Apagar evento?</h3>
+            <p className={styles.textoConfirmacao}>
+              Esta ação não pode ser desfeita. O evento será removido do calendário.
+            </p>
+
+            <div className={styles.botoesConfirmacao}>
+              <button
+                type="button"
+                className={styles.btnCancelar}
+                onClick={() => setConfirmando(false)}
+                disabled={salvando}
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                className={styles.btnConfirmarApagar}
+                onClick={confirmarApagar}
+                disabled={salvando}
+              >
+                {salvando ? "Apagando..." : "Sim, apagar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

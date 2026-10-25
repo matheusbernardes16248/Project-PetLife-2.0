@@ -17,14 +17,22 @@
   max-width: 460px;
   max-height: 90vh;
   overflow-y: auto;
+  overflow-x: hidden;
   box-shadow: var(--shadow-lg);
 }
 
 .cabecalho {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: var(--space-lg);
   margin-bottom: var(--space-lg);
+}
+
+.infoCabecalho {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
 }
 
 .titulo {
@@ -32,12 +40,10 @@
   font-weight: var(--font-weight-primary);
   color: var(--color-text);
 }
+
 .subtitulo {
-  margin: 0;
-  color: #6475a5;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.5;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
 }
 
 .btnFechar {
@@ -51,6 +57,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .formulario {
@@ -71,6 +78,7 @@
 .campo select,
 .campo input,
 .campo textarea {
+  width: 100%;
   font-family: var(--font-family);
   font-size: var(--font-size-md);
   padding: 10px 12px;
@@ -129,7 +137,104 @@
   cursor: pointer;
 }
 
-.btnSalvar:disabled {
+.btnSalvar:disabled,
+.btnCancelar:disabled,
+.btnApagar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btnApagar {
+  margin-right: auto;
+  padding: 11px 22px;
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-white);
+  color: var(--color-danger);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  cursor: pointer;
+}
+
+.btnApagar:hover:not(:disabled) {
+  background-color: #fef2f2;
+}
+
+.cheio {
+  width: 100%;
+}
+
+.fundoConfirmacao {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-lg);
+  z-index: 60;
+}
+
+.confirmacao {
+  background-color: var(--color-white);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-3xl) var(--space-2xl) var(--space-2xl);
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+}
+
+.iconeConfirmacao {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: #fef2f2;
+  color: var(--color-danger);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--space-lg);
+}
+
+.tituloConfirmacao {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-primary);
+  color: var(--color-text);
+  margin-bottom: var(--space-sm);
+}
+
+.textoConfirmacao {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  margin-bottom: var(--space-2xl);
+}
+
+.botoesConfirmacao {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-md);
+}
+
+.btnConfirmarApagar {
+  padding: 12px 24px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-danger);
+  color: var(--color-white);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-primary);
+  cursor: pointer;
+}
+
+.btnConfirmarApagar:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.btnConfirmarApagar:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
