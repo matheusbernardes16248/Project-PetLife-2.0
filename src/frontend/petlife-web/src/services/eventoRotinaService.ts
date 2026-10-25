@@ -1,0 +1,26 @@
+import api from "../api/client";
+import type { Pet } from "../types";
+
+export type EventoRotina = {
+  id: string;
+  userId: string;
+  petId: string;
+  tipo: string;
+  dataHora: string;
+  recorrente?: boolean;
+  intervaloDias?: number | null;
+  observacoes?: string | null;
+  status?: string;
+};
+
+export async function buscarEventosDoUsuario(userId: string) {
+  const resposta = await api.get<EventoRotina[]>(
+    "/api/EventosRotina/usuario/" + userId
+  );
+  return resposta.data;
+}
+
+export async function buscarPetsDoTutor() {
+  const resposta = await api.get<Pet[]>("/api/pets");
+  return resposta.data;
+}

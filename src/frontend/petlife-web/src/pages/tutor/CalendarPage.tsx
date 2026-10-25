@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -6,7 +6,13 @@ import {
   PawPrint,
   Plus,
 } from "lucide-react";
+import { useAuth } from "../../contexts/AuthContext";
 import TutorLayout from "../../components/layout/TutorLayout";
+import {
+  buscarEventosDoUsuario,
+  buscarPetsDoTutor,
+  type EventoRotina,
+} from "../../services/eventoRotinaService";
 import styles from "./CalendarPage.module.css";
 
 const diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -16,14 +22,19 @@ const nomesMeses = [
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
 ];
 
+const nomesTipos: Record<string, string> = {
+  vacina: "Vacina",
+  vermifugo: "Vermífugo",
+  antipulgas: "Antipulgas",
+  consulta: "Consulta",
+};
+
 type Evento = {
-  id: number;
+  id: string;
   data: string;
   titulo: string;
   tipo: string;
 };
-
-const eventos: Evento[] = [];
 
 function formatarData(data: Date) {
   const ano = data.getFullYear();
@@ -32,16 +43,46 @@ function formatarData(data: Date) {
   return ano + "-" + mes + "-" + dia;
 }
 
+function lerDataHora(texto: string) {
+  const temFuso = /(Z|[+-]\d{2}:\d{2})$/.test(texto);
+  return new Date(temFuso ? texto : texto + "Z");
+}
+
 function corDoEvento(tipo: string) {
   if (tipo === "vacina") return styles.eventVacina;
   if (tipo === "vermifugo") return styles.eventVermifugo;
+  if (tipo === "antipulgas") return styles.eventAntipulgas;
   return styles.eventConsulta;
 }
 
 export default function CalendarPage() {
+  const { user } = useAuth();
   const hoje = new Date();
   const [mes, setMes] = useState(hoje.getMonth());
   const [ano, setAno] = useState(hoje.getFullYear());
+  const [eventos, setEventos] = useState<Evento[]>([]);
+  const [erro, setErro] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id) return;
+
+    Promise.all([buscarEventosDoUsuario(user.id), buscarPetsDoTutor(user.id)])
+      .then(([lista, pets]) => {
+        const convertidos = lista.map((e: EventoRotina) => {
+          const pet = pets.find((p) => p.id === e.petId);
+          const nomeTipo = nomesTipos[e.tipo] ?? e.tipo;
+          return {
+            id: e.id,
+            data: formatarData(lerDataHora(e.dataHora)),
+            titulo: pet ? nomeTipo + " " + pet.nome : nomeTipo,
+            tipo: e.tipo,
+          };
+        });
+        setEventos(convertidos);
+        setErro(false);
+      })
+      .catch(() => setErro(true));
+  }, [user?.id]);
 
   function mesAnterior() {
     if (mes === 0) {
@@ -91,6 +132,12 @@ export default function CalendarPage() {
             Novo evento
           </button>
         </header>
+
+        {erro && (
+          <p className={styles.erro}>
+            Não foi possível carregar os eventos. Confira se o backend está rodando.
+          </p>
+        )}
 
         <section className={styles.calendarCard}>
           <div className={styles.calendarToolbar}>

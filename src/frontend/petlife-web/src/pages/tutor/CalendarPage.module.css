@@ -235,3 +235,12 @@
     align-items: flex-start;
   }
 }
+.eventAntipulgas {
+  background-color: var(--color-orange-medium);
+}
+
+.erro {
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-md);
+}
