@@ -1,5 +1,10 @@
+.page {
+  min-height: 100vh;
+  background-color: #f6f8fc;
+}
+
 .pageContainer {
-  padding: 32px 48px;
+  padding: 20px 32px;
   max-width: 1200px;
   width: 100%;
   margin: 0 auto;
@@ -10,7 +15,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   gap: 16px;
 }
 
@@ -24,8 +29,8 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background-color: #e8f0fe;
-  color: #3b82f6;
+  background-color: #e8eefc;
+  color: #1e293b;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -35,14 +40,14 @@
 .title {
   font-size: 32px;
   font-weight: 800;
-  color: #111827;
+  color: #0f172a;
   letter-spacing: -0.5px;
   margin: 0;
 }
 
 .subtitle {
   font-size: 14px;
-  color: #64748b;
+  color: #475569;
   margin: 4px 0 0;
 }
 
@@ -53,36 +58,193 @@
   padding: 14px 26px;
   border: none;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ff6200 0%, #ff3d8b 50%, #825cfb 100%);
+  background: linear-gradient(90deg, #ff6a4d 0%, #ff3d8b 50%, #8b5cf6 100%);
   color: #ffffff;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(255, 98, 0, 0.18);
+  box-shadow: 0 8px 20px rgba(255, 61, 139, 0.22);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btnPrimary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 26px rgba(255, 98, 0, 0.25);
+  box-shadow: 0 12px 26px rgba(255, 61, 139, 0.3);
 }
 
 .calendarCard {
   background-color: #ffffff;
-  border: 1px solid #e5e9f0;
   border-radius: 24px;
-  padding: 32px;
-  color: #64748b;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+  padding: 24px;
+  box-shadow: 0 4px 24px rgba(30, 41, 90, 0.06);
+}
+
+.calendarToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.monthNav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.navBtn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #eef0f6;
+  background-color: #f6f8fc;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.navBtn:hover {
+  background-color: #e8eefc;
+}
+
+.monthTitle {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  min-width: 180px;
+  text-align: center;
+}
+
+.viewToggle {
+  display: flex;
+  align-items: center;
+  background-color: #f1f4fa;
+  border-radius: 999px;
+  padding: 4px;
+}
+
+.viewBtn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.viewBtn:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.viewBtnActive {
+  background: linear-gradient(90deg, #ff3d8b 0%, #8b5cf6 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  background-color: #f1f4fa;
+  border-radius: 14px;
+  padding: 12px 0;
+  margin-bottom: 12px;
+}
+
+.weekday {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.daysGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.dayCell {
+  min-height: 84px;
+  border: 1px solid #eef0f6;
+  border-radius: 14px;
+  padding: 10px 8px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(30, 41, 90, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dayNumber {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  padding-left: 4px;
+}
+
+.outsideMonth .dayNumber {
+  color: #c2c9d6;
+  font-weight: 600;
+}
+
+.today {
+  border: 2px solid #a78bfa;
+  background-color: #faf8ff;
+}
+
+.eventChip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 8px;
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.eventText {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eventVacina {
+  background-color: #10b394;
+}
+
+.eventVermifugo {
+  background-color: #9333ea;
+}
+
+.eventConsulta {
+  background-color: #3b6cf6;
 }
 
 @media (max-width: 900px) {
   .pageContainer {
-    padding: 24px 20px;
+    padding: 24px 16px;
   }
 
-  .topHeader {
+  .topHeader,
+  .calendarToolbar {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .dayCell {
+    min-height: 64px;
   }
 }
