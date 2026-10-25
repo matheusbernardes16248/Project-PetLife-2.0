@@ -1,15 +1,25 @@
-import axios from "axios";
-import { baseURL } from "../api/client";
+import api, { baseURL } from "../api/client";
+import { useAuth } from "../contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
 
 const RegisterPage = () => {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const data = Object.fromEntries(formData.entries());
-    const response = await axios
+    await api
       .post(`${baseURL}/api/users/register`, data)
-      .catch((error) => console.log(error));
-    console.log(response);
+      .then((data) => {
+        login(data.data.user, data.data.token);
+        localStorage.setItem("hasPickedRole", JSON.stringify(false));
+      })
+      .then(() => {
+        navigate("/register-role", { replace: true });
+      })
+      .catch((error) => console.log(error)); // TODO: error handling / loading
   };
 
   return (
