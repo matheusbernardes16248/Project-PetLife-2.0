@@ -1,8 +1,16 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  Dispatch,
+  SetStateAction,
+  useContext,
+  useState,
+  type ReactNode,
+} from "react";
 import type { User } from "../types";
 
 interface AuthContextType {
   user: User | null;
+  setUser: Dispatch<SetStateAction<User | null>>;
   login: (user: User, token: string) => void;
   logout: () => void;
 }
@@ -27,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, logout, setUser }}>
       {children}
     </AuthContext.Provider>
   );
