@@ -24,7 +24,8 @@ const RegisterRole = () => {
       .then(() => {
         const url = role === "Veterinário" ? "/vet" : "/tutor";
         navigate(url, { replace: true });
-      });
+      })
+      .catch((error) => console.log(error)); // TODO: error handling / loading
   };
 
   if (parsedHasPickedRole) {
@@ -34,7 +35,7 @@ const RegisterRole = () => {
 
   return (
     <div>
-      <h1>Olá {user?.name}!!!!!</h1>
+      <h1>Olá {user?.name}</h1>
       <form onSubmit={(e) => handleSubmit(e)}>
         <button name="action" type="submit" value="Tutor">
           Tutor
