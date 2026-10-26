@@ -1,0 +1,83 @@
+.pageContainer {
+  padding: var(--space-3xl) 48px;
+  max-width: 1140px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.heroBanner {
+  background: var(--gradient-brand);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-2xl) 28px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xl);
+  color: var(--color-white);
+  box-shadow: var(--shadow-lg);
+  margin-bottom: var(--space-2xl);
+}
+
+.petAvatarBox {
+  width: 76px;
+  height: 76px;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-transparent-white-bg);
+  flex-shrink: 0;
+}
+
+.bannerTextCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.bannerTitle {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-primary);
+  color: var(--color-white);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.bannerSubtitle {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-white);
+  opacity: 0.92;
+  margin: 0;
+}
+
+.tabsBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.tabPill {
+  padding: 10px 22px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.tabPill:hover:not(.tabPillActive) {
+  background-color: #f8fafc;
+  border-color: var(--color-border-strong);
+}
+
+.tabPillActive {
+  background: var(--gradient-brand);
+  color: var(--color-white);
+  border-color: transparent;
+  box-shadow: var(--shadow-md);
+}
