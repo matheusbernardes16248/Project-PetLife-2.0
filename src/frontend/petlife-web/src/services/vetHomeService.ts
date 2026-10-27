@@ -1,4 +1,6 @@
 import api from "../api/client";
+import type { Notificacao, SharedPet } from "../types";
+import { formatPetAge, formatWeightKg } from "../utils/homeFormat";
 
 export interface VetPatient {
   id: string;
@@ -19,69 +21,42 @@ export interface VetHomeData {
   patients: VetPatient[];
 }
 
-const DEFAULT_VET_MOCK_DATA: VetHomeData = {
-  vetName: "Dra. Paula",
-  roleLabel: "Veterinária",
-  patientCount: 12,
-  unreadNotificationsCount: 2,
-  patients: [
-    {
-      id: "patient-1",
-      name: "Lulu",
-      species: "Gato",
-      breed: "Vira-lata",
-      age: "2 anos",
-      weight: "3,0 kg",
-      tutor: "Ana Souza",
-    },
-    {
-      id: "patient-2",
-      name: "Rex",
-      species: "Cão",
-      breed: "Golden",
-      age: "4 anos",
-      weight: "28,5 kg",
-      tutor: "Carlos Lima",
-    },
-    {
-      id: "patient-3",
-      name: "Mia",
-      species: "Gata",
-      breed: "Siamês",
-      age: "1 ano",
-      weight: "2,8 kg",
-      tutor: "Júlia Reis",
-    },
-    {
-      id: "patient-4",
-      name: "Thor",
-      species: "Cão",
-      breed: "Pastor",
-      age: "6 anos",
-      weight: "32,0 kg",
-      tutor: "Marcos Dias",
-    },
-  ],
-};
+function asArray<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
+}
 
-export async function fetchVetHomeData(vetId?: string): Promise<VetHomeData> {
-  if (!vetId) {
-    return DEFAULT_VET_MOCK_DATA;
-  }
+function isUnread(notificacao: Notificacao): boolean {
+  const raw = notificacao as Notificacao & { Lida?: boolean };
+  const lida = raw.lida ?? raw.Lida ?? false;
+  return !lida;
+}
 
-  try {
-    const response = await api.get<unknown[]>(
-      `/api/shares/veterinario/${vetId}`,
-    );
-    if (Array.isArray(response.data) && response.data.length > 0) {
-      return {
-        ...DEFAULT_VET_MOCK_DATA,
-        patientCount: response.data.length,
-      };
-    }
-    return DEFAULT_VET_MOCK_DATA;
-  } catch (error) {
-    console.warn("Não foi possível carregar dados da API do veterinário, usando dados de demonstração.", error);
-    return DEFAULT_VET_MOCK_DATA;
-  }
+export function mapSharedPetToPatient(pet: SharedPet): VetPatient {
+  return {
+    id: pet.id,
+    name: pet.nome,
+    species: pet.especie,
+    breed: pet.raca?.trim() ? pet.raca : "Não informada",
+    age: formatPetAge(pet.data_nascimento),
+    weight: formatWeightKg(pet.peso_kg),
+    tutor: pet.tutor_nome?.trim() ? pet.tutor_nome : "Tutor não informado",
+    photo: pet.foto_url || undefined,
+  };
+}
+
+export async function fetchVetHomeData(): Promise<VetHomeData> {
+  const [petsRes, notificacoesRes] = await Promise.all([
+    api.get<SharedPet[]>("/api/pets/shared"),
+    api.get<Notificacao[]>("/api/Notificacoes").catch(() => ({ data: [] })),
+  ]);
+
+  const patients = asArray<SharedPet>(petsRes.data).map(mapSharedPetToPatient);
+
+  return {
+    vetName: "",
+    roleLabel: "Veterinário",
+    patientCount: patients.length,
+    unreadNotificationsCount: asArray<Notificacao>(notificacoesRes.data).filter(isUnread).length,
+    patients,
+  };
 }

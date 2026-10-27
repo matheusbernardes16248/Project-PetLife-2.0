@@ -64,11 +64,15 @@ describe("HomePage", () => {
     });
 
     it("exibe os call-to-action do hero", () => {
+      const hero = screen
+        .getByRole("heading", { name: /Toda a saúde do seu pet/i })
+        .closest("section");
+      expect(hero).not.toBeNull();
       expect(
-        screen.getAllByRole("link", { name: /Criar conta grátis/i }).length,
-      ).toBeGreaterThanOrEqual(1);
+        within(hero!).getByRole("link", { name: /Criar conta grátis/i }),
+      ).toBeInTheDocument();
       expect(
-        screen.getByRole("link", { name: "Sou veterinário" }),
+        within(hero!).getByRole("link", { name: "Sou veterinário" }),
       ).toBeInTheDocument();
     });
   });
@@ -100,7 +104,6 @@ describe("HomePage", () => {
 
   describe("Seção para Veterinários", () => {
     it("exibe o selo e o título da seção", () => {
-      // "Para Veterinários" aparece no menu (link) e no selo da seção.
       expect(
         screen.getAllByText("Para Veterinários").length,
       ).toBeGreaterThanOrEqual(1);

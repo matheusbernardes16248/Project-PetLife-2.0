@@ -30,7 +30,7 @@ export default function FeaturedPetCard({ featuredPet }: FeaturedPetCardProps) {
 
   return (
     <Link
-      to={`/tutor/pets/${featuredPet.id}`}
+      to={`/tutor/pets/${featuredPet.id}/editar`}
       className={styles.cardContainer}
       aria-label={`Abrir perfil de ${featuredPet.name}`}
     >

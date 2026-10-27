@@ -9,7 +9,7 @@ interface AuthHandler {
 
 const AuthHandler = ({ children }: AuthHandler) => {
   const [loading, setLoading] = useState<boolean>(true);
-  const { setUser } = useAuth();
+  const { setUser, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -19,14 +19,16 @@ const AuthHandler = ({ children }: AuthHandler) => {
     "/forgot-password",
     "/reset-password",
   ];
+  const publicUrls = ["/", ...unloggedUrls];
 
   const getUserData = async () => {
     const token = localStorage.getItem("petlife_token");
     if (!token) {
       setLoading(false);
-      if (!unloggedUrls.includes(location.pathname)) {
-        return navigate("/login", { replace: true });
+      if (!publicUrls.includes(location.pathname)) {
+        navigate("/login", { replace: true });
       }
+      return;
     }
     api
       .get(`${baseURL}/api/users/me`)
@@ -43,8 +45,9 @@ const AuthHandler = ({ children }: AuthHandler) => {
       })
       .catch((error) => {
         console.log(error);
-        if (!unloggedUrls.includes(location.pathname)) {
-          return navigate("/login", { replace: true });
+        logout();
+        if (!publicUrls.includes(location.pathname)) {
+          navigate("/login", { replace: true });
         }
       })
       .finally(() => {

@@ -19,8 +19,8 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
   const currentPath = activePath ?? location.pathname;
   const { user } = useAuth();
 
-  const vetName = user?.name || "Dra. Paula";
-  const userRole = user?.crmv ? `CRMV ${user.crmv}` : "Veterinária";
+  const vetName = user?.name || "Veterinário";
+  const userRole = user?.crmv ? `CRMV ${user.crmv}` : "Veterinário";
 
   const navItems = [
     { label: "Início", path: "/vet", icon: Home },

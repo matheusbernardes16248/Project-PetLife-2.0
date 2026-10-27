@@ -2,7 +2,7 @@ import axios from "axios";
 
 // URL base da API do backend. Pode ser sobrescrita pela variável de ambiente
 // VITE_API_URL (arquivo .env). Em desenvolvimento, aponta para a API local.
-export const baseURL = import.meta.env.VITE_API_URL ?? "https://localhost:7144";
+export const baseURL = import.meta.env.VITE_API_URL ?? "http://localhost:5210";
 // const token = localStorage.getItem("petlife_token");
 export const api = axios.create({
   baseURL,

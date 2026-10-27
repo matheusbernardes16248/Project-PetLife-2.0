@@ -3,11 +3,15 @@ import HomePage from "../pages/HomePage";
 import RegisterPage from "../pages/RegisterPage";
 import RegisterRole from "../pages/RegisterRole";
 import TutorHomePage from "../pages/tutor/TutorHomePage";
+import MyPetsPage from "../pages/tutor/MyPetsPage";
+import PetFormPage from "../pages/tutor/PetFormPage";
 import VetHomePage from "../pages/vet/VetHomePage";
 import LoginPage from "../pages/LoginPage";
 import AuthHandler from "../components/AuthHandler";
 import TreatmentsPage from "../pages/prontuario/TreatmentsPage";
 import TreatmentFormPage from "../pages/prontuario/TreatmentFormPage";
+import DiaryPage from "../pages/prontuario/DiaryPage";
+import DiaryFormPage from "../pages/prontuario/DiaryFormPage";
 
 export default function AppRouter() {
   return (
@@ -26,6 +30,14 @@ export default function AppRouter() {
             path="/tutor/pets/:petId/tratamentos/novo"
             element={<TreatmentFormPage />}
           />
+          <Route
+            path="/tutor/pets/:petId/diario/novo"
+            element={<DiaryFormPage />}
+          />
+          <Route path="/tutor/pets/:petId/diario" element={<DiaryPage />} />
+          <Route path="/tutor/pets/novo" element={<PetFormPage />} />
+          <Route path="/tutor/pets/:petId/editar" element={<PetFormPage />} />
+          <Route path="/tutor/pets" element={<MyPetsPage />} />
           <Route path="/tutor" element={<TutorHomePage />} />
           <Route path="/tutor/*" element={<TutorHomePage />} />
           <Route
@@ -36,6 +48,7 @@ export default function AppRouter() {
             path="/vet/pacientes/:petId/tratamentos/novo"
             element={<TreatmentFormPage />}
           />
+          <Route path="/vet/pacientes/:petId/diario" element={<DiaryPage />} />
           <Route path="/vet" element={<VetHomePage />} />
           <Route path="/vet/*" element={<VetHomePage />} />
         </Routes>
