@@ -1,10 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, type InitialEntry } from "react-router-dom";
 import { AuthContext } from "../../contexts/AuthContext";
 import type { Pet, User } from "../../types";
 import MyPetsPage from "./MyPetsPage";
-import { listPets } from "../../services/petService";
+import { deletePet, listPets } from "../../services/petService";
 
 vi.mock("../../services/petService", async () => {
   const actual = await vi.importActual<typeof import("../../services/petService")>(
@@ -13,10 +14,12 @@ vi.mock("../../services/petService", async () => {
   return {
     ...actual,
     listPets: vi.fn(),
+    deletePet: vi.fn(),
   };
 });
 
 const mockedListPets = vi.mocked(listPets);
+const mockedDeletePet = vi.mocked(deletePet);
 
 const tutorUser: User = {
   id: "tutor-1",
@@ -71,6 +74,11 @@ function renderMyPets(initialEntries: InitialEntry[] = ["/tutor/pets"]) {
 describe("MyPetsPage", () => {
   beforeEach(() => {
     mockedListPets.mockReset();
+    mockedDeletePet.mockReset();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("exibe os cards com nome, meta e link para o prontuário", async () => {
@@ -88,6 +96,10 @@ describe("MyPetsPage", () => {
     const prontuarioLinks = screen.getAllByRole("link", { name: "Ver prontuário" });
     expect(prontuarioLinks[0]).toHaveAttribute("href", "/tutor/pets/pet-1/tratamentos");
     expect(prontuarioLinks[1]).toHaveAttribute("href", "/tutor/pets/pet-2/tratamentos");
+
+    const editLinks = screen.getAllByRole("link", { name: "Editar" });
+    expect(editLinks[0]).toHaveAttribute("href", "/tutor/pets/pet-1/editar");
+    expect(editLinks[1]).toHaveAttribute("href", "/tutor/pets/pet-2/editar");
   });
 
   it("mostra o botão de adicionar pet no cabeçalho", async () => {
@@ -140,5 +152,45 @@ describe("MyPetsPage", () => {
         screen.getByText("O pet foi salvo, mas a foto não pôde ser enviada."),
       ).toBeInTheDocument();
     });
+  });
+
+  it("exclui o pet quando a exclusão é confirmada", async () => {
+    const user = userEvent.setup();
+    mockedListPets.mockResolvedValue(pets);
+    mockedDeletePet.mockResolvedValue();
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderMyPets();
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Lulu" })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getAllByRole("button", { name: "Excluir" })[0]);
+
+    await waitFor(() => {
+      expect(mockedDeletePet).toHaveBeenCalledWith("pet-1");
+      expect(screen.queryByRole("heading", { name: "Lulu" })).not.toBeInTheDocument();
+    });
+
+    expect(window.confirm).toHaveBeenCalledWith(
+      "Excluir Lulu? Esta ação não pode ser desfeita.",
+    );
+    expect(screen.getByRole("heading", { name: "Rex" })).toBeInTheDocument();
+  });
+
+  it("não exclui o pet quando a exclusão é cancelada", async () => {
+    const user = userEvent.setup();
+    mockedListPets.mockResolvedValue(pets);
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderMyPets();
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Lulu" })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getAllByRole("button", { name: "Excluir" })[0]);
+
+    expect(mockedDeletePet).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Lulu" })).toBeInTheDocument();
   });
 });

@@ -31,9 +31,23 @@ export async function listPets(): Promise<Pet[]> {
   return asArray<Pet>(response.data);
 }
 
+export async function getPet(id: string): Promise<Pet> {
+  const response = await api.get<Pet>(`/api/pets/${id}`);
+  return response.data;
+}
+
 export async function createPet(payload: CreatePetPayload): Promise<Pet> {
   const response = await api.post<Pet>("/api/pets", payload);
   return response.data;
+}
+
+export async function updatePet(id: string, payload: CreatePetPayload): Promise<Pet> {
+  const response = await api.put<Pet>(`/api/pets/${id}`, payload);
+  return response.data;
+}
+
+export async function deletePet(id: string): Promise<void> {
+  await api.delete(`/api/pets/${id}`);
 }
 
 export async function uploadPetPhoto(id: string, file: File): Promise<Pet> {

@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import TutorLayout from "../../components/layout/TutorLayout";
 import PetCard from "../../components/tutor/PetCard";
-import { listPets } from "../../services/petService";
+import { deletePet, listPets } from "../../services/petService";
 import type { Pet } from "../../types";
 import styles from "./MyPetsPage.module.css";
 
@@ -45,6 +45,16 @@ export default function MyPetsPage() {
     };
   }, [user?.id]);
 
+  const handleDelete = async (id: string) => {
+    try {
+      await deletePet(id);
+      setPets((current) => current.filter((pet) => pet.id !== id));
+      setError(null);
+    } catch {
+      setError("Não foi possível excluir o pet.");
+    }
+  };
+
   return (
     <TutorLayout>
       <div className={styles.pageContainer}>
@@ -61,7 +71,7 @@ export default function MyPetsPage() {
 
         {error && <p className={styles.errorMessage}>{error}</p>}
 
-        {!loading && !error && pets.length === 0 && (
+        {!loading && pets.length === 0 && !error && (
           <div className={styles.emptyState}>
             <p>Você ainda não cadastrou nenhum pet.</p>
             <Link to="/tutor/pets/novo" className={styles.addBtn}>
@@ -70,10 +80,10 @@ export default function MyPetsPage() {
           </div>
         )}
 
-        {!loading && !error && pets.length > 0 && (
+        {!loading && pets.length > 0 && (
           <div className={styles.petsGrid}>
             {pets.map((pet) => (
-              <PetCard key={pet.id} pet={pet} />
+              <PetCard key={pet.id} pet={pet} onDelete={handleDelete} />
             ))}
           </div>
         )}

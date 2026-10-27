@@ -43,21 +43,45 @@
   margin: 0 0 8px 0;
 }
 
-.prontuarioBtn {
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin-top: auto;
+}
+
+.prontuarioBtn,
+.editBtn,
+.deleteBtn {
   display: block;
+  width: 100%;
   text-align: center;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 10px 12px;
-  color: var(--color-blue-dark);
+  font-family: var(--font-family);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-secondary);
   background-color: var(--color-white);
+  cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.prontuarioBtn:hover {
+.prontuarioBtn {
+  color: var(--color-blue-dark);
+}
+
+.editBtn {
+  color: var(--color-text);
+}
+
+.deleteBtn {
+  color: var(--color-danger);
+}
+
+.prontuarioBtn:hover,
+.editBtn:hover,
+.deleteBtn:hover {
   background-color: #f8fafc;
   border-color: var(--color-border-strong);
 }
