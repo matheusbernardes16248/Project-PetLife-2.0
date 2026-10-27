@@ -31,11 +31,11 @@ describe("HomePage", () => {
 
     it("exibe os botões de entrar e criar conta no topo", () => {
       expect(
-        screen.getByRole("button", { name: "Entrar" }),
+        screen.getByRole("link", { name: "Entrar" }),
       ).toBeInTheDocument();
-      // "Criar conta grátis" aparece no header e no CTA final.
+      // "Criar conta grátis" aparece no header, no hero e no CTA final.
       expect(
-        screen.getAllByRole("button", { name: /Criar conta grátis/i }).length,
+        screen.getAllByRole("link", { name: /Criar conta grátis/i }).length,
       ).toBeGreaterThanOrEqual(1);
     });
   });
@@ -65,11 +65,15 @@ describe("HomePage", () => {
     });
 
     it("exibe os botões de call-to-action do hero", () => {
+      const hero = screen
+        .getByRole("heading", { name: /Toda a saúde do seu pet/i })
+        .closest("section");
+      expect(hero).not.toBeNull();
       expect(
-        screen.getByRole("button", { name: /Começar agora/i }),
+        within(hero!).getByRole("link", { name: /Criar conta grátis/i }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "Sou veterinário" }),
+        within(hero!).getByRole("button", { name: "Sou veterinário" }),
       ).toBeInTheDocument();
     });
   });
@@ -155,10 +159,10 @@ describe("HomePage", () => {
           name: "Comece a cuidar melhor do seu pet hoje",
         }),
       ).toBeInTheDocument();
-      // Há dois botões "Criar conta grátis" (header + CTA final).
+      // Há três links "Criar conta grátis" (header, hero e CTA final).
       expect(
-        screen.getAllByRole("button", { name: /Criar conta grátis/i }),
-      ).toHaveLength(2);
+        screen.getAllByRole("link", { name: /Criar conta grátis/i }),
+      ).toHaveLength(3);
     });
 
     it("exibe os diferenciais do produto", () => {

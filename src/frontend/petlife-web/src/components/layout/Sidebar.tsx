@@ -20,7 +20,7 @@ export default function Sidebar({ activePath }: SidebarProps) {
   const currentPath = activePath ?? location.pathname;
   const { user } = useAuth();
 
-  const userName = user?.name || "Ana Souza";
+  const userName = user?.name || "Tutor";
 
   const navItems = [
     { label: "Início", path: "/tutor", icon: Home },
