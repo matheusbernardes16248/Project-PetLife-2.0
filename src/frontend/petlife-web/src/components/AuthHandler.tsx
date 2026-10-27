@@ -24,7 +24,9 @@ const AuthHandler = ({ children }: AuthHandler) => {
     const token = localStorage.getItem("petlife_token");
     if (!token) {
       setLoading(false);
-      return navigate("/login", { replace: true });
+      if (!unloggedUrls.includes(location.pathname)) {
+        return navigate("/login", { replace: true });
+      }
     }
     api
       .get(`${baseURL}/api/users/me`)
@@ -41,7 +43,9 @@ const AuthHandler = ({ children }: AuthHandler) => {
       })
       .catch((error) => {
         console.log(error);
-        return navigate("/login", { replace: true });
+        if (!unloggedUrls.includes(location.pathname)) {
+          return navigate("/login", { replace: true });
+        }
       })
       .finally(() => {
         setLoading(false);
