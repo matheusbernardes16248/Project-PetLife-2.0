@@ -29,13 +29,13 @@ describe("HomePage", () => {
       expect(within(header).getByText("Sobre")).toBeInTheDocument();
     });
 
-    it("exibe os botões de entrar e criar conta no topo", () => {
+    it("exibe os links de entrar e criar conta no topo", () => {
       expect(
-        screen.getByRole("button", { name: "Entrar" }),
+        screen.getByRole("link", { name: "Entrar" }),
       ).toBeInTheDocument();
-      // "Criar conta grátis" aparece no header e no CTA final.
+      // "Criar conta grátis" aparece no header e no CTA final (ambos são links).
       expect(
-        screen.getAllByRole("button", { name: /Criar conta grátis/i }).length,
+        screen.getAllByRole("link", { name: /Criar conta grátis/i }).length,
       ).toBeGreaterThanOrEqual(1);
     });
   });
@@ -64,10 +64,12 @@ describe("HomePage", () => {
       ).toBeInTheDocument();
     });
 
-    it("exibe os botões de call-to-action do hero", () => {
+    it("exibe os call-to-action do hero", () => {
+      // O CTA principal do hero é um link de cadastro.
       expect(
-        screen.getByRole("button", { name: /Começar agora/i }),
-      ).toBeInTheDocument();
+        screen.getAllByRole("link", { name: /Criar conta grátis/i }).length,
+      ).toBeGreaterThanOrEqual(1);
+      // "Sou veterinário" continua sendo um botão.
       expect(
         screen.getByRole("button", { name: "Sou veterinário" }),
       ).toBeInTheDocument();
@@ -149,16 +151,16 @@ describe("HomePage", () => {
   });
 
   describe("Banner de CTA final", () => {
-    it("exibe o título e o botão de criar conta", () => {
+    it("exibe o título e o link de criar conta", () => {
       expect(
         screen.getByRole("heading", {
           name: "Comece a cuidar melhor do seu pet hoje",
         }),
       ).toBeInTheDocument();
-      // Há dois botões "Criar conta grátis" (header + CTA final).
+      // "Criar conta grátis" aparece como link no header, no hero e no CTA final.
       expect(
-        screen.getAllByRole("button", { name: /Criar conta grátis/i }),
-      ).toHaveLength(2);
+        screen.getAllByRole("link", { name: /Criar conta grátis/i }),
+      ).toHaveLength(3);
     });
 
     it("exibe os diferenciais do produto", () => {
