@@ -70,7 +70,9 @@ export async function fetchVetHomeData(vetId?: string): Promise<VetHomeData> {
   }
 
   try {
-    const response = await api.get<any[]>(`/api/shares/veterinario/${vetId}`);
+    const response = await api.get<unknown[]>(
+      `/api/shares/veterinario/${vetId}`,
+    );
     if (Array.isArray(response.data) && response.data.length > 0) {
       return {
         ...DEFAULT_VET_MOCK_DATA,
