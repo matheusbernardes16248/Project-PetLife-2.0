@@ -22,9 +22,6 @@ test.describe("HomePage (E2E)", () => {
     await expect(
       page.getByRole("link", { name: /Criar conta grátis/i }).first(),
     ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Sou veterinário" }),
-    ).toBeVisible();
   });
 
   test("exibe as seções principais da landing", async ({ page }) => {

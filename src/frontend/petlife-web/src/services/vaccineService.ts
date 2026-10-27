@@ -6,6 +6,7 @@ export interface CreateVaccinePayload {
   veterinario_id?: string | null;
   tipo: string;
   data_aplicacao: string;
+  intervalo_reforco_dias?: number | null;
   data_proxima_dose?: string | null;
   comprovante_url?: string | null;
   lote?: string | null;

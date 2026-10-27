@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import ProntuarioLayout from "../../components/layout/ProntuarioLayout";
 import VaccineCard from "../../components/prontuario/VaccineCard";
+import VaccineFormModal from "../../components/prontuario/VaccineFormModal";
+import SiteFooter from "../../components/layout/SiteFooter";
 import { getPet } from "../../services/petService";
 import { deleteVaccine, fetchVaccinesByPet } from "../../services/vaccineService";
 import type { Pet, Vaccine } from "../../types";
@@ -20,12 +22,14 @@ export default function VaccinesPage() {
   const { user } = useAuth();
   const [vaccines, setVaccines] = useState<Vaccine[]>([]);
   const [petSummary, setPetSummary] = useState("");
+  const [petName, setPetName] = useState("");
+  const [petPhoto, setPetPhoto] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const isVet =
     location.pathname.startsWith("/vet") || user?.role === "Veterinário";
-  const basePath = isVet ? `/vet/pacientes/${petId}` : `/tutor/pets/${petId}`;
 
   useEffect(() => {
     if (!petId) return;
@@ -38,7 +42,11 @@ export default function VaccinesPage() {
       .then(([data, pet]) => {
         if (!isMounted) return;
         setVaccines(data);
-        if (pet) setPetSummary(formatPetSummary(pet));
+        if (pet) {
+          setPetSummary(formatPetSummary(pet));
+          setPetName(pet.nome);
+          setPetPhoto(pet.foto_url ?? null);
+        }
       })
       .catch(() => {
         if (isMounted) {
@@ -55,6 +63,10 @@ export default function VaccinesPage() {
     };
   }, [petId]);
 
+  const handleCreated = (vaccine: Vaccine) => {
+    setVaccines((current) => [vaccine, ...current]);
+  };
+
   const handleDelete = async (vaccine: Vaccine) => {
     try {
       await deleteVaccine(vaccine.id);
@@ -70,12 +82,18 @@ export default function VaccinesPage() {
       icon="💉"
       activeTab="vacinas"
       petSummary={petSummary}
+      petPhoto={petPhoto}
+      fullWidth
     >
       <div className={styles.sectionHeader}>
         <h2 className={styles.sectionTitle}>Vacinas</h2>
-        <Link to={`${basePath}/vacinas/novo`} className={styles.newVaccineBtn}>
+        <button
+          type="button"
+          className={styles.newVaccineBtn}
+          onClick={() => setIsModalOpen(true)}
+        >
           + Nova vacina
-        </Link>
+        </button>
       </div>
 
       {loading && <p className={styles.statusMessage}>Carregando...</p>}
@@ -97,6 +115,20 @@ export default function VaccinesPage() {
           ))}
         </div>
       )}
+
+      <div className={styles.footerWrapper}>
+        <SiteFooter showBrand={false} />
+      </div>
+
+      <VaccineFormModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onCreated={handleCreated}
+        petId={petId}
+        petName={petName}
+        isVet={isVet}
+        vetId={user?.id}
+      />
     </ProntuarioLayout>
   );
 }

@@ -1,29 +1,33 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { useAuth } from "../../contexts/AuthContext";
-import ProntuarioLayout from "../../components/layout/ProntuarioLayout";
-import FormSection from "../../components/prontuario/FormSection";
-import { getPet } from "../../services/petService";
+import { X } from "lucide-react";
+import FormSection from "./FormSection";
 import { createVaccine } from "../../services/vaccineService";
-import styles from "./VaccineFormPage.module.css";
+import type { Vaccine } from "../../types";
+import styles from "./VaccineFormModal.module.css";
+
+interface VaccineFormModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onCreated: (vaccine: Vaccine) => void;
+  petId: string;
+  petName?: string;
+  isVet: boolean;
+  vetId?: string | null;
+}
 
 function todayInputValue(): string {
   return new Date().toISOString().split("T")[0];
 }
 
-export default function VaccineFormPage() {
-  const { petId = "" } = useParams<{ petId: string }>();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { user } = useAuth();
-
-  const isVet =
-    location.pathname.startsWith("/vet") || user?.role === "Veterinário";
-  const returnPath = isVet
-    ? `/vet/pacientes/${petId}/vacinas`
-    : `/tutor/pets/${petId}/vacinas`;
-
-  const [petName, setPetName] = useState("");
+export default function VaccineFormModal({
+  isOpen,
+  onClose,
+  onCreated,
+  petId,
+  petName,
+  isVet,
+  vetId,
+}: VaccineFormModalProps) {
   const [tipo, setTipo] = useState("");
   const [dataAplicacao, setDataAplicacao] = useState(todayInputValue());
   const [fabricante, setFabricante] = useState("");
@@ -37,21 +41,31 @@ export default function VaccineFormPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!petId) return;
+    if (!isOpen) return;
 
-    let isMounted = true;
-    getPet(petId)
-      .then((pet) => {
-        if (isMounted && pet?.nome) setPetName(pet.nome);
-      })
-      .catch(() => {
-        if (isMounted) setPetName("");
-      });
-
-    return () => {
-      isMounted = false;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
     };
-  }, [petId]);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTipo("");
+      setDataAplicacao(todayInputValue());
+      setFabricante("");
+      setLote("");
+      setIntervaloReforco("");
+      setDataProximaDose("");
+      setComprovanteUrl("");
+      setObservacoes("");
+      setAlertaReforco(true);
+      setError(null);
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -65,11 +79,12 @@ export default function VaccineFormPage() {
     setIsSubmitting(true);
 
     try {
-      await createVaccine({
+      const created = await createVaccine({
         pet_id: petId,
-        veterinario_id: isVet ? user?.id ?? null : null,
+        veterinario_id: isVet ? vetId ?? null : null,
         tipo: tipo.trim(),
         data_aplicacao: dataAplicacao,
+        intervalo_reforco_dias: intervaloReforco ? Number(intervaloReforco) : null,
         data_proxima_dose: dataProximaDose || null,
         comprovante_url: comprovanteUrl.trim() || null,
         lote: lote.trim() || null,
@@ -79,7 +94,8 @@ export default function VaccineFormPage() {
         observacoes: observacoes.trim() || null,
       });
 
-      navigate(returnPath);
+      onCreated(created);
+      onClose();
     } catch (err) {
       console.error("Erro ao salvar vacina:", err);
       setError("Não foi possível salvar a vacina. Tente novamente.");
@@ -89,15 +105,37 @@ export default function VaccineFormPage() {
   };
 
   return (
-    <ProntuarioLayout showHeaderAndTabs={false}>
-      <div className={styles.pageContainer}>
-        <header className={styles.headerBlock}>
-          <h1 className={styles.pageTitle}>Nova Vacina</h1>
-          {petName && <p className={styles.petSubtitle}>Pet: {petName}</p>}
+    <div
+      className={styles.overlay}
+      role="presentation"
+      onClick={onClose}
+    >
+      <div
+        className={styles.modal}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="vaccine-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header className={styles.header}>
+          <div>
+            <h2 id="vaccine-modal-title" className={styles.title}>
+              Nova Vacina
+            </h2>
+            {petName && <p className={styles.subtitle}>Pet: {petName}</p>}
+          </div>
+          <button
+            type="button"
+            className={styles.closeBtn}
+            aria-label="Fechar"
+            onClick={onClose}
+          >
+            <X size={20} />
+          </button>
         </header>
 
-        <div className={styles.formCard}>
-          <form className={styles.form} onSubmit={handleSubmit}>
+        <form className={styles.form} onSubmit={handleSubmit}>
+          <div className={styles.body}>
             <FormSection title="Dados da vacina" badge="Cadastro inicial">
               <div className={styles.fieldRow}>
                 <div className={styles.fieldGroup}>
@@ -240,31 +278,33 @@ export default function VaccineFormPage() {
                   checked={alertaReforco}
                   onChange={(e) => setAlertaReforco(e.target.checked)}
                 />
-                <span className={styles.switchLabel}>Emitir alerta de reforço</span>
+                <span className={styles.switchLabel}>
+                  Emitir alerta de reforço
+                </span>
               </label>
             </FormSection>
 
             {error && <p className={styles.errorMsg}>{error}</p>}
+          </div>
 
-            <div className={styles.actionsRow}>
-              <button
-                type="submit"
-                className={styles.submitBtn}
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? "Salvando..." : "Salvar vacina"}
-              </button>
-              <button
-                type="button"
-                className={styles.cancelBtn}
-                onClick={() => navigate(returnPath)}
-              >
-                Cancelar
-              </button>
-            </div>
-          </form>
-        </div>
+          <footer className={styles.footer}>
+            <button
+              type="button"
+              className={styles.cancelBtn}
+              onClick={onClose}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className={styles.submitBtn}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Salvando..." : "Salvar vacina"}
+            </button>
+          </footer>
+        </form>
       </div>
-    </ProntuarioLayout>
+    </div>
   );
 }

@@ -13,7 +13,6 @@ import TreatmentFormPage from "../pages/prontuario/TreatmentFormPage";
 import DiaryPage from "../pages/prontuario/DiaryPage";
 import DiaryFormPage from "../pages/prontuario/DiaryFormPage";
 import VaccinesPage from "../pages/prontuario/VaccinesPage";
-import VaccineFormPage from "../pages/prontuario/VaccineFormPage";
 
 export default function AppRouter() {
   return (
@@ -38,10 +37,6 @@ export default function AppRouter() {
           />
           <Route path="/tutor/pets/:petId/diario" element={<DiaryPage />} />
           <Route
-            path="/tutor/pets/:petId/vacinas/novo"
-            element={<VaccineFormPage />}
-          />
-          <Route
             path="/tutor/pets/:petId/vacinas"
             element={<VaccinesPage />}
           />
@@ -59,10 +54,6 @@ export default function AppRouter() {
             element={<TreatmentFormPage />}
           />
           <Route path="/vet/pacientes/:petId/diario" element={<DiaryPage />} />
-          <Route
-            path="/vet/pacientes/:petId/vacinas/novo"
-            element={<VaccineFormPage />}
-          />
           <Route
             path="/vet/pacientes/:petId/vacinas"
             element={<VaccinesPage />}

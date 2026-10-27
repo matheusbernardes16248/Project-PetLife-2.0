@@ -1,8 +1,11 @@
 .section {
-  background-color: #f8fafc;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-xl);
+  padding-top: var(--space-xl);
+  border-top: 1px solid var(--color-border);
+}
+
+.section:first-child {
+  padding-top: 0;
+  border-top: none;
 }
 
 .header {
