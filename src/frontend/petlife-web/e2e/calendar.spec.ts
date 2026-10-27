@@ -10,6 +10,13 @@ const nomesMeses = [
 
 const pets = [{ id: "pet-1", nome: "Belinha", especie: "Cachorro" }];
 
+const usuario = {
+  id: "user-1",
+  name: "Ana Souza",
+  email: "ana@petlife.com",
+  role: "Tutor",
+};
+
 async function prepararPagina(page: Page) {
   let eventos = [
     {
@@ -23,13 +30,14 @@ async function prepararPagina(page: Page) {
     },
   ];
 
-  await page.addInitScript(() => {
+  await page.addInitScript((u) => {
     localStorage.setItem("petlife_token", "token-de-teste");
-    localStorage.setItem(
-      "petlife_user",
-      JSON.stringify({ id: "user-1", name: "Ana Souza", email: "ana@petlife.com", role: "Tutor" })
-    );
-  });
+    localStorage.setItem("petlife_user", JSON.stringify(u));
+  }, usuario);
+
+  await page.route("**/api/users/me", (route) =>
+    route.fulfill({ json: usuario })
+  );
 
   await page.route("**/api/pets", (route) =>
     route.fulfill({ json: pets })
