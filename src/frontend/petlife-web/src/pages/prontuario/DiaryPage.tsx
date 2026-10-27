@@ -19,6 +19,7 @@ export default function DiaryPage() {
   const { user } = useAuth();
   const [entries, setEntries] = useState<PetDiaryEntry[]>([]);
   const [petSummary, setPetSummary] = useState("");
+  const [petPhoto, setPetPhoto] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,7 +38,10 @@ export default function DiaryPage() {
       .then(([data, pet]) => {
         if (!isMounted) return;
         setEntries(data);
-        if (pet) setPetSummary(formatPetSummary(pet));
+        if (pet) {
+          setPetSummary(formatPetSummary(pet));
+          setPetPhoto(pet.foto_url ?? null);
+        }
       })
       .catch(() => {
         if (isMounted) {
@@ -60,6 +64,7 @@ export default function DiaryPage() {
       icon="📖"
       activeTab="diario"
       petSummary={petSummary}
+      petPhoto={petPhoto}
     >
       <div className={styles.sectionHeader}>
         <h2 className={styles.sectionTitle}>Diário do Pet</h2>

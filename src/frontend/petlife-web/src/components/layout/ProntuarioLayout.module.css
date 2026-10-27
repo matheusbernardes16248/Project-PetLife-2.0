@@ -6,6 +6,14 @@
   box-sizing: border-box;
 }
 
+.pageContainerFull {
+  max-width: none;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100%;
+}
+
 .heroBanner {
   background: var(--gradient-brand);
   border-radius: var(--radius-2xl);
@@ -23,6 +31,14 @@
   height: 76px;
   border-radius: var(--radius-lg);
   background-color: var(--color-transparent-white-bg);
+  flex-shrink: 0;
+}
+
+.petAvatarImg {
+  width: 76px;
+  height: 76px;
+  border-radius: var(--radius-lg);
+  object-fit: cover;
   flex-shrink: 0;
 }
 

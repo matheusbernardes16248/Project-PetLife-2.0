@@ -19,6 +19,8 @@ interface ProntuarioLayoutProps {
   activeTab?: ProntuarioTab;
   showHeaderAndTabs?: boolean; // false nas telas de formulário ("Novo Tratamento", "Nova Vacina", etc.)
   petSummary?: string;
+  petPhoto?: string | null;
+  fullWidth?: boolean; // true para o conteúdo ocupar toda a largura disponível
 }
 
 const TABS: { label: string; slug: ProntuarioTab }[] = [
@@ -36,6 +38,8 @@ export default function ProntuarioLayout({
   activeTab,
   showHeaderAndTabs = true,
   petSummary = "Lulu • Gato • Vira-lata",
+  petPhoto,
+  fullWidth = false,
 }: ProntuarioLayoutProps) {
   const { petId = "pet-1" } = useParams<{ petId: string }>();
   const location = useLocation();
@@ -48,11 +52,23 @@ export default function ProntuarioLayout({
 
   return (
     <RoleLayout>
-      <div className={styles.pageContainer}>
+      <div
+        className={`${styles.pageContainer} ${
+          fullWidth ? styles.pageContainerFull : ""
+        }`}
+      >
         {showHeaderAndTabs && (
           <>
             <section className={styles.heroBanner} aria-label={`Cabeçalho de ${title}`}>
-              <div className={styles.petAvatarBox} aria-hidden="true" />
+              {petPhoto ? (
+                <img
+                  className={styles.petAvatarImg}
+                  src={petPhoto}
+                  alt={petSummary}
+                />
+              ) : (
+                <div className={styles.petAvatarBox} aria-hidden="true" />
+              )}
               <div className={styles.bannerTextCol}>
                 <h1 className={styles.bannerTitle}>
                   <span aria-hidden="true">{icon}</span> {title}
