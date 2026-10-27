@@ -14,15 +14,34 @@ export default function VetHomePage() {
   const { user } = useAuth();
   const [data, setData] = useState<VetHomeData | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const vetName = user?.name || "Dra. Paula";
+  const vetName = user?.name || "Veterinário";
 
   useEffect(() => {
-    let isMounted = true;
+    if (!user?.id) {
+      setLoading(true);
+      return;
+    }
 
-    fetchVetHomeData(user?.id).then((res) => {
-      if (isMounted) setData(res);
-    });
+    let isMounted = true;
+    setLoading(true);
+    setError(null);
+
+    fetchVetHomeData()
+      .then((res) => {
+        if (isMounted) setData(res);
+      })
+      .catch(() => {
+        if (isMounted) {
+          setData(null);
+          setError("Não foi possível carregar os dados da home.");
+        }
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
 
     return () => {
       isMounted = false;
@@ -44,10 +63,13 @@ export default function VetHomePage() {
     );
   }, [patients, searchTerm]);
 
+  const emptyMessage = searchTerm.trim()
+    ? `Nenhum paciente encontrado com o termo "${searchTerm}".`
+    : "Ainda não há pacientes compartilhados.";
+
   return (
     <VetLayout>
       <div className={styles.pageContainer}>
-        {/* Cabeçalho superior: Saudação + Notificações */}
         <header className={styles.topHeader}>
           <h1 className={styles.greetingTitle}>Bem-vinda, {vetName}</h1>
 
@@ -66,49 +88,52 @@ export default function VetHomePage() {
           </Link>
         </header>
 
-        {/* Card de Estatísticas do Veterinário */}
-        <div className={styles.statsCard}>
-          <span className={styles.statsValue}>
-            {data?.patientCount ?? 0}
-          </span>
-          <span className={styles.statsLabel}>
-            Pacientes sob meus cuidados
-          </span>
-        </div>
+        {loading && <p className={styles.statusMessage}>Carregando...</p>}
 
-        {/* Barra de Pesquisa de Pacientes */}
-        <div className={styles.searchContainer}>
-          <Search className={styles.searchIcon} size={20} />
-          <input
-            type="text"
-            className={styles.searchInput}
-            placeholder="Buscar pacientes..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            aria-label="Buscar pacientes"
-          />
-        </div>
+        {error && <p className={styles.errorMessage}>{error}</p>}
 
-        {/* Seção Meus Pacientes */}
-        <section aria-labelledby="patients-heading">
-          <div className={styles.sectionHeader}>
-            <h2 id="patients-heading" className={styles.sectionTitle}>
-              Meus Pacientes
-            </h2>
-          </div>
+        {!loading && !error && (
+          <>
+            <div className={styles.statsCard}>
+              <span className={styles.statsValue}>
+                {data?.patientCount ?? 0}
+              </span>
+              <span className={styles.statsLabel}>
+                Pacientes sob meus cuidados
+              </span>
+            </div>
 
-          <div className={styles.patientsGrid}>
-            {filteredPatients.length === 0 ? (
-              <p className={styles.emptyState}>
-                Nenhum paciente encontrado com o termo "{searchTerm}".
-              </p>
-            ) : (
-              filteredPatients.map((patient) => (
-                <VetPatientCard key={patient.id} patient={patient} />
-              ))
-            )}
-          </div>
-        </section>
+            <div className={styles.searchContainer}>
+              <Search className={styles.searchIcon} size={20} />
+              <input
+                type="text"
+                className={styles.searchInput}
+                placeholder="Buscar pacientes..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                aria-label="Buscar pacientes"
+              />
+            </div>
+
+            <section aria-labelledby="patients-heading">
+              <div className={styles.sectionHeader}>
+                <h2 id="patients-heading" className={styles.sectionTitle}>
+                  Meus Pacientes
+                </h2>
+              </div>
+
+              <div className={styles.patientsGrid}>
+                {filteredPatients.length === 0 ? (
+                  <p className={styles.emptyState}>{emptyMessage}</p>
+                ) : (
+                  filteredPatients.map((patient) => (
+                    <VetPatientCard key={patient.id} patient={patient} />
+                  ))
+                )}
+              </div>
+            </section>
+          </>
+        )}
       </div>
     </VetLayout>
   );
