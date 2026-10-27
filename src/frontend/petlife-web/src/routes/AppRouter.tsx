@@ -3,6 +3,8 @@ import HomePage from "../pages/HomePage";
 import RegisterPage from "../pages/RegisterPage";
 import RegisterRole from "../pages/RegisterRole";
 import TutorHomePage from "../pages/tutor/TutorHomePage";
+import MyPetsPage from "../pages/tutor/MyPetsPage";
+import PetFormPage from "../pages/tutor/PetFormPage";
 import VetHomePage from "../pages/vet/VetHomePage";
 import LoginPage from "../pages/LoginPage";
 import AuthHandler from "../components/AuthHandler";
@@ -26,6 +28,9 @@ export default function AppRouter() {
             path="/tutor/pets/:petId/tratamentos/novo"
             element={<TreatmentFormPage />}
           />
+          <Route path="/tutor/pets/novo" element={<PetFormPage />} />
+          <Route path="/tutor/pets/:petId/editar" element={<PetFormPage />} />
+          <Route path="/tutor/pets" element={<MyPetsPage />} />
           <Route path="/tutor" element={<TutorHomePage />} />
           <Route path="/tutor/*" element={<TutorHomePage />} />
           <Route
