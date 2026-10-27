@@ -116,7 +116,9 @@ export default function HomePage() {
               <Link className={styles.btnPrimary} to={"/register"}>
                 Criar conta grátis <ArrowRight size={18} />
               </Link>
-              <button className={styles.btnOutline}>Sou veterinário</button>
+              <Link className={styles.btnOutline} to={"/vet"}>
+                Sou veterinário
+              </Link>
             </div>
           </div>
         </div>

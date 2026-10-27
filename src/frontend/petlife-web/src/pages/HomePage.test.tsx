@@ -29,11 +29,10 @@ describe("HomePage", () => {
       expect(within(header).getByText("Sobre")).toBeInTheDocument();
     });
 
-    it("exibe os botões de entrar e criar conta no topo", () => {
+    it("exibe os links de entrar e criar conta no topo", () => {
       expect(
         screen.getByRole("link", { name: "Entrar" }),
       ).toBeInTheDocument();
-      // "Criar conta grátis" aparece no header, no hero e no CTA final.
       expect(
         screen.getAllByRole("link", { name: /Criar conta grátis/i }).length,
       ).toBeGreaterThanOrEqual(1);
@@ -64,7 +63,7 @@ describe("HomePage", () => {
       ).toBeInTheDocument();
     });
 
-    it("exibe os botões de call-to-action do hero", () => {
+    it("exibe os call-to-action do hero", () => {
       const hero = screen
         .getByRole("heading", { name: /Toda a saúde do seu pet/i })
         .closest("section");
@@ -73,7 +72,7 @@ describe("HomePage", () => {
         within(hero!).getByRole("link", { name: /Criar conta grátis/i }),
       ).toBeInTheDocument();
       expect(
-        within(hero!).getByRole("button", { name: "Sou veterinário" }),
+        within(hero!).getByRole("link", { name: "Sou veterinário" }),
       ).toBeInTheDocument();
     });
   });
@@ -105,7 +104,6 @@ describe("HomePage", () => {
 
   describe("Seção para Veterinários", () => {
     it("exibe o selo e o título da seção", () => {
-      // "Para Veterinários" aparece no menu (link) e no selo da seção.
       expect(
         screen.getAllByText("Para Veterinários").length,
       ).toBeGreaterThanOrEqual(1);
@@ -153,13 +151,12 @@ describe("HomePage", () => {
   });
 
   describe("Banner de CTA final", () => {
-    it("exibe o título e o botão de criar conta", () => {
+    it("exibe o título e o link de criar conta", () => {
       expect(
         screen.getByRole("heading", {
           name: "Comece a cuidar melhor do seu pet hoje",
         }),
       ).toBeInTheDocument();
-      // Há três links "Criar conta grátis" (header, hero e CTA final).
       expect(
         screen.getAllByRole("link", { name: /Criar conta grátis/i }),
       ).toHaveLength(3);
