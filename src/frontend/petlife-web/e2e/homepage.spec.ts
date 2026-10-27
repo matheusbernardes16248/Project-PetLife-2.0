@@ -16,12 +16,12 @@ test.describe("HomePage (E2E)", () => {
   });
 
   test("exibe os botões de ação principais", async ({ page }) => {
-    // "Criar conta grátis" aparece no header e no CTA final.
+    // "Criar conta grátis" aparece no header, no hero e no CTA final.
     await expect(
-      page.getByRole("button", { name: "Criar conta grátis" }).first(),
+      page.getByRole("link", { name: "Criar conta grátis" }).first(),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /Começar agora/i }),
+      page.getByRole("link", { name: "Entrar" }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Sou veterinário" }),
