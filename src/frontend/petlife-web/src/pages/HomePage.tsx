@@ -242,7 +242,7 @@ export default function HomePage() {
         </div>
         <img
           className={styles.footerPets}
-          src="/images/pets-banner.jpeg"
+          src="/images/pets-banner.png"
           alt="Cães e gatos"
         />
         <nav className={styles.footerLinks}>
