@@ -41,6 +41,10 @@ export interface Pet {
   criado_at?: string;
 }
 
+export interface SharedPet extends Pet {
+  tutor_nome?: string | null;
+}
+
 export interface Consulta {
   id: string;
   pet_id: string;
@@ -122,4 +126,28 @@ export interface Report {
   type: string;
   created_at?: string;
   filters?: Record<string, string> | null;
+}
+
+export interface Notificacao {
+  id?: string;
+  userId?: string;
+  titulo?: string;
+  mensagem?: string;
+  tipo?: string;
+  dataHora?: string;
+  lida?: boolean;
+  canal?: string;
+  referenciaId?: string | null;
+}
+
+export interface EventoRotina {
+  id?: string;
+  userId?: string;
+  petId?: string;
+  tipo?: string;
+  dataHora?: string;
+  recorrente?: boolean;
+  intervaloDias?: number | null;
+  observacoes?: string | null;
+  status?: string;
 }

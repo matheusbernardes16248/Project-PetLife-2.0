@@ -88,6 +88,21 @@
   align-items: start;
 }
 
+.statusMessage {
+  font-size: 15px;
+  color: #64748b;
+  padding: 32px 0;
+}
+
+.errorMessage {
+  font-size: 15px;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+
 @media (max-width: 900px) {
   .pageContainer {
     padding: 24px 20px;

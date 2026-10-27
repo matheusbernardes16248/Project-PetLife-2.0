@@ -1,3 +1,4 @@
+using CloudinaryDotNet.Actions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.JsonPatch;
@@ -27,45 +28,35 @@ namespace PetLife.Api.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var roleNormalized = (model.Role ?? string.Empty).Trim().ToLowerInvariant() switch
-            {
-                "veterinario" or "veterinário" or "vet" => "Veterinário",
-                "tutor" or "" => "Tutor",
-                _ => null
-            };
-
-            if (roleNormalized == null)
-            {
-                return BadRequest(new { Message = "Perfil inválido. Escolha 'Tutor' ou 'Veterinário'." });
-            }
-
             var user = new User
             {
                 UserName = model.Email.Trim(),
                 Email = model.Email.Trim(),
                 Name = model.Name.Trim(),
-                Crmv = roleNormalized == "Veterinário" ? model.Crmv?.Trim() : null,
-                PhoneNumber = model.Telefone?.Trim(),
-                Cpf = model.Cpf?.Trim(),
-                Endereço = model.Endereço?.Trim(),
-                Image = model.Image?.Trim(),
+                Crmv = null,
+                PhoneNumber = null,
+                Cpf = null,
+                Endereço = null,
+                Image = null,
             };
 
             var result = await _userManager.CreateAsync(user, model.Password);
 
             if (result.Succeeded)
             {
-                await _userManager.AddToRoleAsync(user, roleNormalized);
+                await _userManager.AddToRoleAsync(user, "Tutor");
+                var token = _tokenService.GenerateToken(user, "Tutor");
+                var expiresAt = _tokenService.GetExpirationDate();
 
-                return CreatedAtAction(nameof(GetUserProfile), new
+                return CreatedAtAction(nameof(GetUserProfile), new AuthResponseDto 
                 {
-                    Message = "Usuário registrado com sucesso!",
-                    user = new UserDto
+                    Token = token,
+                    ExpiresAt = expiresAt,
+                    User = new UserDto
                     {
                         Id = user.Id,
                         Name = user.Name,
                         Email = user.Email!,
-                        Role = roleNormalized,
                     }
                 });
             }
@@ -76,6 +67,43 @@ namespace PetLife.Api.Controllers
             }
 
             return BadRequest(ModelState);
+        }
+
+        [HttpPost("registerrole")]
+        [Authorize]
+        public async Task<IActionResult> RegisterRole([FromBody] string role)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
+            {
+                return NotFound(new { Message = "Usuário não encontrado." });
+            }
+            if(role == "Tutor")
+            {
+                return Ok();
+            }
+            await _userManager.RemoveFromRoleAsync(user, "Tutor");
+            await _userManager.AddToRoleAsync(user, "Veterinário");
+            var token = _tokenService.GenerateToken(user, role);
+            var expiresAt = _tokenService.GetExpirationDate();
+
+            return Ok(new AuthResponseDto
+            {
+                Token = token,
+                ExpiresAt = expiresAt,
+                User = new UserDto
+                {
+                    Id = user.Id,
+                    Name = user.Name,
+                    Email = user.Email,
+                    Role = role,
+                    Crmv = user.Crmv,
+                    Telefone = user.PhoneNumber,
+                    Endereço = user.Endereço,
+                    Cpf = user.Cpf,
+                    Image = user.Image
+                }
+            });
         }
 
         [HttpPost("login")]

@@ -60,7 +60,35 @@ namespace PetLife.Api.Controllers
             try
             {
                 var pets = await _petService.GetSharedAsync(userId);
-                return Ok(pets);
+                var tutorIds = pets
+                    .Select(p => p.TutorId)
+                    .Where(id => !string.IsNullOrWhiteSpace(id))
+                    .Distinct()
+                    .ToList();
+
+                var tutorNames = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var tutorId in tutorIds)
+                {
+                    var tutor = await _userManager.FindByIdAsync(tutorId);
+                    tutorNames[tutorId] = tutor?.Name ?? string.Empty;
+                }
+
+                var sharedPets = pets.Select(p => new SharedPetDto
+                {
+                    Id = p.Id,
+                    Nome = p.Nome,
+                    Especie = p.Especie,
+                    Raca = p.Raca,
+                    PesoKg = p.PesoKg,
+                    DataNascimento = p.DataNascimento,
+                    Microchip = p.Microchip,
+                    FotoUrl = p.FotoUrl,
+                    TutorId = p.TutorId,
+                    CriadoAt = p.CriadoAt,
+                    TutorNome = tutorNames.TryGetValue(p.TutorId, out var nome) ? nome : string.Empty
+                });
+
+                return Ok(sharedPets);
             }
             catch (Exception ex)
             {

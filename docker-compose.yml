@@ -38,6 +38,21 @@ services:
     networks:
       - petlife-net
 
+  web:
+    build:
+      context: ./src/frontend/petlife-web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5210}
+    container_name: petlife-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "5173:80"
+    networks:
+      - petlife-net
+
 volumes:
   mongo-data:
 

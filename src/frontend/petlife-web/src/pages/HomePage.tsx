@@ -13,6 +13,7 @@ import {
   Star,
 } from "lucide-react";
 import styles from "./HomePage.module.css";
+import { Link } from "react-router-dom";
 
 const features = [
   {
@@ -81,18 +82,12 @@ export default function HomePage() {
           <a href="#sobre">Sobre</a>
         </nav>
         <div className={styles.headerActions}>
-          <button
-            className={styles.btnOutline}
-            onClick={() => navigate("/tutor")}
-          >
+          <Link className={styles.btnOutline} to={"/login"}>
             Entrar
-          </button>
-          <button
-            className={styles.btnPrimary}
-            onClick={() => navigate("/tutor")}
-          >
+          </Link>
+          <Link className={styles.btnPrimary} to={"/register"}>
             Criar conta grátis
-          </button>
+          </Link>
         </div>
       </header>
 
@@ -104,7 +99,9 @@ export default function HomePage() {
         />
         <div className={styles.heroOverlay}>
           <div className={styles.heroContent}>
-            <span className={styles.badge}>Prontuário eletrônico para pets</span>
+            <span className={styles.badge}>
+              Prontuário eletrônico para pets
+            </span>
             <h1 className={styles.heroTitle}>
               Toda a saúde do seu pet{" "}
               <span className={styles.highlightPink}>em um</span>{" "}
@@ -116,18 +113,12 @@ export default function HomePage() {
               detalhe.
             </p>
             <div className={styles.heroActions}>
-              <button
-                className={styles.btnPrimary}
-                onClick={() => navigate("/tutor")}
-              >
-                Começar agora <ArrowRight size={18} />
-              </button>
-              <button
-                className={styles.btnOutline}
-                onClick={() => navigate("/vet")}
-              >
+              <Link className={styles.btnPrimary} to={"/register"}>
+                Criar conta grátis <ArrowRight size={18} />
+              </Link>
+              <Link className={styles.btnOutline} to={"/vet"}>
                 Sou veterinário
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -166,10 +157,7 @@ export default function HomePage() {
             informações, agilizando o atendimento e melhorando a comunicação com
             os tutores.
           </p>
-          <button
-            className={styles.btnWhite}
-            onClick={() => navigate("/vet")}
-          >
+          <button className={styles.btnWhite} onClick={() => navigate("/vet")}>
             Saiba mais
           </button>
         </div>
@@ -214,9 +202,10 @@ export default function HomePage() {
         <div className={styles.ctaText}>
           <h2>Comece a cuidar melhor do seu pet hoje</h2>
           <p>É rápido, seguro e gratuito. Seu pet merece o melhor.</p>
-          <button className={styles.btnWhite}>
+
+          <Link className={styles.btnWhite} to={"/register"}>
             Criar conta grátis <ArrowRight size={18} />
-          </button>
+          </Link>
         </div>
         <ul className={styles.ctaPerks}>
           <li>

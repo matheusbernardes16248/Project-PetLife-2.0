@@ -39,6 +39,12 @@ namespace PetLife.Api.Models
         public DateTime CriadoAt { get; set; } = DateTime.UtcNow;
     }
 
+    public class SharedPetDto : Pet
+    {
+        [JsonPropertyName("tutor_nome")]
+        public string TutorNome { get; set; } = string.Empty;
+    }
+
     public class CreatePetDto
     {
         [Required(ErrorMessage = "O nome é obrigatório.")]

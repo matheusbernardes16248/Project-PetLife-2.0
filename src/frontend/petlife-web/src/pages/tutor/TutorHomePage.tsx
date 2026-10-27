@@ -15,16 +15,33 @@ import styles from "./TutorHomePage.module.css";
 export default function TutorHomePage() {
   const { user } = useAuth();
   const [data, setData] = useState<TutorHomeData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Nome do usuário ou fallback "Ana" conforme a imagem de referência
-  const firstName = user?.name ? user.name.split(" ")[0] : "Ana";
+  const firstName = user?.name ? user.name.split(" ")[0] : "Tutor";
 
   useEffect(() => {
-    let isMounted = true;
+    if (!user?.id) {
+      setLoading(true);
+      return;
+    }
 
-    fetchTutorHomeData(user?.id)
+    let isMounted = true;
+    setLoading(true);
+    setError(null);
+
+    fetchTutorHomeData(user.id)
       .then((res) => {
         if (isMounted) setData(res);
+      })
+      .catch(() => {
+        if (isMounted) {
+          setData(null);
+          setError("Não foi possível carregar os dados da home.");
+        }
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
       });
 
     return () => {
@@ -35,7 +52,6 @@ export default function TutorHomePage() {
   return (
     <TutorLayout>
       <div className={styles.pageContainer}>
-        {/* Cabeçalho superior: Saudação + Notificações */}
         <header className={styles.topHeader}>
           <h1 className={styles.greetingTitle}>
             Olá, {firstName} <span className={styles.waveEmoji}>👋</span>
@@ -56,14 +72,20 @@ export default function TutorHomePage() {
           </Link>
         </header>
 
-        {/* Card Destaque: Pet do Dia */}
-        <FeaturedPetCard featuredPet={data?.featured ?? null} />
+        {loading && <p className={styles.statusMessage}>Carregando...</p>}
 
-        {/* Grade de 2 colunas: Alertas e Atualizações do Veterinário */}
-        <div className={styles.dashboardGrid}>
-          <AlertsList alerts={data?.alerts ?? []} />
-          <VetUpdatesList updates={data?.vetUpdates ?? []} />
-        </div>
+        {error && <p className={styles.errorMessage}>{error}</p>}
+
+        {!loading && !error && (
+          <>
+            <FeaturedPetCard featuredPet={data?.featured ?? null} />
+
+            <div className={styles.dashboardGrid}>
+              <AlertsList alerts={data?.alerts ?? []} />
+              <VetUpdatesList updates={data?.vetUpdates ?? []} />
+            </div>
+          </>
+        )}
       </div>
     </TutorLayout>
   );

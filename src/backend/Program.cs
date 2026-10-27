@@ -22,6 +22,16 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseMongoDB(connectionString, appName);
 });
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PetLifeCorsPolicy", policy =>
+    {
+        policy.WithOrigins("http://localhost:5173") // Domínios permitidos, adicionar dominio do deploy
+              .AllowAnyHeader()
+              .AllowAnyMethod(); 
+    });
+});
+
 builder.Services.AddIdentity<User, IdentityRole>(options =>
 {
     options.Password.RequireDigit = false;
@@ -108,8 +118,8 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+app.UseCors("PetLifeCorsPolicy");
 app.UseHttpsRedirection();
-
 app.UseAuthentication();
 app.UseAuthorization();
 

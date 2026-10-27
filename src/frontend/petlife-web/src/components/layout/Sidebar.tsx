@@ -20,7 +20,7 @@ export default function Sidebar({ activePath }: SidebarProps) {
   const currentPath = activePath ?? location.pathname;
   const { user } = useAuth();
 
-  const userName = user?.name || "Ana Souza";
+  const userName = user?.name || "Tutor";
 
   const navItems = [
     { label: "Início", path: "/tutor", icon: Home },
@@ -46,7 +46,10 @@ export default function Sidebar({ activePath }: SidebarProps) {
       <nav className={styles.nav} aria-label="Menu principal">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const isActive = currentPath === item.path || (item.path === "/tutor" && currentPath === "/tutor");
+          const isActive =
+            item.path === "/tutor"
+              ? currentPath === "/tutor"
+              : currentPath === item.path || currentPath.startsWith(`${item.path}/`);
 
           return (
             <Link
@@ -69,7 +72,10 @@ export default function Sidebar({ activePath }: SidebarProps) {
             <span>{userName.charAt(0).toUpperCase()}</span>
           )}
         </div>
-        <span className={styles.userName}>{userName}</span>
+        <div className={styles.userInfo}>
+          <span className={styles.userName}>{userName}</span>
+          <span className={styles.userRole}>{user?.role || "Tutor"}</span>
+        </div>
       </Link>
     </aside>
   );
