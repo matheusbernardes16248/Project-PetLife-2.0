@@ -33,7 +33,6 @@ describe("HomePage", () => {
       expect(
         screen.getByRole("link", { name: "Entrar" }),
       ).toBeInTheDocument();
-      // "Criar conta grátis" aparece no header e no CTA final (ambos são links).
       expect(
         screen.getAllByRole("link", { name: /Criar conta grátis/i }).length,
       ).toBeGreaterThanOrEqual(1);
@@ -65,13 +64,11 @@ describe("HomePage", () => {
     });
 
     it("exibe os call-to-action do hero", () => {
-      // O CTA principal do hero é um link de cadastro.
       expect(
         screen.getAllByRole("link", { name: /Criar conta grátis/i }).length,
       ).toBeGreaterThanOrEqual(1);
-      // "Sou veterinário" continua sendo um botão.
       expect(
-        screen.getByRole("button", { name: "Sou veterinário" }),
+        screen.getByRole("link", { name: "Sou veterinário" }),
       ).toBeInTheDocument();
     });
   });
@@ -157,7 +154,6 @@ describe("HomePage", () => {
           name: "Comece a cuidar melhor do seu pet hoje",
         }),
       ).toBeInTheDocument();
-      // "Criar conta grátis" aparece como link no header, no hero e no CTA final.
       expect(
         screen.getAllByRole("link", { name: /Criar conta grátis/i }),
       ).toHaveLength(3);
