@@ -12,6 +12,8 @@ import TreatmentsPage from "../pages/prontuario/TreatmentsPage";
 import TreatmentFormPage from "../pages/prontuario/TreatmentFormPage";
 import DiaryPage from "../pages/prontuario/DiaryPage";
 import DiaryFormPage from "../pages/prontuario/DiaryFormPage";
+import VaccinesPage from "../pages/prontuario/VaccinesPage";
+import VaccineFormPage from "../pages/prontuario/VaccineFormPage";
 
 export default function AppRouter() {
   return (
@@ -35,6 +37,14 @@ export default function AppRouter() {
             element={<DiaryFormPage />}
           />
           <Route path="/tutor/pets/:petId/diario" element={<DiaryPage />} />
+          <Route
+            path="/tutor/pets/:petId/vacinas/novo"
+            element={<VaccineFormPage />}
+          />
+          <Route
+            path="/tutor/pets/:petId/vacinas"
+            element={<VaccinesPage />}
+          />
           <Route path="/tutor/pets/novo" element={<PetFormPage />} />
           <Route path="/tutor/pets/:petId/editar" element={<PetFormPage />} />
           <Route path="/tutor/pets" element={<MyPetsPage />} />
@@ -49,6 +59,14 @@ export default function AppRouter() {
             element={<TreatmentFormPage />}
           />
           <Route path="/vet/pacientes/:petId/diario" element={<DiaryPage />} />
+          <Route
+            path="/vet/pacientes/:petId/vacinas/novo"
+            element={<VaccineFormPage />}
+          />
+          <Route
+            path="/vet/pacientes/:petId/vacinas"
+            element={<VaccinesPage />}
+          />
           <Route path="/vet" element={<VetHomePage />} />
           <Route path="/vet/*" element={<VetHomePage />} />
         </Routes>
