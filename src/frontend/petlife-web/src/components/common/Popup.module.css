@@ -1,0 +1,105 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-xl);
+  z-index: 1100;
+}
+
+.popup {
+  position: relative;
+  background-color: var(--color-white);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-2xl);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.closeBtn {
+  position: absolute;
+  top: var(--space-md);
+  right: var(--space-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.closeBtn:hover {
+  background-color: #f1f5f9;
+}
+
+.iconBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-pill);
+  margin-top: var(--space-sm);
+}
+
+.error {
+  background-color: #fef2f2;
+  color: var(--color-danger);
+}
+
+.info {
+  background-color: #eff6ff;
+  color: var(--color-info);
+}
+
+.success {
+  background-color: #dcfce7;
+  color: var(--color-success);
+}
+
+.title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-primary);
+  color: var(--color-text);
+  margin: 0;
+}
+
+.message {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.confirmBtn {
+  margin-top: var(--space-sm);
+  background: var(--gradient-brand);
+  color: var(--color-white);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 11px 28px;
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-primary);
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: transform 0.15s ease;
+}
+
+.confirmBtn:hover {
+  transform: translateY(-1px);
+}

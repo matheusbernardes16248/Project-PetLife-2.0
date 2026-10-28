@@ -1,0 +1,109 @@
+.card {
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.iconBox {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background-color: #eef2ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-xl);
+  flex-shrink: 0;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-primary);
+  color: var(--color-text);
+  margin: 0;
+}
+
+.typeBadge {
+  align-self: flex-start;
+  padding: 3px 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-secondary);
+  background-color: #f3e8ff;
+  color: var(--color-purple-medium);
+}
+
+.uploadInfo {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.linkInfo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-info);
+  margin: 0;
+}
+
+.actionsRow {
+  display: flex;
+  gap: var(--space-md);
+  margin-top: 2px;
+}
+
+.openBtn,
+.deleteBtn {
+  flex: 1;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px var(--space-lg);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-primary);
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.openBtn {
+  color: var(--color-purple-medium);
+}
+
+.openBtn:hover {
+  background-color: #faf5ff;
+  color: var(--color-purple-medium);
+}
+
+.deleteBtn {
+  color: var(--color-danger);
+}
+
+.deleteBtn:hover {
+  background-color: #fef2f2;
+}

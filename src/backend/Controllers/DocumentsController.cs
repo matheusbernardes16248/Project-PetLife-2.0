@@ -7,9 +7,12 @@ namespace PetLife.Api.Controllers
     [ApiController]
     [Route("api/[controller]")]
     [Route("[controller]")]
-    public class DocumentsController(IDocumentService documentService) : ControllerBase
+    public class DocumentsController(
+        IDocumentService documentService,
+        ICloudinaryService cloudinaryService) : ControllerBase
     {
         private readonly IDocumentService _documentService = documentService;
+        private readonly ICloudinaryService _cloudinaryService = cloudinaryService;
 
         [HttpGet]
         public async Task<IActionResult> GetAll(
@@ -67,6 +70,29 @@ namespace PetLife.Api.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, new { Message = $"Erro ao enviar documento: {ex.Message}" });
+            }
+        }
+
+        [HttpPost("upload")]
+        public async Task<IActionResult> UploadFile(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+            {
+                return BadRequest(new { Message = "Nenhum arquivo foi enviado." });
+            }
+
+            try
+            {
+                var result = await _cloudinaryService.UploadFileAsync(file, "petlife/documents");
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Erro ao fazer upload do documento: {ex.Message}" });
             }
         }
 

@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import FormSection from "./FormSection";
+import Popup from "../common/Popup";
 import { createVaccine } from "../../services/vaccineService";
+import { getApiErrorMessage } from "../../utils/apiError";
 import type { Vaccine } from "../../types";
 import styles from "./VaccineFormModal.module.css";
 
@@ -38,6 +40,7 @@ export default function VaccineFormModal({
   const [observacoes, setObservacoes] = useState("");
   const [alertaReforco, setAlertaReforco] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorDialog, setErrorDialog] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -98,13 +101,19 @@ export default function VaccineFormModal({
       onClose();
     } catch (err) {
       console.error("Erro ao salvar vacina:", err);
-      setError("Não foi possível salvar a vacina. Tente novamente.");
+      setErrorDialog(
+        getApiErrorMessage(
+          err,
+          "Não foi possível salvar a vacina. Tente novamente.",
+        ),
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
+    <>
     <div
       className={styles.overlay}
       role="presentation"
@@ -306,5 +315,14 @@ export default function VaccineFormModal({
         </form>
       </div>
     </div>
+
+      <Popup
+        isOpen={errorDialog !== null}
+        title="Não foi possível salvar"
+        message={errorDialog ?? ""}
+        variant="error"
+        onClose={() => setErrorDialog(null)}
+      />
+    </>
   );
 }

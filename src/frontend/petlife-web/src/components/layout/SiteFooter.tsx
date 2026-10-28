@@ -22,7 +22,7 @@ export default function SiteFooter({ showBrand = true }: SiteFooterProps) {
       )}
       <img
         className={styles.footerPets}
-        src="/images/pets-banner.jpeg"
+        src="/images/pet-footer.png"
         alt="Cães e gatos"
       />
       <nav className={styles.footerLinks}>
