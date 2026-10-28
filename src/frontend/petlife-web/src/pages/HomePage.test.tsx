@@ -71,9 +71,6 @@ describe("HomePage", () => {
       expect(
         within(hero!).getByRole("link", { name: /Criar conta grátis/i }),
       ).toBeInTheDocument();
-      expect(
-        within(hero!).getByRole("link", { name: "Sou veterinário" }),
-      ).toBeInTheDocument();
     });
   });
 

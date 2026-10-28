@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import styles from "./HomePage.module.css";
 import { Link } from "react-router-dom";
+import SiteFooter from "../components/layout/SiteFooter";
 
 const features = [
   {
@@ -116,9 +117,6 @@ export default function HomePage() {
               <Link className={styles.btnPrimary} to={"/register"}>
                 Criar conta grátis <ArrowRight size={18} />
               </Link>
-              <Link className={styles.btnOutline} to={"/vet"}>
-                Sou veterinário
-              </Link>
             </div>
           </div>
         </div>
@@ -220,27 +218,7 @@ export default function HomePage() {
         </ul>
       </section>
 
-      <footer className={styles.footer}>
-        <div className={styles.footerBrand}>
-          <PawPrint className={styles.logoIcon} />
-          <span className={styles.logoText}>
-            <span className={styles.logoPet}>Pet</span>
-            <span className={styles.logoLife}>Life</span>
-          </span>
-          <p>Tecnologia e carinho para uma vida melhor.</p>
-        </div>
-        <img
-          className={styles.footerPets}
-          src="/images/pets-banner.png"
-          alt="Cães e gatos"
-        />
-        <nav className={styles.footerLinks}>
-          <a href="#funcionalidades">Funcionalidades</a>
-          <a href="#veterinarios">Para Veterinários</a>
-          <a href="#sobre">Suporte</a>
-          <a href="#sobre">Privacidade</a>
-        </nav>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
