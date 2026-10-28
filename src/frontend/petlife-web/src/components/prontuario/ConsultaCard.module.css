@@ -1,0 +1,152 @@
+.card {
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.iconBox {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background-color: #e0f2fe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-xl);
+  flex-shrink: 0;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.consultaTitle {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-primary);
+  color: var(--color-text);
+  margin: 0;
+}
+
+.consultaMeta {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text-muted);
+}
+
+.statusBadge {
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-primary);
+  white-space: nowrap;
+}
+
+.statusSolicitada {
+  background-color: #eff6ff;
+  color: var(--color-info);
+}
+
+.statusConfirmada {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+.statusRealizada {
+  background-color: #dcfce7;
+  color: var(--color-success);
+}
+
+.statusCancelada {
+  background-color: #f1f5f9;
+  color: var(--color-text-muted);
+}
+
+.infoRow {
+  display: flex;
+  gap: 48px;
+  margin: 0;
+}
+
+.infoItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.infoLabel {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.infoValue {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-primary);
+  color: var(--color-text);
+  margin: 0;
+}
+
+.motivo {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-body);
+  color: var(--color-text);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.actionsRow {
+  display: flex;
+  gap: var(--space-md);
+}
+
+.viewBtn,
+.deleteBtn {
+  flex: 1;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px var(--space-lg);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-primary);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.viewBtn {
+  color: var(--color-purple-medium);
+}
+
+.viewBtn:hover {
+  background-color: #faf5ff;
+}
+
+.deleteBtn {
+  color: var(--color-danger);
+}
+
+.deleteBtn:hover {
+  background-color: #fef2f2;
+}
+
+@media (max-width: 640px) {
+  .infoRow {
+    gap: 24px;
+  }
+}

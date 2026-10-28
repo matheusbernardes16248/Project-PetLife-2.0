@@ -80,6 +80,40 @@ namespace PetLife.Api.Services
             return new CloudinaryUploadResult(secureUrl, uploadResult.PublicId);
         }
 
+        public async Task<CloudinaryUploadResult> UploadFileAsync(IFormFile file, string? folder = "petlife/documents")
+        {
+            if (file == null || file.Length == 0)
+            {
+                throw new ArgumentException("O arquivo é obrigatório e não pode estar vazio.", nameof(file));
+            }
+
+            await using var stream = file.OpenReadStream();
+
+            var fileName = string.IsNullOrWhiteSpace(file.FileName)
+                ? "documento"
+                : file.FileName;
+
+            // resource_type "auto" faz o Cloudinary detectar o tipo (PDF, imagem, etc.)
+            // e servir o arquivo de forma visualizável no navegador.
+            var uploadParams = new AutoUploadParams
+            {
+                File = new FileDescription(fileName, stream),
+                Folder = string.IsNullOrWhiteSpace(folder) ? null : folder.Trim(),
+                UseFilename = true,
+                UniqueFilename = true,
+            };
+
+            var uploadResult = await _cloudinary.UploadAsync(uploadParams);
+
+            if (uploadResult.Error != null)
+            {
+                throw new InvalidOperationException($"Cloudinary upload falhou: {uploadResult.Error.Message}");
+            }
+
+            var secureUrl = uploadResult.SecureUrl?.AbsoluteUri ?? uploadResult.Url?.AbsoluteUri ?? string.Empty;
+            return new CloudinaryUploadResult(secureUrl, uploadResult.PublicId);
+        }
+
         public async Task<bool> DeleteImageAsync(string publicId)
         {
             if (string.IsNullOrWhiteSpace(publicId))
