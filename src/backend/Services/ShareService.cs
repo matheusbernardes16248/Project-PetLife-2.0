@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using PetLife.Api.Data;
 using PetLife.Api.Models;
 
@@ -37,7 +37,7 @@ namespace PetLife.Api.Services
             }
             var share = new Share
             {
-                PetId = dbCode.Id,
+                PetId = dbCode.PetId,
                 TutorId = dbCode.TutorId,
                 VetId = vetId
             };
