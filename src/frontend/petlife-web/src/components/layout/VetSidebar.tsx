@@ -46,7 +46,12 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
       <nav className={styles.nav} aria-label="Menu principal veterinário">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const isActive = currentPath === item.path || (item.path === "/vet" && currentPath === "/vet");
+          const isActive =
+            currentPath === item.path ||
+            (item.path === "/vet" && currentPath === "/vet") ||
+            (item.path === "/vet/pacientes" &&
+              currentPath.startsWith("/vet/pacientes") &&
+              currentPath !== "/vet/pacientes/novo");
 
           return (
             <Link

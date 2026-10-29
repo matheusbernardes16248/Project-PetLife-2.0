@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import HomePage from "../pages/HomePage";
 import RegisterPage from "../pages/RegisterPage";
 import RegisterRole from "../pages/RegisterRole";
@@ -6,6 +6,7 @@ import TutorHomePage from "../pages/tutor/TutorHomePage";
 import MyPetsPage from "../pages/tutor/MyPetsPage";
 import PetFormPage from "../pages/tutor/PetFormPage";
 import VetHomePage from "../pages/vet/VetHomePage";
+import VetPatientsPage from "../pages/vet/VetPatientsPage";
 import CalendarPage from "../pages/tutor/CalendarPage";
 import LoginPage from "../pages/LoginPage";
 import AuthHandler from "../components/AuthHandler";
@@ -16,6 +17,11 @@ import DiaryFormPage from "../pages/prontuario/DiaryFormPage";
 import VaccinesPage from "../pages/prontuario/VaccinesPage";
 import ConsultasPage from "../pages/prontuario/ConsultasPage";
 import DocumentsPage from "../pages/prontuario/DocumentsPage";
+
+function VetPatientRedirect() {
+  const { petId } = useParams<{ petId: string }>();
+  return <Navigate to={`/vet/pacientes/${petId}/consultas`} replace />;
+}
 
 export default function AppRouter() {
   return (
@@ -78,6 +84,9 @@ export default function AppRouter() {
             path="/vet/pacientes/:petId/documentos"
             element={<DocumentsPage />}
           />
+          <Route path="/vet/pacientes/novo" element={<VetPatientsPage defaultOpenNewModal={true} />} />
+          <Route path="/vet/pacientes/:petId" element={<VetPatientRedirect />} />
+          <Route path="/vet/pacientes" element={<VetPatientsPage />} />
           <Route path="/vet" element={<VetHomePage />} />
           <Route path="/vet/*" element={<VetHomePage />} />
         </Routes>
