@@ -1,4 +1,5 @@
 using CloudinaryDotNet.Actions;
+using MailKit.Search;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -321,7 +322,7 @@ namespace PetLife.Api.Controllers
         }
         [HttpGet("vets")]
         [Authorize]
-        public async Task<IActionResult> ListVets()
+        public async Task<IActionResult> ListVets([FromQuery] string? search)
         {
             try
             {
@@ -337,19 +338,33 @@ namespace PetLife.Api.Controllers
                     return NotFound(new { Message = "Usuário não encontrado." });
                 }
                 var users = await _userManager.GetUsersInRoleAsync("Veterinário");
-                var usersDto = users.Select(u => new UserDto
+
+                if (string.IsNullOrWhiteSpace(search))
                 {
-                    Id = u.Id,
-                    Name = u.Name,
-                    Email = u.Email ?? string.Empty,
-                    Role = "Veterinário",
-                    Crmv = u.Crmv,
-                    Telefone = u.PhoneNumber,
-                    Endereço = u.Endereço,
-                    Cpf = u.Cpf,
-                    Image = u.Image
-                });
-                return Ok(users);
+                    var usersDto = users.Select(u => new UserDto
+                    {
+                        Id = u.Id,
+                        Name = u.Name,
+                        Email = u.Email ?? string.Empty,
+                        Role = "Veterinário",
+                        Crmv = u.Crmv,
+                        Telefone = u.PhoneNumber,
+                        Endereço = u.Endereço,
+                        Cpf = u.Cpf,
+                        Image = u.Image
+                    });
+
+
+
+                    return Ok(users);
+                }
+                string term = search.Trim().ToLower();
+                var filteredUsers = users.Where(u => (u.Name.ToLower().Contains(term)) ||
+                (u.Endereço != null && u.Endereço.ToLower().Contains(term)) ||
+                (u.Crmv != null && u.Crmv.ToLower().Contains(term))
+                );
+                return Ok(filteredUsers);
+                
             }
             catch (Exception ex)
             {

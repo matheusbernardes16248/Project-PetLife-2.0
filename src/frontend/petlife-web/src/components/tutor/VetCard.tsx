@@ -6,14 +6,13 @@ const VetCard = ({ vet }: { vet: User }) => {
     <div key={vet.id} className={styles.vetCard}>
       <div className={styles.vetInfoLeft}>
         <div className={styles.avatarContainer}>
-          <div className={styles.noImage}>
-            <UserImage width={35} height={35} color="grey" />
-          </div>
-          {/* <img
-                          src={vet.imagem ?? UserImage}
-                          alt={vet.name}
-                          className={styles.avatarImg}
-                        /> */}
+          {vet.imagem ? (
+            <img src={vet.imagem} alt={vet.name} className={styles.avatarImg} />
+          ) : (
+            <div className={styles.noImage}>
+              <UserImage width={35} height={35} color="grey" />
+            </div>
+          )}
         </div>
 
         <div className={styles.vetDetails}>
