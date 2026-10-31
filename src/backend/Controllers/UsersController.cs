@@ -349,7 +349,7 @@ namespace PetLife.Api.Controllers
                     Cpf = u.Cpf,
                     Image = u.Image
                 });
-                return Ok(usersDto);
+                return Ok(users);
             }
             catch (Exception ex)
             {
