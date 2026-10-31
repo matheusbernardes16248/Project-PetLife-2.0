@@ -1,10 +1,8 @@
 using CloudinaryDotNet.Actions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
-using Newtonsoft.Json.Linq;
 using PetLife.Api.Models;
 using PetLife.Api.Services;
 using System.Text;
@@ -315,6 +313,43 @@ namespace PetLife.Api.Controllers
                     Cpf = user.Cpf,
                     Image = user.Image
                 });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Erro ao obter perfil: {ex.Message}" });
+            }
+        }
+        [HttpGet("vets")]
+        [Authorize]
+        public async Task<IActionResult> ListVets()
+        {
+            try
+            {
+                var userId = _userManager.GetUserId(User);
+                if (string.IsNullOrEmpty(userId))
+                {
+                    return Unauthorized(new { Message = "Usuário não identificado." });
+                }
+
+                var user = await _userManager.FindByIdAsync(userId);
+                if (user == null)
+                {
+                    return NotFound(new { Message = "Usuário não encontrado." });
+                }
+                var users = await _userManager.GetUsersInRoleAsync("Veterinário");
+                var usersDto = users.Select(u => new UserDto
+                {
+                    Id = u.Id,
+                    Name = u.Name,
+                    Email = u.Email ?? string.Empty,
+                    Role = "Veterinário",
+                    Crmv = u.Crmv,
+                    Telefone = u.PhoneNumber,
+                    Endereço = u.Endereço,
+                    Cpf = u.Cpf,
+                    Image = u.Image
+                });
+                return Ok(usersDto);
             }
             catch (Exception ex)
             {
