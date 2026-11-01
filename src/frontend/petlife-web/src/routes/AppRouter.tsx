@@ -11,7 +11,6 @@ import CalendarPage from "../pages/tutor/CalendarPage";
 import LoginPage from "../pages/LoginPage";
 import AuthHandler from "../components/AuthHandler";
 import TreatmentsPage from "../pages/prontuario/TreatmentsPage";
-import TreatmentFormPage from "../pages/prontuario/TreatmentFormPage";
 import DiaryPage from "../pages/prontuario/DiaryPage";
 import DiaryFormPage from "../pages/prontuario/DiaryFormPage";
 import VaccinesPage from "../pages/prontuario/VaccinesPage";
@@ -35,10 +34,6 @@ export default function AppRouter() {
           <Route
             path="/tutor/pets/:petId/tratamentos"
             element={<TreatmentsPage />}
-          />
-          <Route
-            path="/tutor/pets/:petId/tratamentos/novo"
-            element={<TreatmentFormPage />}
           />
           <Route
             path="/tutor/pets/:petId/diario/novo"
@@ -66,10 +61,6 @@ export default function AppRouter() {
           <Route
             path="/vet/pacientes/:petId/tratamentos"
             element={<TreatmentsPage />}
-          />
-          <Route
-            path="/vet/pacientes/:petId/tratamentos/novo"
-            element={<TreatmentFormPage />}
           />
           <Route path="/vet/pacientes/:petId/diario" element={<DiaryPage />} />
           <Route
