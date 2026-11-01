@@ -175,7 +175,7 @@ export default function TreatmentFormModal({
                     className={styles.input}
                     placeholder="Ex: 24"
                     value={frequenciaHoras}
-                    onChange={(e) => setFrequenciaHoras(frequenciaHoras)}
+                    onChange={(e) => setFrequenciaHoras(e.target.value)}
                   />
                 </div>
               </div>

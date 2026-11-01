@@ -69,10 +69,7 @@ export default function TreatmentsPage() {
     };
   }, [petId]);
 
-  const handleCreated = (treatment: TreatmentView) => {
-    setTreatments((current) => [treatment, ...current]);
-  };
-
+  
   const handleSaved = (savedTreatment: TreatmentView) => {
    setTreatments((current) => {
      const exists = current.some((item) => item.id === savedTreatment.id);

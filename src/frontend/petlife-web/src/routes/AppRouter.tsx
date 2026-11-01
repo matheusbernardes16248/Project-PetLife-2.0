@@ -11,7 +11,6 @@ import CalendarPage from "../pages/tutor/CalendarPage";
 import LoginPage from "../pages/LoginPage";
 import AuthHandler from "../components/AuthHandler";
 import TreatmentsPage from "../pages/prontuario/TreatmentsPage";
-import TreatmentFormPage from "../pages/prontuario/TreatmentFormPage";
 import DiaryPage from "../pages/prontuario/DiaryPage";
 import DiaryFormPage from "../pages/prontuario/DiaryFormPage";
 import VaccinesPage from "../pages/prontuario/VaccinesPage";
