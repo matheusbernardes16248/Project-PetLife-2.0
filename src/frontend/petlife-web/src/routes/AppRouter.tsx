@@ -16,6 +16,7 @@ import DiaryFormPage from "../pages/prontuario/DiaryFormPage";
 import VaccinesPage from "../pages/prontuario/VaccinesPage";
 import ConsultasPage from "../pages/prontuario/ConsultasPage";
 import DocumentsPage from "../pages/prontuario/DocumentsPage";
+import ReportsPage from "../pages/vet/ReportsPage";
 
 function VetPatientRedirect() {
   const { petId } = useParams<{ petId: string }>();
@@ -80,6 +81,8 @@ export default function AppRouter() {
           <Route path="/vet/pacientes" element={<VetPatientsPage />} />
           <Route path="/vet" element={<VetHomePage />} />
           <Route path="/vet/*" element={<VetHomePage />} />
+
+          <Route path="/vet/relatorios" element={<ReportsPage />} />
         </Routes>
       </AuthHandler>
     </BrowserRouter>
