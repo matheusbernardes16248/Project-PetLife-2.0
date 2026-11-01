@@ -37,10 +37,6 @@ export default function AppRouter() {
             element={<TreatmentsPage />}
           />
           <Route
-            path="/tutor/pets/:petId/tratamentos/novo"
-            element={<TreatmentFormPage />}
-          />
-          <Route
             path="/tutor/pets/:petId/diario/novo"
             element={<DiaryFormPage />}
           />
@@ -66,10 +62,6 @@ export default function AppRouter() {
           <Route
             path="/vet/pacientes/:petId/tratamentos"
             element={<TreatmentsPage />}
-          />
-          <Route
-            path="/vet/pacientes/:petId/tratamentos/novo"
-            element={<TreatmentFormPage />}
           />
           <Route path="/vet/pacientes/:petId/diario" element={<DiaryPage />} />
           <Route
