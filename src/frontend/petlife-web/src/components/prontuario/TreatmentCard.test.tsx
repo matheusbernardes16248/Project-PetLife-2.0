@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
-import TreatmentCard from "../TreatmentCard";
-import type { TreatmentView } from "../../../services/treatmentService";
+import TreatmentCard from "./TreatmentCard";
+import type { TreatmentView } from "../../services/treatmentService";
 
 const mockTreatment: TreatmentView = {
   id: "tratamento-1",
