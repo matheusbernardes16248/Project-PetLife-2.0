@@ -16,13 +16,14 @@ export default function ReportCard({
   onDelete,
 }: ReportCardProps) {
   const { filtros } = template;
+  const isProntuario = filtros.modoRelatorio === "prontuario_pet";
 
   const resumoPeriodo =
     filtros.tipoPeriodo === "personalizado"
       ? `${filtros.dataInicio || "Início"} até ${filtros.dataFim || "Hoje"}`
-      : filtros.tipoPeriodo === "todos"
-      ? "Todo o histórico"
-      : `Últimos ${filtros.periodoDias ?? 30} dias`;
+      : filtros.tipoPeriodo === "predefinido"
+      ? `Últimos ${filtros.periodoDias ?? 30} dias`
+      : "Todo o histórico";
 
   return (
     <article className={styles.card}>
@@ -37,17 +38,21 @@ export default function ReportCard({
       </div>
 
       <div className={styles.badges}>
-        <span className={styles.badge}>Categoria: {filtros.tipoRegistro ?? "Todos"}</span>
-        <span className={styles.badge}>Período: {resumoPeriodo}</span>
-        {filtros.especie && filtros.especie !== "Todas" && (
-          <span className={styles.badge}>Espécie: {filtros.especie}</span>
+        {isProntuario ? (
+          <span className={styles.badge}>Prontuário Completo (Antigo → Recente)</span>
+        ) : (
+          <span className={styles.badge}>Área: {filtros.tipoModulo ?? "Todos"}</span>
         )}
+        <span className={styles.badge}>Período: {resumoPeriodo}</span>
         {filtros.petNome && <span className={styles.badge}>Pet: {filtros.petNome}</span>}
         {filtros.tutorNome && <span className={styles.badge}>Tutor: {filtros.tutorNome}</span>}
         {filtros.medicamento && (
           <span className={styles.badge}>Med.: {filtros.medicamento}</span>
         )}
-        {filtros.vacina && <span className={styles.badge}>Vacina: {filtros.vacina}</span>}
+        {filtros.vacinaTipo && <span className={styles.badge}>Vacina: {filtros.vacinaTipo}</span>}
+        {filtros.documentoTipo && filtros.documentoTipo !== "Todos" && (
+          <span className={styles.badge}>Doc.: {filtros.documentoTipo}</span>
+        )}
       </div>
 
       <div className={styles.actions}>

@@ -4,11 +4,13 @@ import { useAuth } from "../../contexts/AuthContext";
 import VetSidebar from "../../components/layout/VetSidebar";
 import {
   getTemplatesByVet,
+  getAvailablePets,
   createReportTemplate,
   updateReportTemplate,
   deleteReportTemplate,
   executeReport,
   downloadReportPdf,
+  type PetSummary,
   type ReportTemplate,
   type ReportFilters,
 } from "../../services/reportService";
@@ -21,12 +23,13 @@ export default function ReportsPage() {
   const navigate = useNavigate();
 
   const [templates, setTemplates] = useState<ReportTemplate[]>([]);
+  const [pets, setPets] = useState<PetSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState<"create_template" | "edit_template" | "ad_hoc">(
-    "create_template"
-  );
+  const [modalMode, setModalMode] = useState<
+    "create_template" | "edit_template" | "ad_hoc" | "prontuario_pet"
+  >("create_template");
   const [selectedTemplate, setSelectedTemplate] = useState<ReportTemplate | null>(null);
 
   const isVet = user?.role === "Veterinário";
@@ -42,8 +45,12 @@ export default function ReportsPage() {
     async function load() {
       try {
         setLoading(true);
-        const data = await getTemplatesByVet(vetId);
-        setTemplates(data);
+        const [templatesData, petsData] = await Promise.all([
+          getTemplatesByVet(vetId),
+          getAvailablePets(),
+        ]);
+        setTemplates(templatesData);
+        setPets(petsData);
       } finally {
         setLoading(false);
       }
@@ -67,6 +74,12 @@ export default function ReportsPage() {
   const handleOpenAdHoc = () => {
     setSelectedTemplate(null);
     setModalMode("ad_hoc");
+    setIsModalOpen(true);
+  };
+
+  const handleOpenProntuario = () => {
+    setSelectedTemplate(null);
+    setModalMode("prontuario_pet");
     setIsModalOpen(true);
   };
 
@@ -121,7 +134,7 @@ export default function ReportsPage() {
             <div className={styles.bannerInfo}>
               <h1 className={styles.bannerTitle}>📊 Relatórios</h1>
               <p className={styles.bannerSubtitle}>
-                {vetNome} • Modelos personalizados e emissão avulsa sob demanda
+                {vetNome} • Modelos personalizados, prontuários completos e emissão em PDF
               </p>
             </div>
           </header>
@@ -129,6 +142,13 @@ export default function ReportsPage() {
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>Modelos de Relatório</h2>
             <div className={styles.headerActions}>
+              <button
+                type="button"
+                className={styles.secondaryActionBtn}
+                onClick={handleOpenProntuario}
+              >
+                Gerar Prontuário de Pet
+              </button>
               <button
                 type="button"
                 className={styles.secondaryActionBtn}
@@ -171,6 +191,7 @@ export default function ReportsPage() {
         onClose={() => setIsModalOpen(false)}
         mode={modalMode}
         initialTemplate={selectedTemplate}
+        availablePets={pets}
         onSubmitTemplate={handleCreateTemplate}
         onUpdateTemplate={handleUpdateTemplate}
         onExecuteReport={handleExecuteAndDownloadPdf}
