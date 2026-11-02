@@ -78,7 +78,7 @@ export default function VetHomePage() {
     <VetLayout>
       <div className={styles.pageContainer}>
         <header className={styles.topHeader}>
-          <h1 className={styles.greetingTitle}>Bem-vinda, {vetName}</h1>
+          <h1 className={styles.greetingTitle}>Olá, {vetName}</h1>
 
           <div className={styles.headerActions}>
             <Link
