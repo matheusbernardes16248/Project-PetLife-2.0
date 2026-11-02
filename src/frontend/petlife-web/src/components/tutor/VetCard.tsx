@@ -1,9 +1,23 @@
 import { Calendar, MapPin, User as UserImage } from "lucide-react";
 import styles from "./VetCard.module.css";
 import { User } from "../../types";
+import { useState } from "react";
+import { Modal } from "../Modal";
+import SharePetList from "../../pages/tutor/SharePetList";
 const VetCard = ({ vet }: { vet: User }) => {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
   return (
     <div key={vet.id} className={styles.vetCard}>
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="Compartilhar perfil de pet"
+        size="lg"
+      >
+        <SharePetList vetId={vet.id} />
+      </Modal>
+
       <div className={styles.vetInfoLeft}>
         <div className={styles.avatarContainer}>
           {vet.imagem ? (
@@ -32,7 +46,10 @@ const VetCard = ({ vet }: { vet: User }) => {
         </div>
       </div>
       <div className={styles.vetActionRight}>
-        <button className={styles.selectBtn}>
+        <button
+          className={styles.selectBtn}
+          onClick={() => setIsModalOpen(true)}
+        >
           <Calendar className={styles.btnIcon} /> Selecionar profissional
         </button>
       </div>

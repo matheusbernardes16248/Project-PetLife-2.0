@@ -13,6 +13,8 @@ export default function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get("search") ?? "";
 
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
   const getData = () => {
     const search = searchParams.get("search") ?? "";
     setLoading(true);

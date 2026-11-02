@@ -1,0 +1,36 @@
+.sharePetBtn {
+  display: flex;
+  color: var(--color-white);
+  width: 100%;
+  text-align: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  background-color: var(--color-blue-dark);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+  align-items: center;
+  justify-content: center;
+}
+
+.shareActive {
+  background-color: var(--color-danger);
+}
+
+.sharePetBtn:hover {
+  border-color: var(--color-border-strong);
+  transform: translateY(-2%);
+}
+
+.shareActive:hover {
+  border-color: var(--color-border-strong);
+}
+
+.shareIcon {
+  margin-left: 5px;
+}
