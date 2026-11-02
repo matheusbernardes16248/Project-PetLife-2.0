@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home,
   Dog,
@@ -7,6 +7,7 @@ import {
   Search,
   User as UserIcon,
   PawPrint,
+  LogOut,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import styles from "./Sidebar.module.css";
@@ -17,8 +18,15 @@ interface SidebarProps {
 
 export default function Sidebar({ activePath }: SidebarProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const currentPath = activePath ?? location.pathname;
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    localStorage.removeItem("hasPickedRole");
+    navigate("/login", { replace: true });
+  };
 
   const userName = user?.name || "Tutor";
 
@@ -64,19 +72,32 @@ export default function Sidebar({ activePath }: SidebarProps) {
         })}
       </nav>
 
-      <Link to="/tutor/perfil" className={styles.userFooter} title="Ver Perfil">
-        <div className={styles.avatar}>
-          {user?.imagem ? (
-            <img src={user.imagem} alt={userName} className={styles.avatarImg} />
-          ) : (
-            <span>{userName.charAt(0).toUpperCase()}</span>
-          )}
-        </div>
-        <div className={styles.userInfo}>
-          <span className={styles.userName}>{userName}</span>
-          <span className={styles.userRole}>{user?.role || "Tutor"}</span>
-        </div>
-      </Link>
+      <div className={styles.footerContainer}>
+        <Link to="/tutor/perfil" className={styles.userFooter} title="Ver Perfil">
+          <div className={styles.avatar}>
+            {user?.imagem ? (
+              <img src={user.imagem} alt={userName} className={styles.avatarImg} />
+            ) : (
+              <span>{userName.charAt(0).toUpperCase()}</span>
+            )}
+          </div>
+          <div className={styles.userInfo}>
+            <span className={styles.userName}>{userName}</span>
+            <span className={styles.userRole}>{user?.role || "Tutor"}</span>
+          </div>
+        </Link>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className={styles.logoutBtn}
+          title="Sair"
+          aria-label="Sair"
+        >
+          <LogOut className={styles.logoutIcon} size={18} />
+          <span>Sair</span>
+        </button>
+      </div>
     </aside>
   );
 }
