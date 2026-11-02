@@ -8,6 +8,14 @@ namespace PetLife.Api.Services
     {
         private readonly ApplicationDbContext _context = context;
 
+
+        public async Task<List<Share>> GetSharesAsync(string userId)
+        {
+            return await _context.Shares
+                .Where(s => s.TutorId == userId)
+                .ToListAsync();
+        }
+
         public async Task<List<VetProfile>> GetProfilesAsync(string userId)
         {
             var vetIds = await _context.Shares

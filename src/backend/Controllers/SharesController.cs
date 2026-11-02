@@ -25,6 +25,17 @@ namespace PetLife.Api.Controllers
             return Ok(profiles);
         }
 
+        [HttpGet("getshares")]
+        [Authorize(Roles = "Tutor")]
+        public async Task<IActionResult> GetShares()
+        {
+            var userId = _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            var shares = await _shareService.GetSharesAsync(userId);
+            return Ok(shares);
+        }
+
         [HttpPost("createshare")]
         [Authorize(Roles = "Tutor")]
         public async Task<IActionResult> CreateShare([FromBody] Share model)
