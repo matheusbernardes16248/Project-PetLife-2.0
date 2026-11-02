@@ -147,7 +147,94 @@ sequenceDiagram
 
 ## 3.2. Serviços de Chamada à API
 
-[Cole ou indique o trecho de código ou arquivo de configuração onde as requisições assíncronas são configuradas de forma centralizada (ex: `api.ts` usando Axios com suas URLs base de endpoints e injetando cabeçalhos de autenticação).]
+A camada de integração de rede da aplicação web é estruturada de forma modular, centralizada e fortemente tipada em TypeScript. A comunicação com o backend ASP.NET Core apoia-se em dois pilares:
+
+### 1. Cliente HTTP Centralizado e Interceptor de Autenticação (`src/api/client.ts`)
+
+Todas as requisições HTTP utilizam uma instância singleton do **Axios**. O cliente define a `baseURL` dinamicamente a partir da variável de ambiente `VITE_API_URL` (com fallback seguro para ambiente de desenvolvimento local em `http://localhost:5210`) e implementa um interceptor de requisição que anexa automaticamente o token JWT armazenado no `localStorage` sob o header `Authorization: Bearer <token>`:
+
+```typescript
+import axios from "axios";
+
+// URL base da API do backend com suporte a variáveis de ambiente
+export const baseURL = import.meta.env.VITE_API_URL ?? "http://localhost:5210";
+
+export const api = axios.create({
+  baseURL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+// Interceptor de requisição: anexa automaticamente o token JWT em toda chamada protegida
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("petlife_token");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+export default api;
+```
+
+### 2. Camada de Serviços por Domínio (`src/services/`)
+
+Para desacoplar as telas e componentes visuais das regras de transporte e contratos da API, o projeto organiza as chamadas em módulos de serviços dedicados (`petService.ts`, `vetPatientsService.ts`, `tutorHomeService.ts`, `vetHomeService.ts`, `consultaService.ts`, etc.). 
+
+Exemplo prático de serviço assíncrono consumindo o cliente centralizado (`src/services/vetPatientsService.ts`):
+
+```typescript
+import api from "../api/client";
+import type { Consulta, SharedPet } from "../types";
+
+export interface VetPatientItem {
+  id: string;
+  name: string;
+  species: string;
+  breed: string;
+  tutor: string;
+  ultimaConsulta: string;
+  photo?: string;
+}
+
+/**
+ * Busca os pacientes compartilhados com o veterinário autenticado e consolida a data da última consulta.
+ */
+export async function fetchVetPatients(): Promise<VetPatientItem[]> {
+  const [petsRes, consultasRes] = await Promise.all([
+    api.get<SharedPet[]>("/api/pets/shared"),
+    api.get<Consulta[]>("/api/consultas").catch(() => ({ data: [] as Consulta[] })),
+  ]);
+
+  const sharedPets = petsRes.data ?? [];
+  const consultas = consultasRes.data ?? [];
+
+  return sharedPets.map((pet) => ({
+    id: pet.id,
+    name: pet.nome,
+    species: pet.especie,
+    breed: pet.raca?.trim() || "Não informada",
+    tutor: pet.tutor_nome?.trim() || "Tutor não informado",
+    ultimaConsulta: findLatestConsultaDate(consultas, pet.id),
+    photo: pet.foto_url || undefined,
+  }));
+}
+
+/**
+ * Vincula um novo paciente ao veterinário via código de compartilhamento de 8 caracteres.
+ */
+export async function redeemPatientShareCode(code: string): Promise<void> {
+  const cleanCode = code.trim();
+  await api.post("/api/shares/redeemsharecode", JSON.stringify(cleanCode), {
+    headers: { "Content-Type": "application/json" },
+  });
+}
+```
+
+### 3. Tratamento Padronizado de Erros da API (`src/utils/apiError.ts`)
+
+As respostas de erro HTTP (ex: 400 Bad Request, 401 Unauthorized, 404 Not Found ou erros de rede) são interceptadas e normalizadas pela função utilitária `getApiErrorMessage(err, fallbackMessage)`, extraindo mensagens retornadas pelo backend (`response.data.message` ou `response.data.error`) para exibição amigável e acessível nas telas ao usuário.
 
 ---
 
