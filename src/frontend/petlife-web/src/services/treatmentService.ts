@@ -1,4 +1,4 @@
-// src/services/treatmentService.ts
+
 import api from "../api/client";
 import type { Treatment } from "../types";
 
@@ -115,5 +115,30 @@ export async function createTreatment(payload: CreateTreatmentPayload): Promise<
     };
     localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify([created, ...current]));
     return created;
+  }
+}
+
+// Adicione esta função em src/services/treatmentService.ts
+export async function updateTreatment(id: string, payload: CreateTreatmentPayload): Promise<TreatmentView> {
+  try {
+    const response = await api.put<TreatmentView>(`/api/treatments/${id}`, payload);
+    return response.data;
+  } catch (error) {
+    console.warn("API offline: atualizando tratamento localmente para demonstração.", error);
+    const current = getFallbackTreatments();
+    const updated: TreatmentView = { ...payload, id };
+    const newList = current.map((item) => (item.id === id ? updated : item));
+    localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify(newList));
+    return updated;
+  }
+}
+
+export async function deleteTreatment(id: string): Promise<void> {
+  try {
+    await api.delete(`/api/treatments/${id}`);
+  } catch (error) {
+    console.warn("API offline: removendo tratamento localmente para demonstração.", error);
+    const current = getFallbackTreatments().filter((item) => item.id !== id);
+    localStorage.setItem(FALLBACK_STORAGE_KEY, JSON.stringify(current));
   }
 }

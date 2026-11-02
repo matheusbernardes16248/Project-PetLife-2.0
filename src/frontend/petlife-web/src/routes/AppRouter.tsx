@@ -17,13 +17,13 @@ import CalendarPage from "../pages/tutor/CalendarPage";
 import LoginPage from "../pages/LoginPage";
 import AuthHandler from "../components/AuthHandler";
 import TreatmentsPage from "../pages/prontuario/TreatmentsPage";
-import TreatmentFormPage from "../pages/prontuario/TreatmentFormPage";
 import DiaryPage from "../pages/prontuario/DiaryPage";
 import DiaryFormPage from "../pages/prontuario/DiaryFormPage";
 import VaccinesPage from "../pages/prontuario/VaccinesPage";
 import ConsultasPage from "../pages/prontuario/ConsultasPage";
 import DocumentsPage from "../pages/prontuario/DocumentsPage";
 import SearchPage from "../pages/tutor/SearchPage";
+import ReportsPage from "../pages/vet/ReportsPage";
 
 function VetPatientRedirect() {
   const { petId } = useParams<{ petId: string }>();
@@ -42,10 +42,6 @@ export default function AppRouter() {
           <Route
             path="/tutor/pets/:petId/tratamentos"
             element={<TreatmentsPage />}
-          />
-          <Route
-            path="/tutor/pets/:petId/tratamentos/novo"
-            element={<TreatmentFormPage />}
           />
           <Route
             path="/tutor/pets/:petId/diario/novo"
@@ -72,10 +68,6 @@ export default function AppRouter() {
             path="/vet/pacientes/:petId/tratamentos"
             element={<TreatmentsPage />}
           />
-          <Route
-            path="/vet/pacientes/:petId/tratamentos/novo"
-            element={<TreatmentFormPage />}
-          />
           <Route path="/vet/pacientes/:petId/diario" element={<DiaryPage />} />
           <Route
             path="/vet/pacientes/:petId/vacinas"
@@ -100,6 +92,8 @@ export default function AppRouter() {
           <Route path="/vet/pacientes" element={<VetPatientsPage />} />
           <Route path="/vet" element={<VetHomePage />} />
           <Route path="/vet/*" element={<VetHomePage />} />
+
+          <Route path="/vet/relatorios" element={<ReportsPage />} />
         </Routes>
       </AuthHandler>
     </BrowserRouter>
