@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home,
   PawPrint,
@@ -7,6 +7,7 @@ import {
   Bell,
   User as UserIcon,
   FileText,
+  LogOut,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import styles from "./VetSidebar.module.css";
@@ -17,8 +18,15 @@ interface VetSidebarProps {
 
 export default function VetSidebar({ activePath }: VetSidebarProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const currentPath = activePath ?? location.pathname;
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    localStorage.removeItem("hasPickedRole");
+    navigate("/login", { replace: true });
+  };
 
   const vetName = user?.name || "Veterinário";
   const userRole = user?.crmv ? `CRMV ${user.crmv}` : "Veterinário";
@@ -68,19 +76,32 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
         })}
       </nav>
 
-      <Link to="/vet/perfil" className={styles.userFooter} title="Ver Perfil">
-        <div className={styles.avatar}>
-          {user?.imagem ? (
-            <img src={user.imagem} alt={vetName} className={styles.avatarImg} />
-          ) : (
-            <UserIcon size={20} />
-          )}
-        </div>
-        <div className={styles.userInfo}>
-          <span className={styles.userName}>{vetName}</span>
-          <span className={styles.userRole}>{userRole}</span>
-        </div>
-      </Link>
+      <div className={styles.footerContainer}>
+        <Link to="/vet/perfil" className={styles.userFooter} title="Ver Perfil">
+          <div className={styles.avatar}>
+            {user?.imagem ? (
+              <img src={user.imagem} alt={vetName} className={styles.avatarImg} />
+            ) : (
+              <UserIcon size={20} />
+            )}
+          </div>
+          <div className={styles.userInfo}>
+            <span className={styles.userName}>{vetName}</span>
+            <span className={styles.userRole}>{userRole}</span>
+          </div>
+        </Link>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className={styles.logoutBtn}
+          title="Sair"
+          aria-label="Sair"
+        >
+          <LogOut className={styles.logoutIcon} size={18} />
+          <span>Sair</span>
+        </button>
+      </div>
     </aside>
   );
 }
