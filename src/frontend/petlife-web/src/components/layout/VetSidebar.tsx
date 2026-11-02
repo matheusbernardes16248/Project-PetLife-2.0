@@ -6,6 +6,7 @@ import {
   Calendar,
   Bell,
   User as UserIcon,
+  FileText,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import styles from "./VetSidebar.module.css";
@@ -29,6 +30,7 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
     { label: "Calendário", path: "/vet/calendario", icon: Calendar },
     { label: "Notificações", path: "/vet/notificacoes", icon: Bell },
     { label: "Perfil", path: "/vet/perfil", icon: UserIcon },
+    { label: "Relatórios", path: "/vet/relatorios", icon: FileText },
   ];
 
   return (
