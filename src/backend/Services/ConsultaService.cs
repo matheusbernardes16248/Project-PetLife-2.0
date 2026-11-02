@@ -74,12 +74,19 @@ namespace PetLife.Api.Services
 
             var origem = dto.OrigemRegistro ?? OrigemRegistro.VETERINARIO;
 
-            // Somente o veterinário registra a descrição clínica (diagnóstico/registro profissional).
+            // Somente o veterinário registra os campos clínicos (diagnóstico/registro profissional).
             var descricaoClinica = dto.DescricaoClinica;
-            if (origem == OrigemRegistro.TUTOR && !string.IsNullOrWhiteSpace(descricaoClinica))
+            var temCamposClinicos =
+                !string.IsNullOrWhiteSpace(descricaoClinica)
+                || !string.IsNullOrWhiteSpace(dto.Diagnostico)
+                || !string.IsNullOrWhiteSpace(dto.Conduta)
+                || dto.PesoKg.HasValue
+                || dto.TemperaturaC.HasValue;
+
+            if (origem == OrigemRegistro.TUTOR && temCamposClinicos)
             {
                 throw new UnauthorizedAccessException(
-                    "O tutor não pode registrar descrição clínica; esse campo é exclusivo do veterinário.");
+                    "O tutor não pode registrar dados clínicos (descrição, diagnóstico, conduta, peso ou temperatura); esses campos são exclusivos do veterinário.");
             }
 
             var consulta = new Consulta
@@ -97,6 +104,11 @@ namespace PetLife.Api.Services
                 OrigemRegistro = origem,
                 AutorId = dto.AutorId,
                 DescricaoClinica = string.IsNullOrWhiteSpace(descricaoClinica) ? null : descricaoClinica.Trim(),
+                PesoKg = dto.PesoKg,
+                TemperaturaC = dto.TemperaturaC,
+                Diagnostico = string.IsNullOrWhiteSpace(dto.Diagnostico) ? null : dto.Diagnostico.Trim(),
+                Conduta = string.IsNullOrWhiteSpace(dto.Conduta) ? null : dto.Conduta.Trim(),
+                RetornoPrevisto = string.IsNullOrWhiteSpace(dto.RetornoPrevisto) ? null : dto.RetornoPrevisto.Trim(),
                 Observacoes = string.IsNullOrWhiteSpace(dto.Observacoes) ? null : dto.Observacoes.Trim(),
                 Valor = dto.Valor,
                 CriadoEm = DateTime.UtcNow
@@ -182,6 +194,31 @@ namespace PetLife.Api.Services
             if (dto.DescricaoClinica != null)
             {
                 consulta.DescricaoClinica = string.IsNullOrWhiteSpace(dto.DescricaoClinica) ? null : dto.DescricaoClinica.Trim();
+            }
+
+            if (dto.PesoKg.HasValue)
+            {
+                consulta.PesoKg = dto.PesoKg;
+            }
+
+            if (dto.TemperaturaC.HasValue)
+            {
+                consulta.TemperaturaC = dto.TemperaturaC;
+            }
+
+            if (dto.Diagnostico != null)
+            {
+                consulta.Diagnostico = string.IsNullOrWhiteSpace(dto.Diagnostico) ? null : dto.Diagnostico.Trim();
+            }
+
+            if (dto.Conduta != null)
+            {
+                consulta.Conduta = string.IsNullOrWhiteSpace(dto.Conduta) ? null : dto.Conduta.Trim();
+            }
+
+            if (dto.RetornoPrevisto != null)
+            {
+                consulta.RetornoPrevisto = string.IsNullOrWhiteSpace(dto.RetornoPrevisto) ? null : dto.RetornoPrevisto.Trim();
             }
 
             if (dto.Observacoes != null)

@@ -14,6 +14,11 @@ export interface CreateConsultaPayload {
   origem_registro?: OrigemRegistro;
   autor_id: string;
   descricao_clinica?: string | null;
+  peso_kg?: number | null;
+  temperatura_c?: number | null;
+  diagnostico?: string | null;
+  conduta?: string | null;
+  retorno_previsto?: string | null;
   observacoes?: string | null;
   valor?: number | null;
 }

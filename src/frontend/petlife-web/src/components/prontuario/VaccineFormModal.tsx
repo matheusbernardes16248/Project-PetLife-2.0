@@ -17,6 +17,8 @@ interface VaccineFormModalProps {
   vetId?: string | null;
 }
 
+const SITUACAO_OPTIONS = ["Agendada", "Pendente", "Concluída"] as const;
+
 function todayInputValue(): string {
   return new Date().toISOString().split("T")[0];
 }
@@ -34,8 +36,13 @@ export default function VaccineFormModal({
   const [dataAplicacao, setDataAplicacao] = useState(todayInputValue());
   const [fabricante, setFabricante] = useState("");
   const [lote, setLote] = useState("");
+  const [laboratorio, setLaboratorio] = useState("");
+  const [dose, setDose] = useState("");
+  const [viaAdministracao, setViaAdministracao] = useState("");
+  const [localAplicacao, setLocalAplicacao] = useState("");
   const [intervaloReforco, setIntervaloReforco] = useState("");
   const [dataProximaDose, setDataProximaDose] = useState("");
+  const [situacao, setSituacao] = useState<string>("Agendada");
   const [comprovanteUrl, setComprovanteUrl] = useState("");
   const [observacoes, setObservacoes] = useState("");
   const [alertaReforco, setAlertaReforco] = useState(true);
@@ -59,8 +66,13 @@ export default function VaccineFormModal({
       setDataAplicacao(todayInputValue());
       setFabricante("");
       setLote("");
+      setLaboratorio("");
+      setDose("");
+      setViaAdministracao("");
+      setLocalAplicacao("");
       setIntervaloReforco("");
       setDataProximaDose("");
+      setSituacao("Agendada");
       setComprovanteUrl("");
       setObservacoes("");
       setAlertaReforco(true);
@@ -92,6 +104,12 @@ export default function VaccineFormModal({
         comprovante_url: comprovanteUrl.trim() || null,
         lote: lote.trim() || null,
         fabricante: fabricante.trim() || null,
+        // Campos clínicos exclusivos do veterinário
+        laboratorio: isVet ? laboratorio.trim() || null : null,
+        dose: isVet ? dose.trim() || null : null,
+        via_administracao: isVet ? viaAdministracao.trim() || null : null,
+        local_aplicacao: isVet ? localAplicacao.trim() || null : null,
+        situacao: isVet ? situacao || null : null,
         origem_registro: isVet ? "VETERINARIO" : "TUTOR",
         alerta_reforco: alertaReforco,
         observacoes: observacoes.trim() || null,
@@ -129,7 +147,7 @@ export default function VaccineFormModal({
         <header className={styles.header}>
           <div>
             <h2 id="vaccine-modal-title" className={styles.title}>
-              Nova Vacina
+              {isVet ? "Registrar vacinação" : "Nova Vacina"}
             </h2>
             {petName && <p className={styles.subtitle}>Pet: {petName}</p>}
           </div>
@@ -145,11 +163,11 @@ export default function VaccineFormModal({
 
         <form className={styles.form} onSubmit={handleSubmit}>
           <div className={styles.body}>
-            <FormSection title="Dados da vacina" badge="Cadastro inicial">
+            <FormSection title="Dados da vacina" badge="Aplicação">
               <div className={styles.fieldRow}>
                 <div className={styles.fieldGroup}>
                   <label htmlFor="tipo" className={styles.label}>
-                    Tipo da vacina
+                    Vacina
                   </label>
                   <input
                     id="tipo"
@@ -201,9 +219,69 @@ export default function VaccineFormModal({
                   />
                 </div>
               </div>
+              {isVet && (
+                <div className={styles.fieldRow}>
+                  <div className={styles.fieldGroup}>
+                    <label htmlFor="laboratorio" className={styles.label}>
+                      Laboratório
+                    </label>
+                    <input
+                      id="laboratorio"
+                      type="text"
+                      className={styles.input}
+                      placeholder="Ex: Laboratório Nacional"
+                      value={laboratorio}
+                      onChange={(e) => setLaboratorio(e.target.value)}
+                    />
+                  </div>
+                  <div className={styles.fieldGroup}>
+                    <label htmlFor="dose" className={styles.label}>
+                      Dose
+                    </label>
+                    <input
+                      id="dose"
+                      type="text"
+                      className={styles.input}
+                      placeholder="Ex: Reforço anual"
+                      value={dose}
+                      onChange={(e) => setDose(e.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
+              {isVet && (
+                <div className={styles.fieldRow}>
+                  <div className={styles.fieldGroup}>
+                    <label htmlFor="viaAdministracao" className={styles.label}>
+                      Via de administração
+                    </label>
+                    <input
+                      id="viaAdministracao"
+                      type="text"
+                      className={styles.input}
+                      placeholder="Ex: Subcutânea"
+                      value={viaAdministracao}
+                      onChange={(e) => setViaAdministracao(e.target.value)}
+                    />
+                  </div>
+                  <div className={styles.fieldGroup}>
+                    <label htmlFor="localAplicacao" className={styles.label}>
+                      Local de aplicação
+                    </label>
+                    <input
+                      id="localAplicacao"
+                      type="text"
+                      className={styles.input}
+                      placeholder="Ex: Região interescapular"
+                      value={localAplicacao}
+                      onChange={(e) => setLocalAplicacao(e.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
             </FormSection>
 
-            <FormSection title="Reforço e próximas doses" badge="Planejamento">
+            <FormSection title="Próxima vacinação" badge="Planejamento">
               <div className={styles.fieldRow}>
                 <div className={styles.fieldGroup}>
                   <label htmlFor="intervaloReforco" className={styles.label}>
@@ -221,7 +299,7 @@ export default function VaccineFormModal({
                 </div>
                 <div className={styles.fieldGroup}>
                   <label htmlFor="dataProximaDose" className={styles.label}>
-                    Próxima dose
+                    Data prevista
                   </label>
                   <input
                     id="dataProximaDose"
@@ -232,6 +310,25 @@ export default function VaccineFormModal({
                   />
                 </div>
               </div>
+              {isVet && (
+                <div className={styles.fieldGroup}>
+                  <span className={styles.label}>Situação</span>
+                  <div className={styles.radioRow}>
+                    {SITUACAO_OPTIONS.map((opt) => (
+                      <label key={opt} className={styles.radioOption}>
+                        <input
+                          type="radio"
+                          name="situacao"
+                          value={opt}
+                          checked={situacao === opt}
+                          onChange={(e) => setSituacao(e.target.value)}
+                        />
+                        {opt}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
             </FormSection>
 
             <FormSection title="Comprovante e origem" badge="Documentação">

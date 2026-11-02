@@ -92,6 +92,11 @@ namespace PetLife.Api.Services
                 ComprovanteUrl = dto.ComprovanteUrl,
                 Lote = string.IsNullOrWhiteSpace(dto.Lote) ? null : dto.Lote.Trim(),
                 Fabricante = string.IsNullOrWhiteSpace(dto.Fabricante) ? null : dto.Fabricante.Trim(),
+                Laboratorio = string.IsNullOrWhiteSpace(dto.Laboratorio) ? null : dto.Laboratorio.Trim(),
+                Dose = string.IsNullOrWhiteSpace(dto.Dose) ? null : dto.Dose.Trim(),
+                ViaAdministracao = string.IsNullOrWhiteSpace(dto.ViaAdministracao) ? null : dto.ViaAdministracao.Trim(),
+                LocalAplicacao = string.IsNullOrWhiteSpace(dto.LocalAplicacao) ? null : dto.LocalAplicacao.Trim(),
+                Situacao = string.IsNullOrWhiteSpace(dto.Situacao) ? null : dto.Situacao.Trim(),
                 OrigemRegistro = origem,
                 AlertaReforco = dto.AlertaReforco ?? true,
                 Observacoes = string.IsNullOrWhiteSpace(dto.Observacoes) ? null : dto.Observacoes.Trim(),
@@ -174,6 +179,31 @@ namespace PetLife.Api.Services
             if (dto.Fabricante != null)
             {
                 vaccine.Fabricante = string.IsNullOrWhiteSpace(dto.Fabricante) ? null : dto.Fabricante.Trim();
+            }
+
+            if (dto.Laboratorio != null)
+            {
+                vaccine.Laboratorio = string.IsNullOrWhiteSpace(dto.Laboratorio) ? null : dto.Laboratorio.Trim();
+            }
+
+            if (dto.Dose != null)
+            {
+                vaccine.Dose = string.IsNullOrWhiteSpace(dto.Dose) ? null : dto.Dose.Trim();
+            }
+
+            if (dto.ViaAdministracao != null)
+            {
+                vaccine.ViaAdministracao = string.IsNullOrWhiteSpace(dto.ViaAdministracao) ? null : dto.ViaAdministracao.Trim();
+            }
+
+            if (dto.LocalAplicacao != null)
+            {
+                vaccine.LocalAplicacao = string.IsNullOrWhiteSpace(dto.LocalAplicacao) ? null : dto.LocalAplicacao.Trim();
+            }
+
+            if (dto.Situacao != null)
+            {
+                vaccine.Situacao = string.IsNullOrWhiteSpace(dto.Situacao) ? null : dto.Situacao.Trim();
             }
 
             if (dto.AlertaReforco.HasValue)

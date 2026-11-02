@@ -11,6 +11,11 @@ export interface CreateVaccinePayload {
   comprovante_url?: string | null;
   lote?: string | null;
   fabricante?: string | null;
+  laboratorio?: string | null;
+  dose?: string | null;
+  via_administracao?: string | null;
+  local_aplicacao?: string | null;
+  situacao?: string | null;
   origem_registro: OrigemRegistro;
   alerta_reforco: boolean;
   observacoes?: string | null;
@@ -28,7 +33,18 @@ export function formatVaccineDate(value?: string | null): string {
 }
 
 export function formatVaccineDetails(vaccine: Vaccine): string {
-  return [vaccine.fabricante, vaccine.lote ? `Lote ${vaccine.lote}` : null]
+  return [
+    vaccine.fabricante,
+    vaccine.laboratorio,
+    vaccine.lote ? `Lote ${vaccine.lote}` : null,
+    vaccine.dose,
+  ]
+    .filter((part): part is string => Boolean(part?.trim()))
+    .join(" • ");
+}
+
+export function formatVaccineApplication(vaccine: Vaccine): string {
+  return [vaccine.via_administracao, vaccine.local_aplicacao]
     .filter((part): part is string => Boolean(part?.trim()))
     .join(" • ");
 }

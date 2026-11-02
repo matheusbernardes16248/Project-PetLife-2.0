@@ -48,6 +48,13 @@
   color: var(--color-text-muted);
 }
 
+.applicationMeta {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text-light);
+  margin: -4px 0 0;
+}
+
 .reminderBadge {
   padding: 5px 14px;
   border-radius: var(--radius-pill);
