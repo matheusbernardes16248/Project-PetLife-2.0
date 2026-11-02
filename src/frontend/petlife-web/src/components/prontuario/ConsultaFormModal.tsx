@@ -25,6 +25,8 @@ const STATUS_OPTIONS: { value: StatusConsulta; label: string }[] = [
   { value: "NAO_COMPARECEU", label: "Não compareceu" },
 ];
 
+const TIPO_VET_OPTIONS = ["Rotina", "Retorno", "Emergência", "Acompanhamento"];
+
 function todayInputValue(): string {
   return new Date().toISOString().split("T")[0];
 }
@@ -38,14 +40,21 @@ export default function ConsultaFormModal({
   isVet,
   userId,
 }: ConsultaFormModalProps) {
-  const [tipoAtendimento, setTipoAtendimento] = useState("");
+  const [tipoAtendimento, setTipoAtendimento] = useState(
+    isVet ? "Rotina" : "",
+  );
   const [clinica, setClinica] = useState("");
   const [data, setData] = useState(todayInputValue());
   const [hora, setHora] = useState("");
   const [status, setStatus] = useState<StatusConsulta>("SOLICITADA");
   const [valor, setValor] = useState("");
   const [motivo, setMotivo] = useState("");
+  const [pesoKg, setPesoKg] = useState("");
+  const [temperaturaC, setTemperaturaC] = useState("");
   const [descricaoClinica, setDescricaoClinica] = useState("");
+  const [diagnostico, setDiagnostico] = useState("");
+  const [conduta, setConduta] = useState("");
+  const [retornoPrevisto, setRetornoPrevisto] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [errorDialog, setErrorDialog] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,17 +71,22 @@ export default function ConsultaFormModal({
 
   useEffect(() => {
     if (isOpen) {
-      setTipoAtendimento("");
+      setTipoAtendimento(isVet ? "Rotina" : "");
       setClinica("");
       setData(todayInputValue());
       setHora("");
-      setStatus("SOLICITADA");
+      setStatus(isVet ? "REALIZADA" : "SOLICITADA");
       setValor("");
       setMotivo("");
+      setPesoKg("");
+      setTemperaturaC("");
       setDescricaoClinica("");
+      setDiagnostico("");
+      setConduta("");
+      setRetornoPrevisto("");
       setError(null);
     }
-  }, [isOpen]);
+  }, [isOpen, isVet]);
 
   if (!isOpen) return null;
 
@@ -81,6 +95,11 @@ export default function ConsultaFormModal({
 
     if (!tipoAtendimento.trim() || !data) {
       setError("Preencha pelo menos o tipo de atendimento e a data.");
+      return;
+    }
+
+    if (isVet && !motivo.trim()) {
+      setError("Informe a queixa principal do atendimento.");
       return;
     }
 
@@ -101,6 +120,11 @@ export default function ConsultaFormModal({
         status,
         origem_registro: isVet ? "VETERINARIO" : "TUTOR",
         descricao_clinica: isVet ? descricaoClinica.trim() || null : null,
+        peso_kg: isVet && pesoKg ? Number(pesoKg) : null,
+        temperatura_c: isVet && temperaturaC ? Number(temperaturaC) : null,
+        diagnostico: isVet ? diagnostico.trim() || null : null,
+        conduta: isVet ? conduta.trim() || null : null,
+        retorno_previsto: isVet ? retornoPrevisto || null : null,
         valor: valor ? Number(valor) : null,
       });
 
@@ -132,7 +156,7 @@ export default function ConsultaFormModal({
           <header className={styles.header}>
             <div>
               <h2 id="consulta-modal-title" className={styles.title}>
-                Nova Consulta
+                {isVet ? "Registrar consulta" : "Nova Consulta"}
               </h2>
               {petName && <p className={styles.subtitle}>Pet: {petName}</p>}
             </div>
@@ -149,34 +173,71 @@ export default function ConsultaFormModal({
           <form className={styles.form} onSubmit={handleSubmit}>
             <div className={styles.body}>
               <FormSection title="Atendimento" badge="Informações principais">
-                <div className={styles.fieldRow}>
-                  <div className={styles.fieldGroup}>
-                    <label htmlFor="tipoAtendimento" className={styles.label}>
-                      Tipo de atendimento
-                    </label>
-                    <input
-                      id="tipoAtendimento"
-                      type="text"
-                      className={styles.input}
-                      placeholder="Ex: Consulta de rotina"
-                      value={tipoAtendimento}
-                      onChange={(e) => setTipoAtendimento(e.target.value)}
-                    />
+                {isVet ? (
+                  <>
+                    <div className={styles.fieldGroup}>
+                      <span className={styles.label}>Tipo de consulta</span>
+                      <div className={styles.radioRow}>
+                        {TIPO_VET_OPTIONS.map((option) => (
+                          <label key={option} className={styles.radioOption}>
+                            <input
+                              type="radio"
+                              name="tipoConsulta"
+                              value={option}
+                              checked={tipoAtendimento === option}
+                              onChange={(e) =>
+                                setTipoAtendimento(e.target.value)
+                              }
+                            />
+                            <span>{option}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <div className={styles.fieldGroup}>
+                      <label htmlFor="clinica" className={styles.label}>
+                        Clínica
+                      </label>
+                      <input
+                        id="clinica"
+                        type="text"
+                        className={styles.input}
+                        placeholder="Nome da clínica"
+                        value={clinica}
+                        onChange={(e) => setClinica(e.target.value)}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div className={styles.fieldRow}>
+                    <div className={styles.fieldGroup}>
+                      <label htmlFor="tipoAtendimento" className={styles.label}>
+                        Tipo de atendimento
+                      </label>
+                      <input
+                        id="tipoAtendimento"
+                        type="text"
+                        className={styles.input}
+                        placeholder="Ex: Consulta de rotina"
+                        value={tipoAtendimento}
+                        onChange={(e) => setTipoAtendimento(e.target.value)}
+                      />
+                    </div>
+                    <div className={styles.fieldGroup}>
+                      <label htmlFor="clinica" className={styles.label}>
+                        Clínica
+                      </label>
+                      <input
+                        id="clinica"
+                        type="text"
+                        className={styles.input}
+                        placeholder="Nome da clínica"
+                        value={clinica}
+                        onChange={(e) => setClinica(e.target.value)}
+                      />
+                    </div>
                   </div>
-                  <div className={styles.fieldGroup}>
-                    <label htmlFor="clinica" className={styles.label}>
-                      Clínica
-                    </label>
-                    <input
-                      id="clinica"
-                      type="text"
-                      className={styles.input}
-                      placeholder="Nome da clínica"
-                      value={clinica}
-                      onChange={(e) => setClinica(e.target.value)}
-                    />
-                  </div>
-                </div>
+                )}
               </FormSection>
 
               <FormSection title="Agendamento" badge="Data e valor">
@@ -244,35 +305,127 @@ export default function ConsultaFormModal({
                 </div>
               </FormSection>
 
-              <FormSection title="Descrição clínica" badge="Motivo e diagnóstico">
-                <div className={styles.fieldGroup}>
-                  <label htmlFor="motivo" className={styles.label}>
-                    Motivo
-                  </label>
-                  <input
-                    id="motivo"
-                    type="text"
-                    className={styles.input}
-                    placeholder="Motivo da consulta"
-                    value={motivo}
-                    onChange={(e) => setMotivo(e.target.value)}
-                  />
-                </div>
-                {isVet && (
+              {isVet ? (
+                <>
+                  <FormSection
+                    title="Informações clínicas"
+                    badge="Preenchido pelo veterinário"
+                  >
+                    <div className={styles.fieldGroup}>
+                      <label htmlFor="motivo" className={styles.label}>
+                        Queixa principal
+                      </label>
+                      <input
+                        id="motivo"
+                        type="text"
+                        className={styles.input}
+                        placeholder="Descreva o motivo do atendimento..."
+                        value={motivo}
+                        onChange={(e) => setMotivo(e.target.value)}
+                      />
+                    </div>
+                    <div className={styles.fieldRow}>
+                      <div className={styles.fieldGroup}>
+                        <label htmlFor="pesoKg" className={styles.label}>
+                          Peso (kg)
+                        </label>
+                        <input
+                          id="pesoKg"
+                          type="number"
+                          min={0}
+                          step="0.1"
+                          className={styles.input}
+                          placeholder="Ex: 8,5"
+                          value={pesoKg}
+                          onChange={(e) => setPesoKg(e.target.value)}
+                        />
+                      </div>
+                      <div className={styles.fieldGroup}>
+                        <label htmlFor="temperaturaC" className={styles.label}>
+                          Temperatura (°C)
+                        </label>
+                        <input
+                          id="temperaturaC"
+                          type="number"
+                          min={0}
+                          step="0.1"
+                          className={styles.input}
+                          placeholder="Ex: 38,5"
+                          value={temperaturaC}
+                          onChange={(e) => setTemperaturaC(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    <div className={styles.fieldGroup}>
+                      <label htmlFor="descricaoClinica" className={styles.label}>
+                        Exame clínico
+                      </label>
+                      <textarea
+                        id="descricaoClinica"
+                        className={styles.textarea}
+                        placeholder="Observações do veterinário..."
+                        value={descricaoClinica}
+                        onChange={(e) => setDescricaoClinica(e.target.value)}
+                      />
+                    </div>
+                    <div className={styles.fieldGroup}>
+                      <label htmlFor="diagnostico" className={styles.label}>
+                        Diagnóstico
+                      </label>
+                      <textarea
+                        id="diagnostico"
+                        className={styles.textarea}
+                        placeholder="Informe o diagnóstico ou hipótese..."
+                        value={diagnostico}
+                        onChange={(e) => setDiagnostico(e.target.value)}
+                      />
+                    </div>
+                    <div className={styles.fieldGroup}>
+                      <label htmlFor="conduta" className={styles.label}>
+                        Conduta e orientações
+                      </label>
+                      <textarea
+                        id="conduta"
+                        className={styles.textarea}
+                        placeholder="Tratamento, recomendações e cuidados..."
+                        value={conduta}
+                        onChange={(e) => setConduta(e.target.value)}
+                      />
+                    </div>
+                  </FormSection>
+
+                  <FormSection title="Retorno" badge="Acompanhamento">
+                    <div className={styles.fieldGroup}>
+                      <label htmlFor="retornoPrevisto" className={styles.label}>
+                        Retorno previsto
+                      </label>
+                      <input
+                        id="retornoPrevisto"
+                        type="date"
+                        className={styles.input}
+                        value={retornoPrevisto}
+                        onChange={(e) => setRetornoPrevisto(e.target.value)}
+                      />
+                    </div>
+                  </FormSection>
+                </>
+              ) : (
+                <FormSection title="Motivo" badge="Agendamento">
                   <div className={styles.fieldGroup}>
-                    <label htmlFor="descricaoClinica" className={styles.label}>
-                      Descrição clínica
+                    <label htmlFor="motivo" className={styles.label}>
+                      Motivo
                     </label>
-                    <textarea
-                      id="descricaoClinica"
-                      className={styles.textarea}
-                      placeholder="Diagnóstico e observações clínicas..."
-                      value={descricaoClinica}
-                      onChange={(e) => setDescricaoClinica(e.target.value)}
+                    <input
+                      id="motivo"
+                      type="text"
+                      className={styles.input}
+                      placeholder="Motivo da consulta"
+                      value={motivo}
+                      onChange={(e) => setMotivo(e.target.value)}
                     />
                   </div>
-                )}
-              </FormSection>
+                </FormSection>
+              )}
 
               {error && <p className={styles.errorMsg}>{error}</p>}
             </div>

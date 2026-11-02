@@ -94,7 +94,7 @@ describe("VaccineFormModal", () => {
     mockedCreate.mockResolvedValue(createdVaccine);
     const { onClose, onCreated } = setup();
 
-    await user.type(screen.getByLabelText("Tipo da vacina"), "V10 (Polivalente)");
+    await user.type(screen.getByLabelText("Vacina"), "V10 (Polivalente)");
     await user.clear(screen.getByLabelText("Data de aplicação"));
     await user.type(screen.getByLabelText("Data de aplicação"), "2026-10-05");
     await user.type(screen.getByLabelText("Intervalo de reforço (dias)"), "365");
@@ -111,6 +111,11 @@ describe("VaccineFormModal", () => {
         comprovante_url: null,
         lote: null,
         fabricante: null,
+        laboratorio: null,
+        dose: null,
+        via_administracao: null,
+        local_aplicacao: null,
+        situacao: null,
         origem_registro: "TUTOR",
         alerta_reforco: true,
         observacoes: null,
@@ -125,7 +130,7 @@ describe("VaccineFormModal", () => {
     const user = userEvent.setup();
     const { onClose } = setup();
 
-    await user.type(screen.getByLabelText("Tipo da vacina"), "Não salva");
+    await user.type(screen.getByLabelText("Vacina"), "Não salva");
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
 
     expect(onClose).toHaveBeenCalled();
@@ -140,7 +145,7 @@ describe("VaccineFormModal", () => {
     });
     setup({ isVet: true, vetId: "vet-1" });
 
-    await user.type(screen.getByLabelText("Tipo da vacina"), "Antirrábica");
+    await user.type(screen.getByLabelText("Vacina"), "Antirrábica");
     await user.clear(screen.getByLabelText("Data de aplicação"));
     await user.type(screen.getByLabelText("Data de aplicação"), "2026-08-10");
     await user.click(screen.getByRole("button", { name: "Salvar vacina" }));

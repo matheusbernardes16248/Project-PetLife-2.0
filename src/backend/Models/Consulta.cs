@@ -57,6 +57,21 @@ namespace PetLife.Api.Models
         [JsonPropertyName("descricao_clinica")]
         public string? DescricaoClinica { get; set; }
 
+        [JsonPropertyName("peso_kg")]
+        public decimal? PesoKg { get; set; }
+
+        [JsonPropertyName("temperatura_c")]
+        public decimal? TemperaturaC { get; set; }
+
+        [JsonPropertyName("diagnostico")]
+        public string? Diagnostico { get; set; }
+
+        [JsonPropertyName("conduta")]
+        public string? Conduta { get; set; }
+
+        [JsonPropertyName("retorno_previsto")]
+        public string? RetornoPrevisto { get; set; }
+
         [JsonPropertyName("observacoes")]
         public string? Observacoes { get; set; }
 
@@ -109,6 +124,21 @@ namespace PetLife.Api.Models
         [JsonPropertyName("descricao_clinica")]
         public string? DescricaoClinica { get; set; }
 
+        [JsonPropertyName("peso_kg")]
+        public decimal? PesoKg { get; set; }
+
+        [JsonPropertyName("temperatura_c")]
+        public decimal? TemperaturaC { get; set; }
+
+        [JsonPropertyName("diagnostico")]
+        public string? Diagnostico { get; set; }
+
+        [JsonPropertyName("conduta")]
+        public string? Conduta { get; set; }
+
+        [JsonPropertyName("retorno_previsto")]
+        public string? RetornoPrevisto { get; set; }
+
         [JsonPropertyName("observacoes")]
         public string? Observacoes { get; set; }
 
@@ -144,6 +174,21 @@ namespace PetLife.Api.Models
 
         [JsonPropertyName("descricao_clinica")]
         public string? DescricaoClinica { get; set; }
+
+        [JsonPropertyName("peso_kg")]
+        public decimal? PesoKg { get; set; }
+
+        [JsonPropertyName("temperatura_c")]
+        public decimal? TemperaturaC { get; set; }
+
+        [JsonPropertyName("diagnostico")]
+        public string? Diagnostico { get; set; }
+
+        [JsonPropertyName("conduta")]
+        public string? Conduta { get; set; }
+
+        [JsonPropertyName("retorno_previsto")]
+        public string? RetornoPrevisto { get; set; }
 
         [JsonPropertyName("observacoes")]
         public string? Observacoes { get; set; }

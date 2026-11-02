@@ -138,6 +138,27 @@
   resize: vertical;
 }
 
+.radioRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+}
+
+.radioOption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.radioOption input {
+  accent-color: var(--color-pink-medium);
+  cursor: pointer;
+}
+
 .switchRow {
   display: flex;
   align-items: center;

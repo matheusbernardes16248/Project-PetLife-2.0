@@ -1,5 +1,9 @@
 import type { Vaccine } from "../../types";
-import { formatVaccineDate, formatVaccineDetails } from "../../services/vaccineService";
+import {
+  formatVaccineDate,
+  formatVaccineDetails,
+  formatVaccineApplication,
+} from "../../services/vaccineService";
 import styles from "./VaccineCard.module.css";
 
 interface VaccineCardProps {
@@ -14,6 +18,7 @@ export default function VaccineCard({
   onDelete,
 }: VaccineCardProps) {
   const details = formatVaccineDetails(vaccine);
+  const application = formatVaccineApplication(vaccine);
   const showActions = Boolean(onEdit || onDelete);
 
   return (
@@ -26,10 +31,18 @@ export default function VaccineCard({
           <h3 className={styles.vaccineName}>{vaccine.tipo}</h3>
           {details && <span className={styles.vaccineMeta}>{details}</span>}
         </div>
-        {vaccine.alerta_reforco && (
-          <span className={styles.reminderBadge}>Reforço</span>
+        {vaccine.situacao ? (
+          <span className={styles.reminderBadge}>{vaccine.situacao}</span>
+        ) : (
+          vaccine.alerta_reforco && (
+            <span className={styles.reminderBadge}>Reforço</span>
+          )
         )}
       </div>
+
+      {application && (
+        <p className={styles.applicationMeta}>{application}</p>
+      )}
 
       <dl className={styles.datesRow}>
         <div className={styles.dateItem}>

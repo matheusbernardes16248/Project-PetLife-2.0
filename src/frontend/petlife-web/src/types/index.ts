@@ -64,6 +64,11 @@ export interface Consulta {
   origem_registro: OrigemRegistro;
   autor_id: string;
   descricao_clinica?: string | null;
+  peso_kg?: number | null;
+  temperatura_c?: number | null;
+  diagnostico?: string | null;
+  conduta?: string | null;
+  retorno_previsto?: string | null;
   observacoes?: string | null;
   valor?: number | null;
   criado_em?: string;
@@ -79,6 +84,11 @@ export interface Vaccine {
   comprovante_url?: string | null;
   lote?: string | null;
   fabricante?: string | null;
+  laboratorio?: string | null;
+  dose?: string | null;
+  via_administracao?: string | null;
+  local_aplicacao?: string | null;
+  situacao?: string | null;
   origem_registro: OrigemRegistro;
   alerta_reforco: boolean;
   observacoes?: string | null;

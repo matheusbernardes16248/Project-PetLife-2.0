@@ -41,6 +41,21 @@ namespace PetLife.Api.Models
         [JsonPropertyName("fabricante")]
         public string? Fabricante { get; set; }
 
+        [JsonPropertyName("laboratorio")]
+        public string? Laboratorio { get; set; }
+
+        [JsonPropertyName("dose")]
+        public string? Dose { get; set; }
+
+        [JsonPropertyName("via_administracao")]
+        public string? ViaAdministracao { get; set; }
+
+        [JsonPropertyName("local_aplicacao")]
+        public string? LocalAplicacao { get; set; }
+
+        [JsonPropertyName("situacao")]
+        public string? Situacao { get; set; }
+
         [JsonPropertyName("origem_registro")]
         public OrigemRegistro OrigemRegistro { get; set; } = OrigemRegistro.VETERINARIO;
 
@@ -86,6 +101,21 @@ namespace PetLife.Api.Models
         [JsonPropertyName("fabricante")]
         public string? Fabricante { get; set; }
 
+        [JsonPropertyName("laboratorio")]
+        public string? Laboratorio { get; set; }
+
+        [JsonPropertyName("dose")]
+        public string? Dose { get; set; }
+
+        [JsonPropertyName("via_administracao")]
+        public string? ViaAdministracao { get; set; }
+
+        [JsonPropertyName("local_aplicacao")]
+        public string? LocalAplicacao { get; set; }
+
+        [JsonPropertyName("situacao")]
+        public string? Situacao { get; set; }
+
         [JsonPropertyName("origem_registro")]
         public OrigemRegistro? OrigemRegistro { get; set; }
 
@@ -118,6 +148,21 @@ namespace PetLife.Api.Models
 
         [JsonPropertyName("fabricante")]
         public string? Fabricante { get; set; }
+
+        [JsonPropertyName("laboratorio")]
+        public string? Laboratorio { get; set; }
+
+        [JsonPropertyName("dose")]
+        public string? Dose { get; set; }
+
+        [JsonPropertyName("via_administracao")]
+        public string? ViaAdministracao { get; set; }
+
+        [JsonPropertyName("local_aplicacao")]
+        public string? LocalAplicacao { get; set; }
+
+        [JsonPropertyName("situacao")]
+        public string? Situacao { get; set; }
 
         [JsonPropertyName("alerta_reforco")]
         public bool? AlertaReforco { get; set; }
