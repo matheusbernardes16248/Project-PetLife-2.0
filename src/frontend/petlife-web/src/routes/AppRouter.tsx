@@ -1,4 +1,10 @@
-import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useParams,
+} from "react-router-dom";
 import HomePage from "../pages/HomePage";
 import RegisterPage from "../pages/RegisterPage";
 import RegisterRole from "../pages/RegisterRole";
@@ -16,6 +22,7 @@ import DiaryFormPage from "../pages/prontuario/DiaryFormPage";
 import VaccinesPage from "../pages/prontuario/VaccinesPage";
 import ConsultasPage from "../pages/prontuario/ConsultasPage";
 import DocumentsPage from "../pages/prontuario/DocumentsPage";
+import SearchPage from "../pages/tutor/SearchPage";
 import ReportsPage from "../pages/vet/ReportsPage";
 
 function VetPatientRedirect() {
@@ -41,10 +48,7 @@ export default function AppRouter() {
             element={<DiaryFormPage />}
           />
           <Route path="/tutor/pets/:petId/diario" element={<DiaryPage />} />
-          <Route
-            path="/tutor/pets/:petId/vacinas"
-            element={<VaccinesPage />}
-          />
+          <Route path="/tutor/pets/:petId/vacinas" element={<VaccinesPage />} />
           <Route
             path="/tutor/pets/:petId/consultas"
             element={<ConsultasPage />}
@@ -57,6 +61,7 @@ export default function AppRouter() {
           <Route path="/tutor/pets/:petId/editar" element={<PetFormPage />} />
           <Route path="/tutor/pets" element={<MyPetsPage />} />
           <Route path="/tutor/calendario" element={<CalendarPage />} />
+          <Route path="/tutor/buscar" element={<SearchPage />} />
           <Route path="/tutor" element={<TutorHomePage />} />
           <Route path="/tutor/*" element={<TutorHomePage />} />
           <Route
@@ -76,8 +81,14 @@ export default function AppRouter() {
             path="/vet/pacientes/:petId/documentos"
             element={<DocumentsPage />}
           />
-          <Route path="/vet/pacientes/novo" element={<VetPatientsPage defaultOpenNewModal={true} />} />
-          <Route path="/vet/pacientes/:petId" element={<VetPatientRedirect />} />
+          <Route
+            path="/vet/pacientes/novo"
+            element={<VetPatientsPage defaultOpenNewModal={true} />}
+          />
+          <Route
+            path="/vet/pacientes/:petId"
+            element={<VetPatientRedirect />}
+          />
           <Route path="/vet/pacientes" element={<VetPatientsPage />} />
           <Route path="/vet" element={<VetHomePage />} />
           <Route path="/vet/*" element={<VetHomePage />} />

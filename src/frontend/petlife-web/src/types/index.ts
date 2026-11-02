@@ -45,6 +45,11 @@ export interface SharedPet extends Pet {
   tutor_nome?: string | null;
 }
 
+export interface Share {
+  pet_id: string;
+  vet_id: string;
+  id: string;
+}
 export interface Consulta {
   id: string;
   pet_id: string;
