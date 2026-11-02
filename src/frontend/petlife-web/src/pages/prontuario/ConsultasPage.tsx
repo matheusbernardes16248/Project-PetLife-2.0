@@ -5,6 +5,7 @@ import ProntuarioLayout from "../../components/layout/ProntuarioLayout";
 import ConsultaCard from "../../components/prontuario/ConsultaCard";
 import ConsultaFormModal from "../../components/prontuario/ConsultaFormModal";
 import ConsultaDetailsModal from "../../components/prontuario/ConsultaDetailsModal";
+import TreatmentFormModal from "../../components/prontuario/TreatmentFormModal";
 import SiteFooter from "../../components/layout/SiteFooter";
 import { getPet } from "../../services/petService";
 import {
@@ -33,6 +34,7 @@ export default function ConsultasPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isTreatmentModalOpen, setIsTreatmentModalOpen] = useState(false);
   const [selectedConsulta, setSelectedConsulta] = useState<Consulta | null>(
     null,
   );
@@ -77,8 +79,12 @@ export default function ConsultasPage() {
     };
   }, [petId]);
 
-  const handleCreated = (consulta: Consulta) => {
+  const handleCreated = (consulta: Consulta, abrirTratamento?: boolean) => {
     setConsultas((current) => [consulta, ...current]);
+    // A consulta já foi salva. Se o vet pediu tratamento, abrimos o modal em seguida.
+    if (abrirTratamento) {
+      setIsTreatmentModalOpen(true);
+    }
   };
 
   const handleDelete = async (consulta: Consulta) => {
@@ -154,6 +160,16 @@ export default function ConsultasPage() {
         documentos={documentos.filter(
           (doc) => doc.consulta_id === selectedConsulta?.id,
         )}
+      />
+
+      <TreatmentFormModal
+        isOpen={isTreatmentModalOpen}
+        onClose={() => setIsTreatmentModalOpen(false)}
+        onSaved={() => setIsTreatmentModalOpen(false)}
+        petId={petId}
+        petName={petName}
+        isVet={isVet}
+        vetId={user?.id}
       />
     </ProntuarioLayout>
   );

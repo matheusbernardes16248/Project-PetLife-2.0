@@ -1,8 +1,12 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { X } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { X, Paperclip } from "lucide-react";
 import FormSection from "./FormSection";
 import Popup from "../common/Popup";
 import { createConsulta } from "../../services/consultaService";
+import {
+  createDocument,
+  uploadDocumentFile,
+} from "../../services/documentService";
 import { getApiErrorMessage } from "../../utils/apiError";
 import type { Consulta, StatusConsulta } from "../../types";
 import styles from "./VaccineFormModal.module.css";
@@ -10,7 +14,12 @@ import styles from "./VaccineFormModal.module.css";
 interface ConsultaFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreated: (consulta: Consulta) => void;
+  /**
+   * Chamado após a consulta ser criada com sucesso.
+   * `abrirTratamento` indica que o vet pediu para registrar um tratamento,
+   * sinalizando à página para abrir o modal de tratamento em seguida.
+   */
+  onCreated: (consulta: Consulta, abrirTratamento?: boolean) => void;
   petId: string;
   petName?: string;
   isVet: boolean;
@@ -55,6 +64,18 @@ export default function ConsultaFormModal({
   const [diagnostico, setDiagnostico] = useState("");
   const [conduta, setConduta] = useState("");
   const [retornoPrevisto, setRetornoPrevisto] = useState("");
+
+  // Anexo de documento (opcional): se o vet anexar, salva vinculado à consulta
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [docTitulo, setDocTitulo] = useState("");
+  const [docTipo, setDocTipo] = useState("Exame");
+  const [docArquivoUrl, setDocArquivoUrl] = useState("");
+  const [docFileName, setDocFileName] = useState("");
+  const [isUploading, setIsUploading] = useState(false);
+
+  // Bloco opcional: ao salvar, abrir o modal de tratamento (a consulta é salva antes)
+  const [incluirTratamento, setIncluirTratamento] = useState(false);
+
   const [error, setError] = useState<string | null>(null);
   const [errorDialog, setErrorDialog] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -84,9 +105,40 @@ export default function ConsultaFormModal({
       setDiagnostico("");
       setConduta("");
       setRetornoPrevisto("");
+      setDocTitulo("");
+      setDocTipo("Exame");
+      setDocArquivoUrl("");
+      setDocFileName("");
+      setIsUploading(false);
+      setIncluirTratamento(false);
       setError(null);
     }
   }, [isOpen, isVet]);
+
+  const handleFileSelected = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    setIsUploading(true);
+    setDocFileName(file.name);
+    try {
+      const url = await uploadDocumentFile(file);
+      setDocArquivoUrl(url);
+      if (!docTitulo.trim()) {
+        setDocTitulo(file.name.replace(/\.[^/.]+$/, ""));
+      }
+    } catch (err) {
+      console.error("Erro ao enviar arquivo:", err);
+      setDocFileName("");
+      setErrorDialog(
+        getApiErrorMessage(
+          err,
+          "Não foi possível enviar o arquivo. Tente novamente.",
+        ),
+      );
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -128,7 +180,23 @@ export default function ConsultaFormModal({
         valor: valor ? Number(valor) : null,
       });
 
-      onCreated(created);
+      // Documento anexado (opcional): salvo automaticamente ligado à consulta.
+      // Título = nome do arquivo (preenchido no upload); tipo padrão "Exame".
+      if (isVet && docArquivoUrl.trim()) {
+        await createDocument({
+          pet_id: petId,
+          usuario_id: userId ?? "",
+          perfil_autor: "Veterinário",
+          consulta_id: created.id,
+          titulo: docTitulo.trim() || docFileName || "Documento da consulta",
+          tipo_doc: docTipo.trim() || "Exame",
+          arquivo_url: docArquivoUrl.trim(),
+        });
+      }
+
+      // Consulta já salva. Se o vet pediu tratamento, sinaliza para a página
+      // abrir o modal de tratamento em seguida.
+      onCreated(created, isVet && incluirTratamento);
       onClose();
     } catch (err) {
       console.error("Erro ao salvar consulta:", err);
@@ -408,6 +476,73 @@ export default function ConsultaFormModal({
                       />
                     </div>
                   </FormSection>
+
+                  <FormSection title="Documento" badge="Opcional">
+                    <div className={styles.fieldGroup}>
+                      <span className={styles.label}>
+                        Anexar um documento a esta consulta
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.dropzone}
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <Paperclip size={22} />
+                        <span>
+                          {isUploading
+                            ? "Enviando..."
+                            : docFileName || "Clique para anexar (PDF, JPG ou PNG)"}
+                        </span>
+                      </button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        style={{ display: "none" }}
+                        onChange={(e) =>
+                          handleFileSelected(e.target.files?.[0])
+                        }
+                      />
+                      <p className={styles.helperText}>
+                        Opcional. Se anexar, o documento será salvo automaticamente
+                        vinculado a esta consulta.
+                      </p>
+                    </div>
+                  </FormSection>
+
+                  <FormSection title="Tratamento" badge="Opcional">
+                    <div className={styles.fieldGroup}>
+                      <span className={styles.label}>
+                        Adicionar um tratamento nesta consulta?
+                      </span>
+                      <div className={styles.radioRow}>
+                        <label className={styles.radioOption}>
+                          <input
+                            type="radio"
+                            name="incluirTratamento"
+                            checked={incluirTratamento}
+                            onChange={() => setIncluirTratamento(true)}
+                          />
+                          <span>Sim</span>
+                        </label>
+                        <label className={styles.radioOption}>
+                          <input
+                            type="radio"
+                            name="incluirTratamento"
+                            checked={!incluirTratamento}
+                            onChange={() => setIncluirTratamento(false)}
+                          />
+                          <span>Não</span>
+                        </label>
+                      </div>
+                      {incluirTratamento && (
+                        <p className={styles.helperText}>
+                          A consulta será salva e, em seguida, abriremos o
+                          formulário de tratamento para você preencher.
+                        </p>
+                      )}
+                    </div>
+                  </FormSection>
                 </>
               ) : (
                 <FormSection title="Motivo" badge="Agendamento">
@@ -443,7 +578,11 @@ export default function ConsultaFormModal({
                 className={styles.submitBtn}
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Salvando..." : "Salvar consulta"}
+                {isSubmitting
+                  ? "Salvando..."
+                  : isVet && incluirTratamento
+                    ? "Salvar e adicionar tratamento"
+                    : "Salvar consulta"}
               </button>
             </footer>
           </form>

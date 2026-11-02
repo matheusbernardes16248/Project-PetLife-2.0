@@ -159,6 +159,35 @@
   cursor: pointer;
 }
 
+.dropzone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  width: 100%;
+  padding: var(--space-lg);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: #fafafa;
+  color: var(--color-text-muted);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.dropzone:hover {
+  border-color: var(--color-pink-medium);
+  background-color: #fff5fa;
+}
+
+.helperText {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text-muted);
+  margin: var(--space-sm) 0 0;
+}
+
 .switchRow {
   display: flex;
   align-items: center;
