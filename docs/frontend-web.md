@@ -25,19 +25,20 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 - **Autoria Git**: Indica se há commits desse estudante nos arquivos da tarefa.
 
 **Atividades Semanais desta Etapa** (ver [Cronograma do Semestre](contexto.md#-cronograma-do-semestre-semana--periodo)):
+
 - `ATV3.1` — Desenvolvimento de Funcionalidades - Web (Semanas 10 a 12)
 - `ATV3.2` — Testes - Front-End Web (Semana 13)
 
-| Rubrica Curricular | ID Tarefa | Atividade Semanal | Descrição Detalhada da Tarefa | Estudante Responsável | GitHub Username | Status de Entrega | Evidência/Seção Temática | Autoria Git |
-| :---: | :---: | :---: | :--- | :--- | :---: | :---: | :--- | :---: |
-| **H37b** | `T3.1` | `ATV3.1` | Configuração do Projeto Web (Create React App, Vite, etc.) | [Nome do Aluno 1] | `username1` | `⌛ Não Iniciado` | [Instalação/README](src/frontend/README.md) | [ ] |
-| **H37b** | `T3.2` | `ATV3.1` | Estilização Global, Layout Base Responsivo e Temas (CSS) | [Nome do Aluno 2] | `username2` | `⌛ Não Iniciado` | [Seção 1.2](#12-estilizacao-e-design-sistema) | [ ] |
-| **H37b** | `T3.3` | `ATV3.1` | Desenvolvimento das Telas Chaves (Home, Cadastro, Dashboards) | [Nome do Aluno 3] | `username3` | `⌛ Não Iniciado` | [Seção 2.1](#21-telas-implementadas) | [ ] |
-| **H35b** | `T3.4` | `ATV3.1` | Consumo Assíncrono da API backend (Services HTTP / Axios) | [Nome do Aluno 4] | `username4` | `⌛ Não Iniciado` | [Seção 3.2](#32-servicos-de-chamada-a-api) | [ ] |
-| **H37b** | `T3.5` | `ATV3.1` | Gerenciamento de Estado Global do Cliente (Auth, Rotas Privadas) | [Nome do Aluno 5] | `username5` | `⌛ Não Iniciado` | [Seção 2.2](#22-rotas-e-estado-de-autenticacao) | [ ] |
-| **H37c** | `T3.6` | `ATV3.2` | Desenvolvimento de Testes Modernos (Jest / Testing Library / Cypress) | [Nome do Aluno 6] | `username6` | `⌛ Não Iniciado` | [Seção 4.1](#41-arquivos-de-testes) | [ ] |
-| **H35c** | `T3.7` | `ATV3.1` | Configuração de Build, Otimização (Assets, Caching) e Docker | [Nome do Aluno 1] | `username1` | `⌛ Não Iniciado` | [Seção 5.1](#51-conteinerisacao-da-aplicacao-web) | [ ] |
-| **H37c** | `T3.8` | `ATV3.2` | Proposta de Implantação e Pipeline de CI/CD Web | [Nome do Aluno 5] | `username5` | `⌛ Não Iniciado` | [Seção 5.2](#52-proposta-de-infraestrutura-de-deploy-e-automacao-de-builds) | [ ] |
+| Rubrica Curricular | ID Tarefa | Atividade Semanal | Descrição Detalhada da Tarefa                                                                                          | Estudante Responsável | GitHub Username | Status de Entrega | Evidência/Seção Temática                                                    | Autoria Git |
+| :----------------: | :-------: | :---------------: | :--------------------------------------------------------------------------------------------------------------------- | :-------------------- | :-------------: | :---------------: | :-------------------------------------------------------------------------- | :---------: |
+|      **H37b**      |  `T3.1`   |     `ATV3.1`      | Configuração do Projeto Web (Create React App, Vite, etc.)                                                             | [Nome do Aluno 1]     |   `username1`   | `⌛ Não Iniciado` | [Instalação/README](src/frontend/README.md)                                 |     [ ]     |
+|      **H37b**      |  `T3.2`   |     `ATV3.1`      | Estilização Global, Layout Base Responsivo e Temas (CSS)                                                               | [Nome do Aluno 2]     |   `username2`   | `⌛ Não Iniciado` | [Seção 1.2](#12-estilizacao-e-design-sistema)                               |     [ ]     |
+|      **H37b**      |  `T3.3`   |     `ATV3.1`      | Desenvolvimento das Telas (Home Page de Tutor e veterinário, CRUD completo de Pet, Listagem de Pets de um veterinário) | Lucas Costa           | `Lucasmirandac` |   `✔️ Entregue`   | [Seção 2.1](#21-telas-implementadas)                                        |     [X]     |
+|      **H35b**      |  `T3.4`   |     `ATV3.1`      | Consumo Assíncrono da API backend (Services HTTP / Axios)                                                              | [Nome do Aluno 4]     |   `username4`   | `⌛ Não Iniciado` | [Seção 3.2](#32-servicos-de-chamada-a-api)                                  |     [ ]     |
+|      **H37b**      |  `T3.5`   |     `ATV3.1`      | Gerenciamento de Estado Global do Cliente (Auth, Rotas Privadas)                                                       | [Nome do Aluno 5]     |   `username5`   | `⌛ Não Iniciado` | [Seção 2.2](#22-rotas-e-estado-de-autenticacao)                             |     [ ]     |
+|      **H37c**      |  `T3.6`   |     `ATV3.2`      | Desenvolvimento de Testes Modernos (Jest / Testing Library / Cypress)                                                  | [Nome do Aluno 6]     |   `username6`   | `⌛ Não Iniciado` | [Seção 4.1](#41-arquivos-de-testes)                                         |     [ ]     |
+|      **H35c**      |  `T3.7`   |     `ATV3.1`      | Configuração de Build, Otimização (Assets, Caching) e Docker                                                           | [Nome do Aluno 1]     |   `username1`   | `⌛ Não Iniciado` | [Seção 5.1](#51-conteinerisacao-da-aplicacao-web)                           |     [ ]     |
+|      **H37c**      |  `T3.8`   |     `ATV3.2`      | Proposta de Implantação e Pipeline de CI/CD Web                                                                        | [Nome do Aluno 5]     |   `username5`   | `⌛ Não Iniciado` | [Seção 5.2](#52-proposta-de-infraestrutura-de-deploy-e-automacao-de-builds) |     [ ]     |
 
 ---
 
@@ -53,21 +54,51 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 
 # 2. Desenvolvimento de Páginas e Componentes
 
-*(Esta seção atende diretamente à rubrica **H37b**)*
+_(Esta seção atende diretamente à rubrica **H37b**)_
 
 Abaixo detalhe como as interfaces visuais foram implementadas nos diretórios de código em [src/frontend/](src/frontend/).
 
 ## 2.1. Telas Implementadas
 
-Descreva as telas desenvolvidas e como elas interagem com os fluxos operacionais planejados.
+Abaixo estão detalhadas as telas chaves desenvolvidas para os dois perfis da aplicação (**Tutor** e **Veterinário**), além da arquitetura de navegação e layout responsivo implementados em `src/frontend/petlife-web/src/`:
 
-*   **Página 1: Login / Cadastro Administrativo**: [Explique o funcionamento da tela, indicando os campos de controle e o que ocorre quando há a submissão de dados.]
-*   **Página 2: Dashboard de Soluções**: ...
+- **Tela 1: Dashboard do Tutor (`TutorHomePage` — `/tutor`)**:
+  ![alt text](home_page_tutor.png)
+  - **Objetivo**: Centralizar as informações prioritárias de saúde dos pets sob responsabilidade do tutor autenticado.
+  - **Controles e Recursos**:
+    - Saudação dinâmica personalizada com o primeiro nome do usuário logado.
+    - Botão de Notificações com badge contador de alertas não lidos integrados ao backend.
+    - Card do **Pet do Dia / Pet em Destaque** (`FeaturedPetCard`), exibindo foto, espécie, raça, idade, peso e lembrete da próxima vacina e medicação ativa.
+    - Grade de **Alertas e Notificações** (`AlertsList`) com códigos visuais de urgência.
+    - Feed de **Atualizações Clínicas Recentes** (`VetUpdatesList`) informando laudos e vacinas recém-registradas pelo veterinário.
+    - Botão de encerramento de sessão (**Sair/Logout**), acionando limpeza de credenciais no `AuthContext` e redirecionando para a tela de login.
 
-*Insira ou anexe Screenshots funcionais do sistema rodando:*
-```
-[Insira aqui imagens das telas navegáveis na Web para evidência física]
-```
+- **Tela 2: Dashboard do Veterinário (`VetHomePage` — `/vet`)**:
+  ![alt text](home_page_vet.png)
+  - **Objetivo**: Apresentar um panorama operacional consolidado dos pacientes clínicos sob responsabilidade do médico veterinário.
+  - **Controles e Recursos**:
+    - Saudação profissional com identificação do médico e exibição do CRMV.
+    - Card métrico destacando o total de pacientes ativos sob cuidado clínico.
+    - Barra de busca preditiva em tempo real permitindo filtrar pacientes instantaneamente por nome do pet, tutor, espécie ou raça.
+    - Grid responsivo de cards de pacientes (`VetPatientCard`), contendo link de navegação direta para o prontuário eletrônico completo.
+    - Acesso a notificações e botão de logout no cabeçalho superior.
+
+- **Tela 3: Gestão de Pacientes Veterinários (`VetPatientsPage` — `/vet/pacientes`)**:
+  ![alt text](gestao_de_pacientes.png)
+  - **Objetivo**: Painel administrativo detalhado para controle de todos os pacientes vinculados ao veterinário e vinculação de novos animais.
+  - **Controles e Recursos**:
+    - Tabela estruturada com avatar/foto do pet, espécie, raça, tutor responsável e registro da data da última consulta.
+    - Filtro de busca textual abrangente (nome, tutor, espécie).
+    - Botão de ação rápida **Abrir Prontuário** direcionando para as abas clínicas (`/vet/pacientes/:petId/consultas`).
+    - Modal de **Novo Paciente**: formulário interativo para resgate do código alfanumérico de compartilhamento (8 caracteres) gerado pelo tutor, consumindo a rota assíncrona de vinculação com feedback de sucesso/erro e atualização imediata da listagem.
+
+- **Estrutura de Layout Base e Navegação (`Sidebar`, `VetSidebar`, `TutorLayout`, `VetLayout`)**:
+  ![alt text](sidebar.png)
+  - **Objetivo**: Garantir navegação consistente, intuitiva e acessível em 100% das páginas da aplicação web.
+  - **Controles e Recursos**:
+    - Barra lateral persistente (`aside`) com estilização diferenciada por perfil (gradiente alaranjado/rosa para Tutores e ciano/azul para Veterinários).
+    - Menu de navegação com indicação visual de rota ativa.
+    - Rodapé integrado com avatar do usuário, nome, perfil/CRMV e **botão de Logout universal** com confirmação de limpeza de sessão.
 
 ## 2.2. Rotas e Estado de Autenticação
 
@@ -77,24 +108,41 @@ Descreva as telas desenvolvidas e como elas interagem com os fluxos operacionais
 
 # 3. Fluxo de Dados e Integração com Backend
 
-*(Esta seção atende diretamente à rubrica **H35b**)*
+_(Esta seção atende diretamente à rubrica **H35b**)_
 
 ## 3.1. Arquitetura de Comunicação Cliente-Servidor
 
 ```mermaid
 sequenceDiagram
-    participant Browser as Front-end (Navegador)
-    participant AuthContext as Estado (SPA Context)
-    participant Backend as API Gateway (Backend)
-    participant DB as Banco de Dados
-    
-    Browser->>AuthContext: Inicializa Aplicação
-    AuthContext->>Browser: Verifica existência de Token no LocalStorage
-    Browser->>Backend: Requisição HTTP POST /api/v1/auth/login
-    Backend->>DB: Valida credenciais do Usuário
-    DB-->>Backend: Sucesso
-    Backend-->>Browser: Retorna JWT Token e Perfil
-    Browser->>AuthContext: Atualiza Estado da Sessão (Token)
+    autonumber
+    actor User as Usuário (Tutor/Vet)
+    participant Browser as Front-end (React SPA)
+    participant Auth as AuthContext (LocalStorage)
+    participant Axios as Cliente HTTP (Axios Interceptor)
+    participant API as PetLife API (ASP.NET Core)
+    participant DB as Banco de Dados (MongoDB)
+
+    %% 1. Autenticação e Emissão de Token
+    Note over User, DB: Fluxo 1: Autenticação de Usuário e Inicialização de Sessão
+    User->>Browser: Preenche e-mail e senha no formulário (/login)
+    Browser->>API: POST /api/users/login { Email, Password }
+    API->>DB: Busca usuário e valida hash de senha (BCrypt)
+    DB-->>API: Documento do usuário validado
+    API->>API: Emite JWT assinado com Claims (id, email, role, crmv)
+    API-->>Browser: Resposta 200 OK { token, user }
+    Browser->>Auth: login(user, token) -> Grava "petlife_token" no LocalStorage
+    Auth-->>Browser: Redireciona para o dashboard conforme o perfil (/tutor ou /vet)
+
+    %% 2. Consumo de Rotas Protegidas com Injeção de JWT
+    Note over User, DB: Fluxo 2: Consumo Assíncrono de Rotas Protegidas (Ex: Listagem de Pets/Pacientes)
+    Browser->>Axios: Dispara chamada de serviço (ex: listPets / fetchVetPatients)
+    Axios->>Auth: Interceptor de request lê "petlife_token" do LocalStorage
+    Axios->>API: GET /api/pets (Headers: Authorization: Bearer <token>)
+    API->>API: Middleware JWT valida assinatura e permissão do usuário
+    API->>DB: Executa consulta filtrada pelo ID do usuário autenticado
+    DB-->>API: Retorna coleção de dados
+    API-->>Axios: Resposta 200 OK (JSON)
+    Axios-->>Browser: Atualiza o estado React e renderiza os componentes
 ```
 
 ## 3.2. Serviços de Chamada à API
@@ -105,27 +153,30 @@ sequenceDiagram
 
 # 4. Estratégia e Relatório de Testes Web
 
-*(Esta seção atende diretamente à rubrica **H37c**)*
+_(Esta seção atende diretamente à rubrica **H37c**)_
 
 [Descreva como a qualidade da interface e a resiliência a bugs foram validadas no projeto Web. Indique que ferramentas foram aplicadas para rodar os testes localmente.]
 
 ## 4.1. Arquivos de Testes
 
-- **Ferramenta de Asserção de Interface**: (Ex: `Jest`, `React Testing Library`, `Cypress`, `Playwright`).
-- **Comando de Execução**: `npm run test` ou `npm run cypress:run`.
+- **Ferramenta de Asserção de Interface**: `Vitest` + `@testing-library/react` + `@testing-library/user-event`.
+- **Comando de Execução**: `npm test -- --run`
 
-### Tabela de Cobertura de Testes Web:
+### Tabela de Cobertura de Testes Web (Telas Chaves e Componentes de Layout):
 
-| Componente Web | Tipo de Teste (Unitário/E2E) | Cenário de Teste Validado | Status da Suíte |
-| :--- | :--- | :--- | :---: |
-| **Formulário de Entrada** | Unitário | Validação de preenchimento, e-mail inválido, botão desabilitado | ✔️ Passou |
-| **Integração de Compra** | E2E | Fluxo completo desde seleção de item, autenticação até sucesso | ✔️ Passou |
+| Componente Web / Página        | Tipo de Teste         | Cenário de Teste Validado                                                                                                                                      |   Status da Suíte    |
+| :----------------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------: |
+| **`TutorHomePage`**            | Unitário / Integração | Renderização de sidebar, saudação personalizada, badge de notificações, card de destaque do pet e feeds de alertas e atualizações                              | ✔️ Passou (6 testes) |
+| **`VetHomePage`**              | Unitário / Integração | Exibição de cabeçalho com CRMV, estatística total de pacientes sob cuidados, barra de busca com filtragem dinâmica e listagem de pacientes                     | ✔️ Passou (7 testes) |
+| **`VetPatientsPage`**          | Unitário / Integração | Tabela de pacientes com busca por nome/espécie/tutor, link para prontuário, abertura e validação de modal com código de compartilhamento e tratamento de erros | ✔️ Passou (7 testes) |
+| **`Sidebar` (Tutor)**          | Unitário              | Navegação completa por links ativos, renderização do avatar/nome do tutor e disparo da rotina de encerramento de sessão (Logout)                               | ✔️ Passou (2 testes) |
+| **`VetSidebar` (Veterinário)** | Unitário              | Links de navegação clínica, dados profissionais (CRMV) e disparo da função de Logout e redirecionamento para login                                             | ✔️ Passou (2 testes) |
 
 ---
 
 # 5. Instruções de Implantação e DevOps Web
 
-*(Esta seção atende diretamente à rubrica **H35c**)*
+_(Esta seção atende diretamente à rubrica **H35c**)_
 
 ## 5.1. Conteinerização da Aplicação Web
 
@@ -149,7 +200,6 @@ Abaixo, apresente a proposta teórica de como o build de produção seria gerido
 
 [Registre as fontes técnicas, documentação de frameworks (React, Angular) ou livros sobre usabilidade que inspiraram a solução.]
 
-1. **NIELSEN, Jakob**. *Projetando Websites*: Usabilidade Desenvolvido por Jakob Nielsen. Rio de Janeiro: Campus, 2000.
-2. **KRUG, Steve**. *Não me faça pensar*: Uma abordagem de bom senso à usabilidade na Web. Rio de Janeiro: Alta Books, 2014.
+1. **NIELSEN, Jakob**. _Projetando Websites_: Usabilidade Desenvolvido por Jakob Nielsen. Rio de Janeiro: Campus, 2000.
+2. **KRUG, Steve**. _Não me faça pensar_: Uma abordagem de bom senso à usabilidade na Web. Rio de Janeiro: Alta Books, 2014.
 3. [Adicione referências de documentação oficial de frameworks e CSS utilizados].
-
