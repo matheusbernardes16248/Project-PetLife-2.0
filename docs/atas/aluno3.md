@@ -2,8 +2,8 @@
 
 Este portal registra a participação real do estudante, seu progresso em cada rubrica do projeto e os pareceres de feedback estruturados de acordo com as entregas planejadas.
 
-- **Nome Completo**: *Aguardando preenchimento em STUDENTS.md*
-- **Usuário do GitHub**: *Aguardando preenchimento em STUDENTS.md*
+- **Nome Completo**: Lucas Costa
+- **Usuário do GitHub**: `Lucasmirandac`
 
 ---
 
@@ -18,10 +18,10 @@ O progresso é atualizado estruturadamente pelo avaliador de acordo com a integr
 | **H35b** | Desenvolver Arq. Distribuída | `0%` | - | ❌ Pendente |
 | **H35c** | Gerenciar Arq. (Testes/Deploy) | `0%` | - | ❌ Pendente |
 | **H36a** | Planejar APIs e Web Services | `0%` | - | ❌ Pendente |
-| **H36b** | Desenvolver APIs e Web Services | `0%` | - | ❌ Pendente |
+| **H36b** | Desenvolver APIs e Web Services | `100%` | [Endpoints Pet e Diário](docs/backend-apis.md) | ✔️ Concluído |
 | **H36c** | Gerenciar APIs (Testes/Deploy) | `0%` | - | ❌ Pendente |
 | **H37a** | Planejar Aplicação Web | `0%` | - | ❌ Pendente |
-| **H37b** | Desenvolver Aplicação Web | `0%` | - | ❌ Pendente |
+| **H37b** | Desenvolver Aplicação Web | `100%` | [Telas Chaves Web](docs/frontend-web.md#21-telas-implementadas) | ✔️ Concluído |
 | **H37c** | Gerenciar Aplicação Web (Testes/Deploy) | `0%` | - | ❌ Pendente |
 | **H38a** | Planejar Aplicação Móvel | `0%` | - | ❌ Pendente |
 | **H38b** | Desenvolver Aplicação Móvel | `0%` | - | ❌ Pendente |
@@ -49,17 +49,17 @@ Espaço de controle onde constam as atividades de cada etapa, as rubricas associ
 
 ### ⚙️ ETAPA 2 - Desenvolvimento de APIs e Persistência Backend
 *   **Atividade 2.3: Construção de Endpoints de APIs / Lógica CRUD** (Rubrica **H36b**)
-    *   *Percentual de Conclusão*: `0%`
-    *   *Evidência*: (Ex: Codificação dos controllers, rotas e mapeamento de payloads em src/backend/)
-    *   *Feedback*: Aguardando a estruturação física das funções de persistência e recursos das rotas lógicas.
+    *   *Percentual de Conclusão*: `100%`
+    *   *Evidência*: [Endpoints Pet e Diário em docs/backend-apis.md](docs/backend-apis.md#3-especificacao-avancada-de-endpoints)
+    *   *Feedback*: Endpoints de pets, upload de fotos e diário implementados e testados com sucesso.
 
 ---
 
 ### 💻 ETAPA 3 - Interface Web Responsiva e Integração de APIs
 *   **Atividade 3.3: Construção das Telas Chaves da Aplicação Web** (Rubrica **H37b**)
-    *   *Percentual de Conclusão*: `0%`
-    *   *Evidência*: (Ex: Codificação de views, controllers ou componentes com estados em src/frontend/)
-    *   *Feedback*: Aguardando a criação e acoplamento estutural de páginas web de interação da console.
+    *   *Percentual de Conclusão*: `100%`
+    *   *Evidência*: [Telas Chaves em docs/frontend-web.md](docs/frontend-web.md#21-telas-implementadas) (TutorHomePage, VetHomePage, VetPatientsPage, Layouts e Sidebars com logout integrado em src/frontend/petlife-web/)
+    *   *Feedback*: Telas chaves desenvolvidas com componentes reutilizáveis, consumo de APIs assíncronas e suíte de testes unitários com Vitest e Testing Library aprovada.
 
 ---
 
