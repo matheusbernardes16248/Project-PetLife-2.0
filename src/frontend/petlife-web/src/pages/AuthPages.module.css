@@ -1,0 +1,175 @@
+/* Layout compartilhado pelas telas de Login e Cadastro:
+   lado esquerdo com gradiente da marca, lado direito com o formulário. */
+
+.page {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.brandSide {
+  flex: 1;
+  background: var(--gradient-brand);
+  color: var(--color-white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-3xl);
+}
+
+.brandLogo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-primary);
+  margin-bottom: var(--space-2xl);
+}
+
+.brandLogoIcon {
+  width: 32px;
+  height: 32px;
+}
+
+.brandTitle {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-primary);
+  margin: 0 0 var(--space-md);
+}
+
+.brandSubtitle {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-secondary);
+  opacity: 0.9;
+  max-width: 340px;
+}
+
+.formSide {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3xl);
+  background: var(--color-white);
+}
+
+.formCard {
+  width: 100%;
+  max-width: 400px;
+}
+
+.formTitle {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-primary);
+  color: var(--color-text);
+  margin: 0 0 var(--space-xs);
+}
+
+.formSubtitle {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text-light);
+  margin: 0 0 var(--space-2xl);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-primary);
+  color: var(--color-text);
+}
+
+.input {
+  width: 100%;
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  background-color: var(--color-white);
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input::placeholder {
+  color: var(--color-text-light);
+}
+
+.input:focus {
+  border-color: var(--color-pink-medium);
+  box-shadow: 0 0 0 3px rgba(244, 53, 155, 0.12);
+}
+
+.submitBtn {
+  margin-top: var(--space-sm);
+  width: 100%;
+  background: var(--gradient-brand);
+  color: var(--color-white);
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 13px;
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-primary);
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.submitBtn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.submitBtn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.footerText {
+  margin-top: var(--space-lg);
+  text-align: center;
+  font-size: var(--font-size-sm);
+}
+
+.footerLink {
+  background: none;
+  border: none;
+  color: var(--color-pink-medium);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-primary);
+  cursor: pointer;
+  padding: 0;
+}
+
+.footerLink:hover {
+  text-decoration: underline;
+}
+
+.errorMsg {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-danger);
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .brandSide {
+    display: none;
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
-import { Bell, Search } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Bell, Search, LogOut } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import VetLayout from "../../components/layout/VetLayout";
 import VetPatientCard from "../../components/vet/VetPatientCard";
@@ -11,13 +11,20 @@ import {
 import styles from "./VetHomePage.module.css";
 
 export default function VetHomePage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [data, setData] = useState<VetHomeData | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const vetName = user?.name || "Veterinário";
+
+  const handleLogout = () => {
+    logout();
+    localStorage.removeItem("hasPickedRole");
+    navigate("/login", { replace: true });
+  };
 
   useEffect(() => {
     if (!user?.id) {
@@ -73,19 +80,32 @@ export default function VetHomePage() {
         <header className={styles.topHeader}>
           <h1 className={styles.greetingTitle}>Bem-vinda, {vetName}</h1>
 
-          <Link
-            to="/vet/notificacoes"
-            className={styles.notificationBtn}
-            aria-label="Notificações"
-            title="Notificações"
-          >
-            <Bell size={20} />
-            {data && data.unreadNotificationsCount > 0 && (
-              <span className={styles.badge}>
-                {data.unreadNotificationsCount}
-              </span>
-            )}
-          </Link>
+          <div className={styles.headerActions}>
+            <Link
+              to="/vet/notificacoes"
+              className={styles.notificationBtn}
+              aria-label="Notificações"
+              title="Notificações"
+            >
+              <Bell size={20} />
+              {data && data.unreadNotificationsCount > 0 && (
+                <span className={styles.badge}>
+                  {data.unreadNotificationsCount}
+                </span>
+              )}
+            </Link>
+
+            <button
+              type="button"
+              className={styles.logoutBtn}
+              onClick={handleLogout}
+              aria-label="Sair"
+              title="Sair"
+            >
+              <LogOut size={18} />
+              <span>Sair</span>
+            </button>
+          </div>
         </header>
 
         {loading && <p className={styles.statusMessage}>Carregando...</p>}
