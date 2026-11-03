@@ -427,27 +427,25 @@ O Prontuário Pet Inteligente foi concebido sob o modelo de Aplicação Distribu
 flowchart TD
     subgraph clientes [Clientes]
         mobile["Aplicativo mobile<br/>Expo / React Native"]
-        web["Aplicação web<br/>Next.js"]
+        web["Aplicação web<br/>React (Vite)"]
     end
 
-    subgraph backend [Backend]
-        api["API REST<br/>.NET"]
-        domain["Serviços de domínio<br/>Pets e permissões"]
+    subgraph backend [Backend .NET]
+        api["API REST<br/>ASP.NET Core"]
+        auth["Autenticação & Identity<br/>ASP.NET Core Identity + JWT"]
+        domain["Serviços de domínio<br/>Pets, Prontuários e Permissões"]
         scheduler["Scheduler<br/>Jobs agendados"]
     end
 
     subgraph externos [Serviços externos]
-        keycloak["Keycloak<br/>OIDC / JWT"]
         mongo["MongoDB Atlas<br/>Banco principal"]
         cloudinary["Cloudinary<br/>Upload assinado"]
         notify["Notificações<br/>FCM + SendGrid"]
     end
 
-    mobile -->|"HTTPS / REST + JWT"| api
-    web -->|"HTTPS / REST + JWT"| api
-    mobile -->|"OIDC"| keycloak
-    web -->|"OIDC"| keycloak
-    api --> keycloak
+    mobile -->|"HTTPS / REST (JSON + JWT)"| api
+    web -->|"HTTPS / REST (JSON + JWT)"| api
+    api --> auth
     api --> domain
     api --> scheduler
     domain --> mongo
@@ -455,49 +453,48 @@ flowchart TD
     scheduler --> notify
 ```
 
-### App Mobile: Expo / React Native 
+### App Mobile: Expo / React Native
 
 Justificativa: O público-alvo de tutores necessita de uma solução nativa e fluida para o uso cotidiano no smartphone (registro de sintomas no Diário do Pet, alertas de medicação e visualização rápida da carteira de vacinação). A escolha do ecossistema React Native com Expo permite o desenvolvimento unificado para Android e iOS a partir de uma única base de código, reduzindo o Time-to-Market. Além disso, a plataforma oferece integração nativa simplificada com APIs do dispositivo (câmera para captura de laudos e sistema de Notificações Push locais/remotas), garantindo uma excelente experiência de uso (UX).
 
-### Web: Next.js (React) 
+### Web: React (SPA / Vite)
 
-Justificativa: A rotina técnica dos médicos veterinários (consultas detalhadas, emissão de prontuários, gestão do Módulo Financeiro e visualização de relatórios consolidados) exige telas densas, navegação ágil e foco em produtividade desktop. O Next.js foi selecionado por combinar a reatividade do React com recursos avançados de Server-Side Rendering (SSR) e Static Site Generation (SSG). Isso assegura alto desempenho de carregamento, roteamento robusto e otimização de renderização para dashboards complexos e gestão de formulários clínicos.
+Justificativa: A rotina técnica dos médicos veterinários (consultas detalhadas, emissão de prontuários, gestão do Módulo Financeiro e visualização de relatórios consolidados) e tutores no computador exige telas dinâmicas, navegação ágil e foco em produtividade desktop. A escolha de uma Single Page Application (SPA) em React construída com Vite e TypeScript garante tempo de resposta instantâneo nas transições de tela, renderização eficiente orientada a componentes modulares, tipagem estática e facilidade de consumo da API REST via clientes HTTP desacoplados.
 
-### Backend: .Net 
+### Backend: .NET (C#)
 
-Justificativa: O .NET (C#) foi escolhido como motor principal do backend devido ao seu desempenho de alto nível em concorrência, tipagem estática forte e maturidade para a implementação de arquiteturas orientadas ao domínio (Domain-Driven Design - DDD) e nossa familiaridade, visto que, já foi utilizado em semestres passados. A robustez do .NET facilita o isolamento das regras de negócio do Prontuário, Diário, Vacinas e Financeiro. A tipagem estática e o ecossistema de validações e segurança do .NET minimizam falhas em tempo de execução na manipulação de cálculos de doses e regras fiscais/financeiras.
+Justificativa: O .NET (C#) foi escolhido como motor principal do backend devido ao seu desempenho de alto nível em concorrência, tipagem estática forte e maturidade para a implementação de arquiteturas orientadas ao domínio (Domain-Driven Design - DDD) e nossa familiaridade, visto que já foi utilizado em semestres passados. A robustez do .NET facilita o isolamento das regras de negócio do Prontuário, Diário, Vacinas e Financeiro. A tipagem estática e o ecossistema de validações e segurança do .NET minimizam falhas em tempo de execução na manipulação de cálculos de doses e regras fiscais/financeiras.
 
-### Scheduler (Jobs Agendados) 
+### Autenticação e Autorização: Padrão ASP.NET Core Identity & JWT
 
-Justificativa: A prevenção de falhas no tratamento e a adesão ao plano vacinal dependem de rotinas assíncronas. O componente Scheduler integrado à aplicação backend é responsável por orquestrar tarefas em segundo plano (Background Jobs), tais como: 
+Justificativa: Para a camada de segurança e controle de acessos, optou-se pela utilização do padrão nativo do C#/.NET através do **ASP.NET Core Identity** associado à autenticação stateless com **JWT (JSON Web Tokens)** via JwtBearer. A própria API .NET é responsável pela emissão, validação e gerenciamento do ciclo de vida dos tokens de acesso e das credenciais de usuários, aplicando políticas baseadas em papéis (RBAC - Role-Based Access Control) para distinguir tutores e veterinários. Essa decisão simplifica a arquitetura operacional ao dispensar a necessidade de um serviço IAM externo (como o Keycloak), eliminando pontos únicos de falha de infraestrutura externa e mantendo alta performance, consistência com o banco da aplicação e integração nativa ao pipeline de autorização do ASP.NET Core.
+
+### Scheduler (Jobs Agendados)
+
+Justificativa: A prevenção de falhas no tratamento e a adesão ao plano vacinal dependem de rotinas assíncronas. O componente Scheduler integrado à aplicação backend é responsável por orquestrar tarefas em segundo plano (Background Jobs), tais como:
 
 - Cálculo e disparo de notificações para próximas doses de medicamentos e reforços vacinais.
 - Geração e envio de resumos e relatórios consolidados periódicos.
 - Processamento assíncrono de conciliações financeiras e limpezas de estado.
 
-- ### Banco de Dados Principal: MongoDB Atlas 
+### Banco de Dados Principal: MongoDB Atlas
 
 Justificativa: O MongoDB Atlas foi selecionado como repositório principal devido à flexibilidade de schema inerente aos bancos orientados a documentos NoSQL. O histórico de saúde de um pet é altamente dinâmico: diferentes espécies e casos clínicos exigem estruturas de dados variáveis no Diário do Pet, laudos com campos heterogêneos e evoluções médicas sem estrutura fixa. A escalabilidade nativa em nuvem e a capacidade do MongoDB de lidar com documentos agregados e complexos otimizam a leitura rápida do histórico completo do animal em segundos durante emergências. (Nota: Para garantir a consistência de operações do Módulo Financeiro e atualizações simultâneas de prontuário, são utilizadas as transações ACID multi-documento nativas do MongoDB).
 
-### Armazenamento de Arquivos: Cloudinary (Upload Assinado) 
+### Armazenamento de Arquivos: Cloudinary (Upload Assinado)
 
-Justificativa: Exames de imagem, laudos laboratoriais em PDF e fotos anexadas ao diário geram volumosos dados binários. Ao integrar o Cloudinary, a aplicação adota a estratégia de Upload Assinado: o backend .NET autoriza a transação gerando uma assinatura segura, e o cliente (Web ou Mobile) realiza o upload diretamente para o Cloudinary. Isso reduz o consumo de banda e recursos do servidor de API, acelera a entrega de arquivos via rede de distribuição de conteúdo (CDN) e garante a otimização automática de imagens. 
-
-### Keycloak (IAM)
-
-Justificativa: Para a camada de Autenticação e Autorização, foi adotado o Keycloak como Gerenciador de Identidades e Acessos (Identity and Access Management - IAM) dedicado. Essa decisão isola a complexidade de segurança da API principal e alinha a arquitetura aos padrões de mercado OAuth 2.0 e OpenID Connect (OIDC).
+Justificativa: Exames de imagem, laudos laboratoriais em PDF e fotos anexadas ao diário geram volumosos dados binários. Ao integrar o Cloudinary, a aplicação adota a estratégia de Upload Assinado: o backend .NET autoriza a transação gerando uma assinatura segura, e o cliente (Web ou Mobile) realiza o upload diretamente para o Cloudinary. Isso reduz o consumo de banda e recursos do servidor de API, acelera a entrega de arquivos via rede de distribuição de conteúdo (CDN) e garante a otimização automática de imagens.
 
 ---
 
 ## 4.2. Tecnologias e Hospedagem
 
-Descreva e justifique as escolhas da pilha de desenvolvimento distribuída:
-
-- **Backend / API**: [Ex: Node.js (TypeScript) ou .NET 8 (C#) ou Spring Boot (Java)]. _Justificativa técnica baseada em performance concorrente._
-- **Frontend Web**: [Ex: React ou Angular]. _Justificativa com foco no dinamismo e Single Page Application._
-- **Frontend Móvel**: [Ex: React Native via Expo]. _Enquadramento das características nativas necessárias (câmera, sensores, offline)._
-- **Banco de Dados**: [Ex: PostgreSQL e Redis]. _Papel de persistência relacional ácida e cache em memória distributed._
-- **Hospedagem em Nuvem**: [Ex: AWS para API e Banco de Dados, Vercel para interface Web, e Expo Go / APK para Mobile].
+- **Backend / API**: .NET 8 (C#) com ASP.NET Core Web API, utilizando ASP.NET Core Identity e autenticação via JWT Bearer. _Justificativa técnica baseada no alto desempenho concorrente, tipagem estática e segurança integrada nativa._
+- **Frontend Web**: React com Vite, TypeScript e React Router. _Justificativa com foco no dinamismo, reatividade e agilidade de uma Single Page Application (SPA) para gerenciamento clínico._
+- **Frontend Móvel**: React Native via Expo. _Enquadramento das características nativas necessárias (acesso à câmera para envio de documentos/fotos, notificações push e compilação para Android e iOS)._
+- **Banco de Dados**: MongoDB Atlas. _Papel de persistência NoSQL orientada a documentos com alta flexibilidade de esquema e suporte a transações ACID multi-documento._
+- **Armazenamento de Arquivos**: Cloudinary (Upload Assinado e CDN). _Distribuição otimizada de imagens, exames e documentos médicos com desoneração de tráfego na API._
+- **Hospedagem em Nuvem**: Backend hospedado em nuvem (ex: Render / Azure), MongoDB Atlas na nuvem gerenciada, Frontend Web hospedado em plataforma de CDN/estáticos (ex: Vercel) e aplicativo Mobile distribuído via Expo / builds Android/iOS.
 
 ---
 
