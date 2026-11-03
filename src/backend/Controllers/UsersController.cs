@@ -249,7 +249,7 @@ namespace PetLife.Api.Controllers
                 user.PhoneNumber = model.Telefone;
                 user.Cpf = model.Cpf;
                 user.Endereço = model.Endereço;
-                user.Image = model.Image;
+                //user.Image = model.Image;
                 var result = await _userManager.UpdateAsync(user);
                 var roles = await _userManager.GetRolesAsync(user);
                 var role = roles.FirstOrDefault() ?? "Tutor";
