@@ -1,9 +1,12 @@
 .pageContainer {
   padding: 32px 48px;
-  max-width: 1200px;
+  max-width: none;
   width: 100%;
-  margin: 0 auto;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100%;
 }
 
 .topHeader {
