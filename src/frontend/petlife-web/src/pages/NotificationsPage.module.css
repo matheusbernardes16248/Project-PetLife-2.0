@@ -68,6 +68,36 @@
   color: var(--color-text-muted);
 }
 
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  flex-shrink: 0;
+}
+
+.preferencesButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-white);
+  color: #374151;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: var(--font-weight-secondary);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.preferencesButton:hover {
+  background-color: #f9fafb;
+  border-color: var(--color-border-strong);
+}
+
 .markAllButton {
   display: inline-flex;
   align-items: center;

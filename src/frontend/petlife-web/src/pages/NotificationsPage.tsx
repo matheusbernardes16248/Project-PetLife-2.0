@@ -5,12 +5,14 @@ import {
   ChevronRight,
   FileText,
   Pill,
+  Settings,
   Stethoscope,
   Syringe,
   type LucideIcon,
 } from "lucide-react";
 import TutorLayout from "../components/layout/TutorLayout";
 import VetLayout from "../components/layout/VetLayout";
+import PreferenciasNotificacaoModal from "../components/notificacoes/PreferenciasNotificacaoModal";
 import {
   fetchNotificacoes,
   marcarComoLida,
@@ -53,6 +55,7 @@ export default function NotificationsPage({ variant = "tutor" }: NotificationsPa
   const [actionError, setActionError] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [marcandoTodas, setMarcandoTodas] = useState(false);
+  const [preferenciasAbertas, setPreferenciasAbertas] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -170,15 +173,25 @@ export default function NotificationsPage({ variant = "tutor" }: NotificationsPa
               </p>
             </div>
 
-            <button
-              type="button"
-              className={styles.markAllButton}
-              onClick={handleMarcarTodas}
-              disabled={loading || marcandoTodas || idsNaoLidas.length === 0}
-            >
-              <Check size={16} strokeWidth={2.6} />
-              <span>Marcar todas como lidas</span>
-            </button>
+            <div className={styles.headerActions}>
+              <button
+                type="button"
+                className={styles.preferencesButton}
+                onClick={() => setPreferenciasAbertas(true)}
+              >
+                <Settings size={16} strokeWidth={2.4} />
+                <span>Preferências</span>
+              </button>
+              <button
+                type="button"
+                className={styles.markAllButton}
+                onClick={handleMarcarTodas}
+                disabled={loading || marcandoTodas || idsNaoLidas.length === 0}
+              >
+                <Check size={16} strokeWidth={2.6} />
+                <span>Marcar todas como lidas</span>
+              </button>
+            </div>
           </header>
 
           <div className={styles.filters} role="group" aria-label="Filtrar notificações">
@@ -212,6 +225,12 @@ export default function NotificationsPage({ variant = "tutor" }: NotificationsPa
           {renderLista()}
         </div>
       </div>
+
+      <PreferenciasNotificacaoModal
+        isOpen={preferenciasAbertas}
+        onClose={() => setPreferenciasAbertas(false)}
+        variant={variant}
+      />
     </Layout>
   );
 }
