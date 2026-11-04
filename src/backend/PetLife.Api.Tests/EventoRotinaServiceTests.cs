@@ -194,11 +194,13 @@ namespace PetLife.Api.Tests
     {
         public int ChamadasCriarAsync { get; private set; }
         public string? UltimoTipo { get; private set; }
+        public List<(string UserId, string Titulo, string Mensagem, string Tipo, string? ReferenciaId)> Chamadas { get; } = new();
 
         public Task CriarAsync(string userId, string titulo, string mensagem, string tipo, string? referenciaId)
         {
             ChamadasCriarAsync++;
             UltimoTipo = tipo;
+            Chamadas.Add((userId, titulo, mensagem, tipo, referenciaId));
             return Task.CompletedTask;
         }
 
