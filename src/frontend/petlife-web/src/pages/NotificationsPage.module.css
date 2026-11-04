@@ -276,3 +276,36 @@
   color: var(--color-text-light);
   font-size: var(--font-size-sm);
 }
+
+.vet .titleIcon {
+  background: var(--gradient-vet);
+}
+
+.vet .markAllButton {
+  color: #1b7df5;
+}
+
+.vet .markAllButton:hover:not(:disabled) {
+  background-color: #eff6ff;
+  border-color: #1b7df5;
+}
+
+.vet .filterActive,
+.vet .filterActive:hover {
+  background: var(--gradient-vet);
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(27, 125, 245, 0.25);
+}
+
+.vet .badge {
+  background-color: #dbeafe;
+  color: #1b7df5;
+}
+
+.vet .filterActive .badge {
+  background-color: var(--color-white);
+}
+
+.vet .unread {
+  border-left-color: #1b7df5;
+}

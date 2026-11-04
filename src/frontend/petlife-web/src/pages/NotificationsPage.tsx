@@ -154,7 +154,7 @@ export default function NotificationsPage({ variant = "tutor" }: NotificationsPa
 
   return (
     <Layout>
-      <div className={styles.container}>
+      <div className={`${styles.container} ${variant === "vet" ? styles.vet : ""}`}>
         <div className={styles.wrapper}>
           <header className={styles.header}>
             <div className={styles.headerText}>
