@@ -43,6 +43,19 @@ async function prepararPagina(page: Page) {
     route.fulfill({ json: pets })
   );
 
+  let consultas: Record<string, unknown>[] = [];
+
+  await page.route("**/api/consultas**", (route) => {
+    const metodo = route.request().method();
+    if (metodo === "POST") {
+      const dados = route.request().postDataJSON();
+      const nova = { ...dados, id: "consulta-" + (consultas.length + 1) };
+      consultas = [...consultas, nova];
+      return route.fulfill({ json: nova });
+    }
+    return route.fulfill({ json: consultas });
+  });
+
   await page.route("**/api/EventosRotina/usuario/**", (route) =>
     route.fulfill({ json: eventos })
   );
@@ -77,12 +90,12 @@ async function prepararPagina(page: Page) {
   });
 }
 
-test.describe("Calendário", () => {
-  test("mostra o título, o mês atual e o evento", async ({ page }) => {
+test.describe("Agenda", () => {
+  test("mostra o título, o mês atual e o agendamento", async ({ page }) => {
     await prepararPagina(page);
-    await page.goto("/tutor/calendario");
+    await page.goto("/tutor/agenda");
 
-    await expect(page.getByRole("heading", { name: "Calendário" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
     await expect(
       page.getByText(`${nomesMeses[hoje.getMonth()]} ${hoje.getFullYear()}`)
     ).toBeVisible();
@@ -91,7 +104,7 @@ test.describe("Calendário", () => {
 
   test("troca de mês com a seta", async ({ page }) => {
     await prepararPagina(page);
-    await page.goto("/tutor/calendario");
+    await page.goto("/tutor/agenda");
 
     await page.getByLabel("Próximo mês").click();
 
@@ -101,34 +114,34 @@ test.describe("Calendário", () => {
     ).toBeVisible();
   });
 
-  test("cria um novo evento", async ({ page }) => {
+  test("cria um novo agendamento", async ({ page }) => {
     await prepararPagina(page);
-    await page.goto("/tutor/calendario");
+    await page.goto("/tutor/agenda");
     await expect(page.getByText("Vacina Belinha")).toBeVisible();
 
-    await page.getByRole("button", { name: /novo evento/i }).click();
-    await expect(page.getByRole("heading", { name: "Novo evento" })).toBeVisible();
+    await page.getByRole("button", { name: /novo agendamento/i }).click();
+    await expect(page.getByRole("heading", { name: "Novo agendamento" })).toBeVisible();
 
     await page.getByLabel("Tipo").selectOption("tosa");
 
     const dia20 = new Date(hoje.getFullYear(), hoje.getMonth(), 20);
     const p = (n: number) => String(n).padStart(2, "0");
     await page
-      .getByLabel("Data do evento")
+      .getByLabel("Data", { exact: true })
       .fill(`${dia20.getFullYear()}-${p(dia20.getMonth() + 1)}-${p(dia20.getDate())}`);
-    await page.getByLabel("Horário do evento").fill("10:00");
+    await page.getByLabel("Horário").fill("10:00");
 
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
 
     await expect(page.getByText("Tosa Belinha")).toBeVisible();
   });
 
-  test("edita um evento", async ({ page }) => {
+  test("edita um agendamento", async ({ page }) => {
     await prepararPagina(page);
-    await page.goto("/tutor/calendario");
+    await page.goto("/tutor/agenda");
 
     await page.getByText("Vacina Belinha").click();
-    await expect(page.getByRole("heading", { name: "Editar evento" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Editar agendamento" })).toBeVisible();
 
     await page.getByLabel("Tipo").selectOption("tosa");
     await page.getByRole("button", { name: "Salvar alterações" }).click();
@@ -137,18 +150,48 @@ test.describe("Calendário", () => {
     await expect(page.getByText("Vacina Belinha")).toHaveCount(0);
   });
 
-  test("apaga um evento depois de confirmar", async ({ page }) => {
+  test("apaga um agendamento depois de confirmar", async ({ page }) => {
     await prepararPagina(page);
-    await page.goto("/tutor/calendario");
+    await page.goto("/tutor/agenda");
 
     await page.getByText("Vacina Belinha").click();
-    await expect(page.getByRole("heading", { name: "Editar evento" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Editar agendamento" })).toBeVisible();
 
     await page.getByRole("button", { name: "Apagar", exact: true }).click();
-    await expect(page.getByText("Apagar evento?")).toBeVisible();
+    await expect(page.getByText("Apagar agendamento?")).toBeVisible();
 
     await page.getByRole("button", { name: "Sim, apagar" }).click();
 
     await expect(page.getByText("Vacina Belinha")).toHaveCount(0);
+  });
+
+  test("marca uma consulta pela agenda", async ({ page }) => {
+    await prepararPagina(page);
+    await page.goto("/tutor/agenda");
+    await expect(page.getByText("Vacina Belinha")).toBeVisible();
+
+    await page.getByRole("button", { name: /novo agendamento/i }).click();
+    await page.getByLabel("Tipo", { exact: true }).selectOption("consulta");
+    await page.getByLabel("Retorno").check();
+    await page.getByLabel("Clínica").fill("Vet Center");
+
+    const dia20 = new Date(hoje.getFullYear(), hoje.getMonth(), 20);
+    const p = (n: number) => String(n).padStart(2, "0");
+    await page
+      .getByLabel("Data", { exact: true })
+      .fill(`${dia20.getFullYear()}-${p(dia20.getMonth() + 1)}-${p(dia20.getDate())}`);
+    await page.getByLabel("Horário").fill("15:00");
+
+    await page.getByRole("button", { name: "Salvar", exact: true }).click();
+
+    await expect(page.getByText("Consulta Belinha")).toBeVisible();
+  });
+
+  test("o endereço antigo /tutor/calendario leva para a agenda", async ({ page }) => {
+    await prepararPagina(page);
+    await page.goto("/tutor/calendario");
+
+    await expect(page).toHaveURL(/\/tutor\/agenda$/);
+    await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
   });
 });

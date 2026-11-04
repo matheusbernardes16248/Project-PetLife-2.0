@@ -5,6 +5,7 @@ import {
   ChevronRight,
   PawPrint,
   Plus,
+  Stethoscope,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import TutorLayout from "../../components/layout/TutorLayout";
@@ -16,8 +17,12 @@ import {
   buscarPetsDoTutor,
   type EventoRotina,
 } from "../../services/eventoRotinaService";
-import type { Pet } from "../../types";
+import { fetchConsultasByPet } from "../../services/consultaService";
+import type { Consulta, Pet } from "../../types";
 import styles from "./CalendarPage.module.css";
+
+// Página da Agenda do tutor: mostra os agendamentos de rotina
+// (vacina, vermífugo, tosa...) e as consultas dos pets no mesmo lugar.
 
 const diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
@@ -34,13 +39,23 @@ const nomesTipos: Record<string, string> = {
   tosa: "Tosa",
 };
 
-type Evento = {
-  id: string;
-  data: string;
-  titulo: string;
-  tipo: string;
-  original: EventoRotina;
-};
+type ItemDaAgenda =
+  | {
+      chave: string;
+      data: string;
+      titulo: string;
+      tipo: string;
+      origem: "rotina";
+      original: EventoRotina;
+    }
+  | {
+      chave: string;
+      data: string;
+      titulo: string;
+      tipo: string;
+      origem: "consulta";
+      consulta: Consulta;
+    };
 
 function formatarData(data: Date) {
   const ano = data.getFullYear();
@@ -60,7 +75,7 @@ function lerDataHora(texto: string) {
   return new Date(temFuso ? texto : texto + "Z");
 }
 
-function corDoEvento(tipo: string) {
+function corDoItem(tipo: string) {
   const t = tipo.toLowerCase();
   if (t === "vacina") return styles.eventVacina;
   if (t === "vermifugo") return styles.eventVermifugo;
@@ -68,25 +83,34 @@ function corDoEvento(tipo: string) {
   return styles.eventConsulta;
 }
 
+// A consulta guarda a data ("2026-11-03") e a hora ("14:30") separadas e já
+// no horário local, então basta pegar a parte da data — sem conversão de fuso.
+function dataDaConsulta(consulta: Consulta) {
+  return (consulta.data ?? "").split("T")[0];
+}
+
 export default function CalendarPage() {
   const { user } = useAuth();
   const hoje = new Date();
   const [mes, setMes] = useState(hoje.getMonth());
   const [ano, setAno] = useState(hoje.getFullYear());
-  const [eventos, setEventos] = useState<Evento[]>([]);
+  const [itens, setItens] = useState<ItemDaAgenda[]>([]);
   const [pets, setPets] = useState<Pet[]>([]);
   const [erro, setErro] = useState(false);
   const [modalAberto, setModalAberto] = useState(false);
   const [eventoEditando, setEventoEditando] = useState<EventoParaEditar | undefined>(undefined);
+  const [consultaEditando, setConsultaEditando] = useState<Consulta | undefined>(undefined);
   const [versao, setVersao] = useState(0);
 
   useEffect(() => {
     if (!user?.id) return;
 
-    Promise.allSettled([
-      buscarEventosDoUsuario(user.id),
-      buscarPetsDoTutor(),
-    ]).then(([resEventos, resPets]) => {
+    async function carregar(userId: string) {
+      const [resEventos, resPets] = await Promise.allSettled([
+        buscarEventosDoUsuario(userId),
+        buscarPetsDoTutor(),
+      ]);
+
       if (resEventos.status !== "fulfilled") {
         setErro(true);
         return;
@@ -95,32 +119,67 @@ export default function CalendarPage() {
       const listaPets = resPets.status === "fulfilled" ? resPets.value : [];
       setPets(listaPets);
 
-      const convertidos = resEventos.value.map((e: EventoRotina) => {
-        const pet = listaPets.find((p) => p.id === e.petId);
+      // Consultas de cada pet (as mesmas que aparecem no prontuário).
+      const resConsultas = await Promise.allSettled(
+        listaPets.map((pet) => fetchConsultasByPet(pet.id))
+      );
+      const consultas = resConsultas.flatMap((r) =>
+        r.status === "fulfilled" ? r.value : []
+      );
+
+      const nomeDoPet = (id: string) =>
+        listaPets.find((p) => p.id === id)?.nome;
+
+      const daRotina: ItemDaAgenda[] = resEventos.value.map((e: EventoRotina) => {
         const nomeTipo = nomesTipos[e.tipo.toLowerCase()] ?? e.tipo;
+        const pet = nomeDoPet(e.petId);
         return {
-          id: e.id,
+          chave: "rotina-" + e.id,
           data: formatarData(lerDataHora(e.dataHora)),
-          titulo: pet ? nomeTipo + " " + pet.nome : nomeTipo,
+          titulo: pet ? nomeTipo + " " + pet : nomeTipo,
           tipo: e.tipo,
+          origem: "rotina",
           original: e,
         };
       });
 
-      setEventos(convertidos);
+      const dasConsultas: ItemDaAgenda[] = consultas.map((c) => {
+        const pet = nomeDoPet(c.pet_id);
+        return {
+          chave: "consulta-" + c.id,
+          data: dataDaConsulta(c),
+          titulo: pet ? "Consulta " + pet : "Consulta",
+          tipo: "consulta",
+          origem: "consulta",
+          consulta: c,
+        };
+      });
+
+      setItens([...daRotina, ...dasConsultas]);
       setErro(false);
-    });
+    }
+
+    carregar(user.id).catch(() => setErro(true));
   }, [user?.id, versao]);
 
   function abrirNovo() {
     setEventoEditando(undefined);
+    setConsultaEditando(undefined);
     setModalAberto(true);
   }
 
-  function abrirEdicao(evento: Evento) {
-    const o = evento.original;
+  function abrirItem(item: ItemDaAgenda) {
+    if (item.origem === "consulta") {
+      setEventoEditando(undefined);
+      setConsultaEditando(item.consulta);
+      setModalAberto(true);
+      return;
+    }
+
+    const o = item.original;
     const quando = lerDataHora(o.dataHora);
 
+    setConsultaEditando(undefined);
     setEventoEditando({
       id: o.id,
       petId: o.petId,
@@ -136,6 +195,7 @@ export default function CalendarPage() {
   function fecharModal() {
     setModalAberto(false);
     setEventoEditando(undefined);
+    setConsultaEditando(undefined);
   }
 
   function depoisDeSalvar() {
@@ -179,9 +239,9 @@ export default function CalendarPage() {
               <CalendarDays size={28} />
             </div>
             <div>
-              <h1 className={styles.title}>Calendário</h1>
+              <h1 className={styles.title}>Agenda</h1>
               <p className={styles.subtitle}>
-                Acompanhe os eventos e compromissos dos seus pets.
+                Acompanhe os agendamentos e as consultas dos seus pets.
               </p>
             </div>
           </div>
@@ -192,39 +252,39 @@ export default function CalendarPage() {
             onClick={abrirNovo}
           >
             <Plus size={20} />
-            Novo evento
+            Novo agendamento
           </button>
         </header>
 
         {erro && (
           <p className={styles.erro}>
-            Não foi possível carregar os eventos. Confira se o backend está rodando.
+            Não foi possível carregar a agenda. Confira se o backend está rodando.
           </p>
         )}
 
-<section className={styles.calendarCard}>
-  <div className={styles.calendarToolbar}>
-    <div className={styles.monthNav}>
-      <button
-        type="button"
-        className={styles.navBtn}
-        onClick={mesAnterior}
-        aria-label="Mês anterior"
-      >
-        <ChevronLeft size={20} />
-      </button>
-      <h2 className={styles.monthTitle}>
-        {nomesMeses[mes]} {ano}
-      </h2>
-      <button
-        type="button"
-        className={styles.navBtn}
-        onClick={proximoMes}
-        aria-label="Próximo mês"
-      >
-        <ChevronRight size={20} />
-      </button>
-    </div>
+        <section className={styles.calendarCard}>
+          <div className={styles.calendarToolbar}>
+            <div className={styles.monthNav}>
+              <button
+                type="button"
+                className={styles.navBtn}
+                onClick={mesAnterior}
+                aria-label="Mês anterior"
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <h2 className={styles.monthTitle}>
+                {nomesMeses[mes]} {ano}
+              </h2>
+              <button
+                type="button"
+                className={styles.navBtn}
+                onClick={proximoMes}
+                aria-label="Próximo mês"
+              >
+                <ChevronRight size={20} />
+              </button>
+            </div>
 
             <div className={styles.viewToggle}>
               <button type="button" className={`${styles.viewBtn} ${styles.viewBtnActive}`}>
@@ -252,7 +312,7 @@ export default function CalendarPage() {
               const data = formatarData(dia);
               const ehHoje = data === formatarData(hoje);
               const foraDoMes = dia.getMonth() !== mes;
-              const eventosDoDia = eventos.filter((e) => e.data === data);
+              const itensDoDia = itens.filter((item) => item.data === data);
 
               let classe = styles.dayCell;
               if (foraDoMes) classe += " " + styles.outsideMonth;
@@ -262,14 +322,18 @@ export default function CalendarPage() {
                 <div key={data} className={classe}>
                   <span className={styles.dayNumber}>{dia.getDate()}</span>
 
-                  {eventosDoDia.map((evento) => (
+                  {itensDoDia.map((item) => (
                     <div
-                      key={evento.id}
-                      className={`${styles.eventChip} ${corDoEvento(evento.tipo)}`}
-                      onClick={() => abrirEdicao(evento)}
+                      key={item.chave}
+                      className={`${styles.eventChip} ${corDoItem(item.tipo)}`}
+                      onClick={() => abrirItem(item)}
                     >
-                      <PawPrint size={12} />
-                      <span className={styles.eventText}>{evento.titulo}</span>
+                      {item.origem === "consulta" ? (
+                        <Stethoscope size={12} />
+                      ) : (
+                        <PawPrint size={12} />
+                      )}
+                      <span className={styles.eventText}>{item.titulo}</span>
                     </div>
                   ))}
                 </div>
@@ -283,6 +347,7 @@ export default function CalendarPage() {
         <NewEventModal
           pets={pets}
           evento={eventoEditando}
+          consulta={consultaEditando}
           aoFechar={fecharModal}
           aoSalvar={depoisDeSalvar}
         />

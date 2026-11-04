@@ -33,7 +33,7 @@ export default function Sidebar({ activePath }: SidebarProps) {
   const navItems = [
     { label: "Início", path: "/tutor", icon: Home },
     { label: "Meus Pets", path: "/tutor/pets", icon: Dog },
-    { label: "Calendário", path: "/tutor/calendario", icon: Calendar },
+    { label: "Agenda", path: "/tutor/agenda", icon: Calendar },
     { label: "Notificações", path: "/tutor/notificacoes", icon: Bell },
     { label: "Buscar", path: "/tutor/buscar", icon: Search },
     { label: "Perfil", path: "/tutor/perfil", icon: UserIcon },

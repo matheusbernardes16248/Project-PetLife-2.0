@@ -41,7 +41,7 @@ describe("Sidebar", () => {
 
     expect(screen.getByText("Início")).toBeInTheDocument();
     expect(screen.getByText("Meus Pets")).toBeInTheDocument();
-    expect(screen.getByText("Calendário")).toBeInTheDocument();
+    expect(screen.getByText("Agenda")).toBeInTheDocument();
     expect(screen.getByText("Buscar")).toBeInTheDocument();
     expect(screen.getByText("Perfil")).toBeInTheDocument();
     expect(screen.getByText("Mariana Souza")).toBeInTheDocument();
