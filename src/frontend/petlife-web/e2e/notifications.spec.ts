@@ -184,4 +184,25 @@ test.describe("Notificações (E2E)", () => {
     await expect(page.getByText("Hora do vermífugo")).toBeVisible();
     await expect(page.getByTitle("Marcar como lida")).toHaveCount(0);
   });
+
+  test("altera as preferências e mantém ao reabrir", async ({ page }) => {
+    const api = await openNotifications(page);
+
+    await page.getByRole("button", { name: "Preferências" }).click();
+    const email = page.getByRole("switch", { name: "E-mail" });
+    await expect(email).toHaveAttribute("aria-checked", "true");
+
+    await email.click();
+    await expect(page.getByText("Preferências salvas.")).toBeVisible();
+    await expect(email).toHaveAttribute("aria-checked", "false");
+    expect(api.preferenciasSalvas[api.preferenciasSalvas.length - 1]).toMatchObject({
+      emailAtivo: false,
+      pushAtivo: true,
+      fcmToken: "token-do-celular",
+    });
+
+    await page.getByRole("button", { name: "Fechar modal" }).click();
+    await page.getByRole("button", { name: "Preferências" }).click();
+    await expect(page.getByRole("switch", { name: "E-mail" })).toHaveAttribute("aria-checked", "false");
+  });
 });

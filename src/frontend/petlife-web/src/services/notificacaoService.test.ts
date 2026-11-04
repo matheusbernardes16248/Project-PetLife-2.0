@@ -4,6 +4,8 @@ import {
   fetchNotificacoes,
   marcarComoLida,
   marcarTodasComoLidas,
+  fetchPreferencias,
+  salvarPreferencias,
 } from "./notificacaoService";
 import type { Notificacao } from "../types";
 
@@ -11,11 +13,13 @@ vi.mock("../api/client", () => ({
   default: {
     get: vi.fn(),
     patch: vi.fn(),
+    put: vi.fn(),
   },
 }));
 
 const get = vi.mocked(api.get);
 const patch = vi.mocked(api.patch);
+const put = vi.mocked(api.put);
 
 const push: Notificacao = {
   id: "n-1",
@@ -33,6 +37,7 @@ describe("notificacaoService", () => {
   beforeEach(() => {
     get.mockReset();
     patch.mockReset();
+    put.mockReset();
   });
 
   it("lista as notificações do app e ignora as cópias de email", async () => {
@@ -74,5 +79,27 @@ describe("notificacaoService", () => {
     ]);
     expect(patch).toHaveBeenCalledTimes(3);
     expect(patch).toHaveBeenCalledWith("/api/Notificacoes/n-2/lida");
+  });
+
+  it("busca as preferências de notificação", async () => {
+    const preferencias = { id: "cfg-1", userId: "u1", emailAtivo: true, pushAtivo: false };
+    get.mockResolvedValue({ data: preferencias });
+
+    await expect(fetchPreferencias()).resolves.toEqual(preferencias);
+    expect(get).toHaveBeenCalledWith("/api/Notificacoes/config");
+  });
+
+  it("salva as preferências mandando o objeto completo", async () => {
+    const preferencias = {
+      id: "cfg-1",
+      userId: "u1",
+      emailAtivo: false,
+      pushAtivo: true,
+      fcmToken: "token-do-celular",
+    };
+    put.mockResolvedValue({ data: preferencias });
+
+    await expect(salvarPreferencias(preferencias)).resolves.toEqual(preferencias);
+    expect(put).toHaveBeenCalledWith("/api/Notificacoes/config", preferencias);
   });
 });

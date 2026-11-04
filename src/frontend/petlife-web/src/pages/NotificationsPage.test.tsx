@@ -9,17 +9,21 @@ import {
   fetchNotificacoes,
   marcarComoLida,
   marcarTodasComoLidas,
+  fetchPreferencias,
 } from "../services/notificacaoService";
 
 vi.mock("../services/notificacaoService", () => ({
   fetchNotificacoes: vi.fn(),
   marcarComoLida: vi.fn(),
   marcarTodasComoLidas: vi.fn(),
+  fetchPreferencias: vi.fn(),
+  salvarPreferencias: vi.fn(),
 }));
 
 const mockedFetch = vi.mocked(fetchNotificacoes);
 const mockedMarcar = vi.mocked(marcarComoLida);
 const mockedMarcarTodas = vi.mocked(marcarTodasComoLidas);
+const mockedFetchPreferencias = vi.mocked(fetchPreferencias);
 
 const tutorUser: User = {
   id: "tutor-1",
@@ -80,6 +84,7 @@ describe("NotificationsPage", () => {
     mockedFetch.mockReset();
     mockedMarcar.mockReset();
     mockedMarcarTodas.mockReset();
+    mockedFetchPreferencias.mockReset();
   });
 
   it("exibe cabeçalho, notificações, mensagem e tempo relativo", async () => {
@@ -232,5 +237,18 @@ describe("NotificationsPage", () => {
     expect(
       screen.getByText("Acompanhe os avisos e atualizações dos seus pacientes."),
     ).toBeInTheDocument();
+  });
+
+  it("abre a janela de preferências pelo botão do cabeçalho", async () => {
+    mockedFetch.mockResolvedValue([]);
+    mockedFetchPreferencias.mockResolvedValue({ emailAtivo: true, pushAtivo: true });
+    renderPage();
+    await screen.findByText("Você não tem notificações.");
+
+    await userEvent.click(screen.getByRole("button", { name: "Preferências" }));
+
+    expect(await screen.findByRole("switch", { name: "E-mail" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Avisos no app" })).toBeInTheDocument();
+    expect(mockedFetchPreferencias).toHaveBeenCalledTimes(1);
   });
 });

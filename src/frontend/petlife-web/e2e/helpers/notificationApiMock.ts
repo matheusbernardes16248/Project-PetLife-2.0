@@ -19,7 +19,7 @@ const JSON_HEADERS = {
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,PATCH,DELETE,OPTIONS",
+  "Access-Control-Allow-Methods": "GET,PUT,PATCH,DELETE,OPTIONS",
   "Access-Control-Allow-Headers": "*",
 };
 
@@ -54,6 +54,35 @@ export async function mockNotificationApi(
   // Copia cada notificação para um teste não alterar os dados de outro.
   const notificacoes = initial.map((n) => ({ ...n }));
   const lidas: string[] = [];
+  // Preferências salvas pelo usuário; guarda também cada PUT recebido.
+  let preferencias = {
+    id: "cfg-1",
+    userId: "tutor-1",
+    emailAtivo: true,
+    pushAtivo: true,
+    fcmToken: "token-do-celular",
+  };
+  const preferenciasSalvas: (typeof preferencias)[] = [];
+
+  await page.route("**/api/Notificacoes/config", async (route) => {
+    const method = route.request().method();
+
+    if (method === "OPTIONS") {
+      await route.fulfill({ status: 204, headers: CORS_HEADERS });
+      return;
+    }
+
+    if (method === "PUT") {
+      preferencias = route.request().postDataJSON() as typeof preferencias;
+      preferenciasSalvas.push(preferencias);
+    }
+
+    await route.fulfill({
+      status: 200,
+      headers: JSON_HEADERS,
+      body: JSON.stringify(preferencias),
+    });
+  });
 
   await page.route("**/api/Notificacoes", async (route) => {
     const method = route.request().method();
@@ -108,5 +137,5 @@ export async function mockNotificationApi(
     });
   });
 
-  return { lidas };
+  return { lidas, preferenciasSalvas };
 }
