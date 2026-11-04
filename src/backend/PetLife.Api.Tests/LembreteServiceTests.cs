@@ -1,0 +1,219 @@
+using Microsoft.EntityFrameworkCore;
+using Moq;
+using PetLife.Api.Data;
+using PetLife.Api.Models;
+using PetLife.Api.Services;
+using Xunit;
+
+namespace PetLife.Api.Tests
+{
+    public class LembreteServiceTests : IDisposable
+    {
+        // 15/11/2026 às 12:00 no horário de Brasília (15:00 UTC).
+        private static readonly DateTime Agora = new(2026, 11, 15, 15, 0, 0, DateTimeKind.Utc);
+
+        private readonly ApplicationDbContext _context;
+        private readonly NotificacaoServiceFake _notificacoes = new();
+        private readonly LembreteService _service;
+
+        public LembreteServiceTests()
+        {
+            var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+
+            _context = new ApplicationDbContext(options);
+            _service = new LembreteService(_context, _notificacoes);
+
+            _context.Pets.Add(new Pet { Id = "pet-1", Nome = "Rex", Especie = "Cão", TutorId = "tutor-1" });
+            _context.SaveChanges();
+        }
+
+        public void Dispose()
+        {
+            _context.Database.EnsureDeleted();
+            _context.Dispose();
+            GC.SuppressFinalize(this);
+        }
+
+        private void AdicionarVacina(string proximaDose, bool alertaReforco = true)
+        {
+            _context.Vaccines.Add(new Vaccine
+            {
+                Id = "vacina-1",
+                PetId = "pet-1",
+                Tipo = "V8",
+                DataAplicacao = "2025-11-20",
+                DataProximaDose = proximaDose,
+                AlertaReforco = alertaReforco
+            });
+            _context.SaveChanges();
+        }
+
+        private void AdicionarEvento(DateTime dataHoraUtc, string status = "agendado")
+        {
+            _context.EventosRotina.Add(new EventoRotina
+            {
+                Id = "evento-1",
+                UserId = "tutor-1",
+                PetId = "pet-1",
+                Tipo = "banho",
+                DataHora = dataHoraUtc,
+                Status = status
+            });
+            _context.SaveChanges();
+        }
+
+        // ---------- Vacinas ----------
+
+        [Fact]
+        public async Task Vacina_VenceEmCincoDias_AvisaOTutor()
+        {
+            AdicionarVacina("2026-11-20");
+
+            var criados = await _service.GerarLembretesAsync(Agora);
+
+            Assert.Equal(1, criados);
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("tutor-1", chamada.UserId);
+            Assert.Equal("lembrete_vacina", chamada.Tipo);
+            Assert.Equal("vacina-1", chamada.ReferenciaId);
+            Assert.Equal("A vacina V8 de Rex vence em 5 dias (20/11).", chamada.Mensagem);
+        }
+
+        [Fact]
+        public async Task Vacina_VenceHoje_AvisaComHoje()
+        {
+            AdicionarVacina("2026-11-15");
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Equal("A vacina V8 de Rex vence hoje (15/11).", Assert.Single(_notificacoes.Chamadas).Mensagem);
+        }
+
+        [Fact]
+        public async Task Vacina_ForaDoPrazoDeSeteDias_NaoAvisa()
+        {
+            AdicionarVacina("2026-12-15");
+
+            Assert.Equal(0, await _service.GerarLembretesAsync(Agora));
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        [Fact]
+        public async Task Vacina_JaVencida_NaoAvisa()
+        {
+            AdicionarVacina("2026-11-14");
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        [Fact]
+        public async Task Vacina_ComAlertaDesligado_NaoAvisa()
+        {
+            AdicionarVacina("2026-11-20", alertaReforco: false);
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        [Fact]
+        public async Task Vacina_JaLembrada_NaoRepete()
+        {
+            AdicionarVacina("2026-11-20");
+            _context.Notificacoes.Add(new Notificacao
+            {
+                Id = "ja-enviada",
+                UserId = "tutor-1",
+                Tipo = "lembrete_vacina",
+                ReferenciaId = "vacina-1",
+                Canal = "push"
+            });
+            await _context.SaveChangesAsync();
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        // ---------- Eventos de rotina ----------
+
+        [Fact]
+        public async Task Evento_NasProximas24Horas_AvisaODono()
+        {
+            // 16/11 às 10:00 no horário de Brasília.
+            AdicionarEvento(new DateTime(2026, 11, 16, 13, 0, 0, DateTimeKind.Utc));
+
+            var criados = await _service.GerarLembretesAsync(Agora);
+
+            Assert.Equal(1, criados);
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("tutor-1", chamada.UserId);
+            Assert.Equal("lembrete_evento", chamada.Tipo);
+            Assert.Equal("evento-1", chamada.ReferenciaId);
+            Assert.Equal("Lembrete: banho de Rex amanhã às 10:00.", chamada.Mensagem);
+        }
+
+        [Fact]
+        public async Task Evento_MaisTardeNoMesmoDia_AvisaComHoje()
+        {
+            // 15/11 às 18:30 no horário de Brasília.
+            AdicionarEvento(new DateTime(2026, 11, 15, 21, 30, 0, DateTimeKind.Utc));
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Equal("Lembrete: banho de Rex hoje às 18:30.", Assert.Single(_notificacoes.Chamadas).Mensagem);
+        }
+
+        [Fact]
+        public async Task Evento_DaquiATresDias_NaoAvisa()
+        {
+            AdicionarEvento(Agora.AddDays(3));
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        [Fact]
+        public async Task Evento_QueJaPassou_NaoAvisa()
+        {
+            AdicionarEvento(Agora.AddHours(-2));
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        [Fact]
+        public async Task Evento_Cancelado_NaoAvisa()
+        {
+            AdicionarEvento(Agora.AddHours(5), status: "cancelado");
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        // ---------- Sem repetição, com o serviço de notificação real ----------
+
+        [Fact]
+        public async Task RodarDuasVezes_NaoDuplicaOsLembretes()
+        {
+            AdicionarVacina("2026-11-20");
+            AdicionarEvento(Agora.AddHours(5));
+            var servicoReal = new LembreteService(
+                _context,
+                new NotificacaoService(_context, new Mock<IMailService>().Object));
+
+            var primeira = await servicoReal.GerarLembretesAsync(Agora);
+            var segunda = await servicoReal.GerarLembretesAsync(Agora.AddHours(1));
+
+            Assert.Equal(2, primeira);
+            Assert.Equal(0, segunda);
+        }
+    }
+}

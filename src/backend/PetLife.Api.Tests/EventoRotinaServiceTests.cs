@@ -205,6 +205,7 @@ namespace PetLife.Api.Tests
         }
 
         public Task<IEnumerable<Notificacao>> GetByUserAsync(string userId) => Task.FromResult<IEnumerable<Notificacao>>(new List<Notificacao>());
+        public Task<Notificacao?> GetByIdAsync(string id) => Task.FromResult<Notificacao?>(null);
         public Task<bool> MarcarComoLidaAsync(string id) => Task.FromResult(true);
         public Task<bool> DeleteAsync(string id) => Task.FromResult(true);
         public Task<ConfiguracaoNotificacao> ObterPreferenciasAsync(string userId) => Task.FromResult(new ConfiguracaoNotificacao { UserId = userId });
