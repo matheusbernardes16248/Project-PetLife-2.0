@@ -9,16 +9,7 @@ namespace PetLife.Api.Models
         public string? Cpf { get; set; }
         public string? Endereço { get; set; }
         public string? Image { get; set; }
-    }
-
-    public class EditUser
-    {
-        public required string Name { get; set; }
-        public string? Crmv { get; set; }
-        public string? Cpf { get; set; }
-        public string? Endereço { get; set; }
-        public string? Email { get; set; }
-        public string? Image { get; set; }
+        public string? ImageId { get; set; }
     }
 }
 

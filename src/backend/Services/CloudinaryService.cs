@@ -120,7 +120,7 @@ namespace PetLife.Api.Services
             {
                 return false;
             }
-
+   
             var deleteParams = new DeletionParams(publicId.Trim());
             var result = await _cloudinary.DestroyAsync(deleteParams);
 

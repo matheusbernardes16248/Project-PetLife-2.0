@@ -93,6 +93,7 @@ export default function AppRouter() {
           />
           <Route path="/vet/pacientes" element={<VetPatientsPage />} />
           <Route path="/vet" element={<VetHomePage />} />
+          <Route path="/vet/perfil" element={<ProfilePage />} />
           <Route path="/vet/*" element={<VetHomePage />} />
 
           <Route path="/vet/relatorios" element={<ReportsPage />} />

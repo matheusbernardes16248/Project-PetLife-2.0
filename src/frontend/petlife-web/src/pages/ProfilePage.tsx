@@ -4,9 +4,9 @@ import UserForm from "../components/UserForm";
 const ProfilePage = () => {
   return (
     <>
-      <TutorLayout>
-        <UserForm />
-      </TutorLayout>
+      {/* <TutorLayout> */}
+      <UserForm />
+      {/* </TutorLayout> */}
     </>
   );
 };

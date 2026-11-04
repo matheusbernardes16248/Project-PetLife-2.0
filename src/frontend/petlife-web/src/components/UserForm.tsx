@@ -5,10 +5,10 @@ import api, { baseURL } from "../api/client";
 import { Plus, User } from "lucide-react";
 
 interface UserFormData {
-  Image?: string | File;
+  Image: string | File;
   Name: string;
-  Cpf?: string;
-  Crmv?: string;
+  Cpf: string;
+  Crmv: string;
   Telefone: string;
   Endereço: string;
 }
@@ -62,14 +62,26 @@ export default function UserForm(): React.JSX.Element {
     if (file) {
       data.Image = file;
     }
-    if (Object.values(data).some((val) => val === "")) {
+    const hasEmpty = Object.entries(data).some(([key, val]) => {
+      if (key === "Image") return false;
+      return val === "";
+    });
+    if (hasEmpty) {
       setWarning(true);
       setSuccess(false);
       return;
     }
+    const sendData = new FormData();
+    sendData.append("Image", data.Image);
+    sendData.append("Name", formData.Name);
+    sendData.append("Cpf", formData.Cpf);
+    sendData.append("Crmv", formData.Crmv);
+    sendData.append("Telefone", formData.Telefone);
+    sendData.append("Endereço", formData.Endereço);
+
     setLoading(true);
     api
-      .post(`${baseURL}/api/users/changeprofile`, data, {
+      .post(`${baseURL}/api/users/changeprofile`, sendData, {
         headers: {
           "Content-Type": "multipart/form-data",
         },

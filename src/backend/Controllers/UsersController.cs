@@ -15,11 +15,12 @@ namespace PetLife.Api.Controllers
     [Route("[controller]")]
     public class UsersController(
         UserManager<User> userManager,
-        ITokenService tokenService, IMailService mailService) : ControllerBase
+        ITokenService tokenService, IMailService mailService, ICloudinaryService cloudinaryService) : ControllerBase
     {
         private readonly UserManager<User> _userManager = userManager;
         private readonly ITokenService _tokenService = tokenService;
         private readonly IMailService _mailService = mailService;
+        private readonly ICloudinaryService _cloudinaryService = cloudinaryService;
 
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] Register model)
@@ -233,7 +234,7 @@ namespace PetLife.Api.Controllers
 
         [HttpPost("changeprofile")]
         [Authorize]
-        public async Task<IActionResult> ChangeProfile([FromBody] ChangeProfile model)
+        public async Task<IActionResult> ChangeProfile([FromForm] ChangeProfile model)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
@@ -244,12 +245,21 @@ namespace PetLife.Api.Controllers
                 {
                     return NotFound(new { Message = "Usuário não encontrado." });
                 }
+                if(model.Image != null)
+                {
+                    if(user.Image != null && user.ImageId != null)
+                    {
+                        await _cloudinaryService.DeleteImageAsync(user.ImageId);
+                    }
+                    var uploadResult = await _cloudinaryService.UploadImageAsync(model.Image, "petlife/users");
+                    user.Image = uploadResult.SecureUrl;
+                    user.ImageId = uploadResult.PublicId;
+                }
                 user.Name = model.Name;
                 user.Crmv = model.Crmv;
                 user.PhoneNumber = model.Telefone;
                 user.Cpf = model.Cpf;
                 user.Endereço = model.Endereço;
-                //user.Image = model.Image;
                 var result = await _userManager.UpdateAsync(user);
                 var roles = await _userManager.GetRolesAsync(user);
                 var role = roles.FirstOrDefault() ?? "Tutor";
