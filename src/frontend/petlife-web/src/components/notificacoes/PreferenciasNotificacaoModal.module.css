@@ -1,0 +1,126 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  font-family: var(--font-family);
+}
+
+.intro {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.options {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.optionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.optionTitle {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-primary);
+  color: #111827;
+}
+
+.optionDescription {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* --- Interruptor --- */
+
+.switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-border-strong);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.switch:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--color-pink-medium);
+  outline-offset: 2px;
+}
+
+.switchOn {
+  background: var(--color-pink-medium);
+}
+
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease;
+}
+
+.switchOn .knob {
+  transform: translateX(20px);
+}
+
+/* --- Mensagens --- */
+
+.feedback {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.warning {
+  font-size: 12px;
+  color: #92400e;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.error {
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
+.saved {
+  font-size: 13px;
+  color: var(--color-success);
+}
+
+/* --- Versão do veterinário: padrão azul --- */
+
+.vet .switchOn {
+  background: var(--gradient-vet);
+}
+
+.vet .switch:focus-visible {
+  outline-color: #1b7df5;
+}
