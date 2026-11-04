@@ -116,7 +116,7 @@ describe("VetHomePage", () => {
     mockedFetch.mockResolvedValue(filledData);
     renderVetHome();
 
-    expect(screen.getByText("Bem-vinda, Paula Mendes")).toBeInTheDocument();
+    expect(screen.getByText("Olá, Paula Mendes")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getByText("2")).toBeInTheDocument();
     });

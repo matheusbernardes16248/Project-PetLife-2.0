@@ -41,12 +41,43 @@ export default function ConsultaDetailsModal({
     { label: "Hora", value: consulta.hora || "—" },
     { label: "Valor", value: formatConsultaValor(consulta.valor) || "—" },
     { label: "Motivo", value: consulta.motivo || "—" },
-    {
-      label: "Descrição clínica",
-      value: consulta.descricao_clinica || "—",
-    },
-    { label: "Observações", value: consulta.observacoes || "—" },
   ];
+
+  // Campos clínicos do veterinário: exibidos apenas quando preenchidos
+  const clinicalRows: { label: string; value: string }[] = [];
+  if (consulta.peso_kg != null) {
+    clinicalRows.push({ label: "Peso (kg)", value: String(consulta.peso_kg) });
+  }
+  if (consulta.temperatura_c != null) {
+    clinicalRows.push({
+      label: "Temperatura (°C)",
+      value: String(consulta.temperatura_c),
+    });
+  }
+  if (consulta.descricao_clinica) {
+    clinicalRows.push({
+      label: "Exame clínico",
+      value: consulta.descricao_clinica,
+    });
+  }
+  if (consulta.diagnostico) {
+    clinicalRows.push({ label: "Diagnóstico", value: consulta.diagnostico });
+  }
+  if (consulta.conduta) {
+    clinicalRows.push({
+      label: "Conduta e orientações",
+      value: consulta.conduta,
+    });
+  }
+  if (consulta.retorno_previsto) {
+    clinicalRows.push({
+      label: "Retorno previsto",
+      value: formatConsultaDate(consulta.retorno_previsto) || consulta.retorno_previsto,
+    });
+  }
+
+  rows.push(...clinicalRows);
+  rows.push({ label: "Observações", value: consulta.observacoes || "—" });
 
   return (
     <div className={styles.overlay} role="presentation" onClick={onClose}>

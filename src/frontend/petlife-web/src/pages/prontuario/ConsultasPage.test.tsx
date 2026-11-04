@@ -158,9 +158,11 @@ describe("ConsultasPage", () => {
     await user.click(screen.getByRole("button", { name: "+ Nova consulta" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
+    // Na visão do vet, o tipo é escolhido por rádio e a queixa principal é obrigatória
+    await user.click(screen.getByRole("radio", { name: "Retorno" }));
     await user.type(
-      screen.getByLabelText("Tipo de atendimento"),
-      "Retorno",
+      screen.getByLabelText("Queixa principal"),
+      "Acompanhamento pós-cirúrgico",
     );
     await user.click(screen.getByRole("button", { name: "Salvar consulta" }));
 
@@ -169,6 +171,7 @@ describe("ConsultasPage", () => {
         expect.objectContaining({
           pet_id: "pet-1",
           tipo_atendimento: "Retorno",
+          motivo: "Acompanhamento pós-cirúrgico",
           origem_registro: "VETERINARIO",
           veterinario_id: "vet-1",
         }),

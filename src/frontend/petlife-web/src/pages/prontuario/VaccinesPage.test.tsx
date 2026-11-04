@@ -145,7 +145,7 @@ describe("VaccinesPage", () => {
     await user.click(screen.getByRole("button", { name: "+ Nova vacina" }));
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByLabelText("Tipo da vacina")).toBeInTheDocument();
+    expect(screen.getByLabelText("Vacina")).toBeInTheDocument();
   });
 
   it("mostra estado vazio quando não há vacinas", async () => {
@@ -187,7 +187,7 @@ describe("VaccinesPage", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "+ Nova vacina" }));
-    await user.type(screen.getByLabelText("Tipo da vacina"), "Gripe canina");
+    await user.type(screen.getByLabelText("Vacina"), "Gripe canina");
     await user.click(screen.getByRole("button", { name: "Salvar vacina" }));
 
     await waitFor(() => {
@@ -222,7 +222,7 @@ describe("VaccinesPage", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "+ Nova vacina" }));
-    await user.type(screen.getByLabelText("Tipo da vacina"), "Antirrábica");
+    await user.type(screen.getByLabelText("Vacina"), "Antirrábica");
     await user.click(screen.getByRole("button", { name: "Salvar vacina" }));
 
     await waitFor(() => {

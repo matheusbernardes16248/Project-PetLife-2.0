@@ -52,10 +52,18 @@ namespace PetLife.Api.Controllers
         {
             try
             {
-                var sucesso = await _notificacaoService.MarcarComoLidaAsync(id);
-                if (!sucesso)
-                    return NotFound(new { Message = "Notificação não encontrada." });
+                var userId = ObterUserIdLogado();
+                if (string.IsNullOrEmpty(userId))
+                    return Unauthorized(new { Message = "Usuário não identificado no token." });
 
+                // Só o dono da notificação pode mexer nela.
+                var notificacao = await _notificacaoService.GetByIdAsync(id);
+                if (notificacao == null)
+                    return NotFound(new { Message = "Notificação não encontrada." });
+                if (notificacao.UserId != userId)
+                    return Forbid();
+
+                await _notificacaoService.MarcarComoLidaAsync(id);
                 return Ok(new { Message = "Notificação marcada como lida." });
             }
             catch (Exception ex)
@@ -69,10 +77,18 @@ namespace PetLife.Api.Controllers
         {
             try
             {
-                var sucesso = await _notificacaoService.DeleteAsync(id);
-                if (!sucesso)
-                    return NotFound(new { Message = "Notificação não encontrada." });
+                var userId = ObterUserIdLogado();
+                if (string.IsNullOrEmpty(userId))
+                    return Unauthorized(new { Message = "Usuário não identificado no token." });
 
+                // Só o dono da notificação pode mexer nela.
+                var notificacao = await _notificacaoService.GetByIdAsync(id);
+                if (notificacao == null)
+                    return NotFound(new { Message = "Notificação não encontrada." });
+                if (notificacao.UserId != userId)
+                    return Forbid();
+
+                await _notificacaoService.DeleteAsync(id);
                 return NoContent();
             }
             catch (Exception ex)

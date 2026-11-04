@@ -91,6 +91,23 @@ builder.Services.AddScoped<INotificacaoService, NotificacaoService>();
 builder.Services.AddScoped<IEventoRotinaService, EventoRotinaService>();
 builder.Services.AddScoped<IShareService, ShareService>();
 
+// Notificações: as classes abaixo "embrulham" os serviços originais (sem alterá-los)
+// e criam os avisos depois que eles salvam. Estes registros substituem os de cima
+// para as mesmas interfaces. Ver Services/Notificacoes.
+builder.Services.AddScoped<ShareService>();
+builder.Services.AddScoped<IShareService, ShareServiceComNotificacao>();
+builder.Services.AddScoped<ConsultaService>();
+builder.Services.AddScoped<IConsultaService, ConsultaServiceComNotificacao>();
+builder.Services.AddScoped<VaccineService>();
+builder.Services.AddScoped<IVaccineService, VaccineServiceComNotificacao>();
+builder.Services.AddScoped<DocumentService>();
+builder.Services.AddScoped<IDocumentService, DocumentServiceComNotificacao>();
+
+// Lembretes automáticos (RF-10): de hora em hora avisa sobre vacinas perto da
+// próxima dose e eventos de rotina das próximas 24 horas. Ver Services/Lembretes.
+builder.Services.AddScoped<LembreteService>();
+builder.Services.AddHostedService<LembretesBackgroundService>();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())

@@ -74,6 +74,11 @@ namespace PetLife.Api.Services
                 .ToListAsync();
         }
 
+        public async Task<Notificacao?> GetByIdAsync(string id)
+        {
+            return await _context.Notificacoes.FirstOrDefaultAsync(n => n.Id == id);
+        }
+
         public async Task<bool> MarcarComoLidaAsync(string id)
         {
             var notificacao = await _context.Notificacoes.FirstOrDefaultAsync(n => n.Id == id);

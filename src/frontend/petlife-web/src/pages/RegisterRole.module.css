@@ -1,0 +1,119 @@
+.page {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3xl);
+  background-color: #f8fafc;
+}
+
+.card {
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 720px;
+  padding: var(--space-3xl);
+  text-align: center;
+}
+
+.greeting {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text-muted);
+  margin: 0 0 var(--space-sm);
+}
+
+.title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-primary);
+  color: var(--color-text);
+  margin: 0 0 var(--space-xs);
+}
+
+.subtitle {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text-muted);
+  margin: 0 0 var(--space-3xl);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-xl);
+}
+
+.optionCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2xl);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease,
+    transform 0.15s ease;
+  font-family: var(--font-family);
+}
+
+.optionCard:hover {
+  border-color: var(--color-pink-medium);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.optionIcon {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-white);
+}
+
+.optionIconTutor {
+  background: linear-gradient(
+    135deg,
+    var(--color-orange-medium),
+    var(--color-pink-medium)
+  );
+}
+
+.optionIconVet {
+  background: linear-gradient(
+    135deg,
+    var(--color-blue-medium),
+    var(--color-purple-medium)
+  );
+}
+
+.optionTitle {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-primary);
+  color: var(--color-text);
+}
+
+.optionDesc {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text-muted);
+}
+
+.errorMsg {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-danger);
+  margin: var(--space-lg) 0 0;
+}
+
+@media (max-width: 560px) {
+  .options {
+    grid-template-columns: 1fr;
+  }
+}
