@@ -229,5 +229,8 @@ describe("NotificationsPage", () => {
 
     await screen.findByText("Você não tem notificações.");
     expect(screen.getByRole("link", { name: "Pacientes" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Acompanhe os avisos e atualizações dos seus pacientes."),
+    ).toBeInTheDocument();
   });
 });

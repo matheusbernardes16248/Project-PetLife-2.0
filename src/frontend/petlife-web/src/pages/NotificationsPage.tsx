@@ -165,7 +165,8 @@ export default function NotificationsPage({ variant = "tutor" }: NotificationsPa
                 <h1 className={styles.title}>Notificações</h1>
               </div>
               <p className={styles.subtitle}>
-                Acompanhe os avisos e atualizações dos seus pets.
+                Acompanhe os avisos e atualizações dos seus{" "}
+                {variant === "vet" ? "pacientes" : "pets"}.
               </p>
             </div>
 
