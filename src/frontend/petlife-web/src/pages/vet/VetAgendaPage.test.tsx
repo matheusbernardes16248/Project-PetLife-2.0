@@ -1,0 +1,175 @@
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import VetAgendaPage from "./VetAgendaPage";
+import { fetchConsultasByPet } from "../../services/consultaService";
+import {
+  buscarPacientesDoVet,
+  buscarRotinaDoPet,
+} from "../../services/vetAgendaService";
+
+const navigateMock = vi.fn();
+
+vi.mock("react-router-dom", async (original) => ({
+  ...(await original<typeof import("react-router-dom")>()),
+  useNavigate: () => navigateMock,
+}));
+
+vi.mock("../../contexts/AuthContext", () => ({
+  useAuth: () => ({ user: { id: "vet-1", name: "Dra. Paula" } }),
+}));
+
+vi.mock("../../components/layout/VetLayout", () => ({
+  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
+
+vi.mock("../../components/prontuario/ConsultaFormModal", () => ({
+  default: ({ isOpen, petName }: { isOpen: boolean; petName?: string }) =>
+    isOpen ? <div>Formulário de consulta para {petName}</div> : null,
+}));
+
+vi.mock("../../services/consultaService", async (original) => ({
+  ...(await original<typeof import("../../services/consultaService")>()),
+  fetchConsultasByPet: vi.fn(),
+}));
+
+vi.mock("../../services/vetAgendaService", () => ({
+  buscarPacientesDoVet: vi.fn(),
+  buscarRotinaDoPet: vi.fn(),
+}));
+
+const nomesMeses = [
+  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+];
+
+const hoje = new Date();
+const p2 = (n: number) => String(n).padStart(2, "0");
+const prefixo = `${hoje.getFullYear()}-${p2(hoje.getMonth() + 1)}`;
+const diaFuturo = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1);
+const textoDiaFuturo = `${diaFuturo.getFullYear()}-${p2(diaFuturo.getMonth() + 1)}-${p2(diaFuturo.getDate())}`;
+const meioDiaDoDia15 = new Date(hoje.getFullYear(), hoje.getMonth(), 15, 12, 0).toISOString();
+
+const pacientes = [
+  { id: "pet-1", nome: "Belinha", especie: "Cachorro", tutor_id: "tutor-1", tutor_nome: "Ana Souza" },
+];
+
+const consultas = [
+  {
+    id: "consulta-1",
+    pet_id: "pet-1",
+    autor_id: "tutor-1",
+    data: textoDiaFuturo,
+    hora: "14:30",
+    tipo_atendimento: "Retorno",
+    clinica: "Clínica Bicho Feliz",
+    motivo: "Revisão",
+    status: "SOLICITADA",
+    origem_registro: "TUTOR",
+  },
+  {
+    id: "consulta-2",
+    pet_id: "pet-1",
+    autor_id: "vet-1",
+    data: `${prefixo}-10`,
+    hora: "09:00",
+    tipo_atendimento: "Rotina",
+    status: "REALIZADA",
+    origem_registro: "VETERINARIO",
+  },
+];
+
+const rotina = [
+  {
+    id: "evento-1",
+    userId: "tutor-1",
+    petId: "pet-1",
+    tipo: "tosa",
+    dataHora: meioDiaDoDia15,
+    observacoes: "Tosa higiênica",
+    status: "agendado",
+  },
+];
+
+describe("Agenda do veterinário", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(buscarPacientesDoVet).mockResolvedValue(pacientes as never);
+    vi.mocked(fetchConsultasByPet).mockResolvedValue(consultas as never);
+    vi.mocked(buscarRotinaDoPet).mockResolvedValue(rotina as never);
+  });
+
+  it("mostra o título, o mês atual e as consultas dos pacientes", async () => {
+    render(<VetAgendaPage />);
+
+    expect(screen.getByRole("heading", { name: "Agenda" })).toBeInTheDocument();
+    expect(
+      screen.getByText(`${nomesMeses[hoje.getMonth()]} ${hoje.getFullYear()}`)
+    ).toBeInTheDocument();
+    expect(await screen.findByText("09:00 Belinha")).toBeInTheDocument();
+    expect(fetchConsultasByPet).toHaveBeenCalledWith("pet-1");
+  });
+
+  it("avisa quantas consultas solicitadas estão aguardando", async () => {
+    render(<VetAgendaPage />);
+
+    expect(
+      await screen.findByText("1 consulta solicitada por tutor está aguardando.")
+    ).toBeInTheDocument();
+  });
+
+  it("não mostra a rotina até ligar o filtro", async () => {
+    render(<VetAgendaPage />);
+    await screen.findByText("09:00 Belinha");
+
+    expect(screen.queryByText("Tosa Belinha")).not.toBeInTheDocument();
+    expect(buscarRotinaDoPet).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByLabelText("Mostrar rotina dos pacientes"));
+
+    expect(await screen.findByText("Tosa Belinha")).toBeInTheDocument();
+    expect(buscarRotinaDoPet).toHaveBeenCalledWith("pet-1");
+  });
+
+  it("abre os detalhes da consulta e leva ao prontuário", async () => {
+    render(<VetAgendaPage />);
+
+    fireEvent.click(await screen.findByText("09:00 Belinha"));
+
+    expect(screen.getByText("Detalhes da consulta")).toBeInTheDocument();
+    expect(screen.getByText("Ana Souza")).toBeInTheDocument();
+    expect(screen.getByText("Você")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir prontuário" }));
+
+    expect(navigateMock).toHaveBeenCalledWith("/vet/pacientes/pet-1/consultas");
+  });
+
+  it("mostra a rotina do tutor só para leitura", async () => {
+    render(<VetAgendaPage />);
+    await screen.findByText("09:00 Belinha");
+
+    fireEvent.click(screen.getByLabelText("Mostrar rotina dos pacientes"));
+    fireEvent.click(await screen.findByText("Tosa Belinha"));
+
+    expect(screen.getByText("Rotina do paciente")).toBeInTheDocument();
+    expect(screen.getByText("Tosa higiênica")).toBeInTheDocument();
+    expect(
+      screen.getByText("Agendamento criado pelo tutor. Só ele pode alterar.")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument();
+  });
+
+  it("escolhe o paciente e abre o formulário completo de consulta", async () => {
+    render(<VetAgendaPage />);
+    await screen.findByText("09:00 Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /registrar consulta/i }));
+    expect(screen.getByLabelText("Paciente")).toHaveValue("pet-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Formulário de consulta para Belinha")).toBeInTheDocument();
+    });
+  });
+});

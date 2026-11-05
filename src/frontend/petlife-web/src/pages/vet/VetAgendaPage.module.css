@@ -1,0 +1,159 @@
+/* Ajustes da Agenda do veterinário. A base (grade, cabeçalho, chips)
+   vem de pages/tutor/CalendarPage.module.css. */
+
+.iconVet {
+  background-color: #e3f6f3;
+  color: #1b7df5;
+}
+
+.btnVet {
+  background: var(--gradient-vet);
+}
+
+.todayVet {
+  border-color: #1b7df5;
+  background-color: #f2f8ff;
+}
+
+.aviso {
+  margin-bottom: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background-color: #fff4e5;
+  color: #9a4a00;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+}
+
+.filtro {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.filtro input {
+  accent-color: #1b7df5;
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.legenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.legenda i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.chipSolicitada {
+  background-color: var(--color-orange-medium);
+}
+
+.chipConfirmada {
+  background-color: var(--color-blue-medium);
+}
+
+.chipRealizada {
+  background-color: var(--color-green-medium);
+}
+
+.chipCancelada {
+  background-color: var(--color-text-light);
+}
+
+.chipRotina {
+  background-color: #8b95a7;
+}
+
+.detalhes {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-xs) var(--space-lg);
+  font-size: var(--font-size-sm);
+}
+
+.detalhes dt {
+  color: var(--color-text-muted);
+}
+
+.detalhes dd {
+  margin: 0;
+  color: var(--color-text);
+  font-weight: var(--font-weight-secondary);
+}
+
+.nota {
+  margin-top: var(--space-md);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  color: var(--color-text);
+}
+
+.campo select {
+  width: 100%;
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--color-white);
+  color: var(--color-text);
+}
+
+.botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-md);
+}
+
+.btnSecundario {
+  padding: 10px 20px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-white);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.btnPrincipal {
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--gradient-vet);
+  color: var(--color-white);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-primary);
+  cursor: pointer;
+}
+
+.btnPrincipal:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
