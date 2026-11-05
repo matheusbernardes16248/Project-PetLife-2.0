@@ -20,8 +20,12 @@ namespace PetLife.Api.Services
             var criados = 0;
 
             // ---------- Vacinas ----------
+            // Lê só os campos que o lembrete usa. Assim, um documento antigo com
+            // outro campo em formato errado (ex.: OrigemRegistro salvo como número)
+            // não derruba a geração dos lembretes.
             var vacinas = await _context.Vaccines
                 .Where(v => v.AlertaReforco && v.DataProximaDose != null)
+                .Select(v => new { v.Id, v.PetId, v.Tipo, v.DataProximaDose })
                 .ToListAsync();
 
             foreach (var vacina in vacinas)
