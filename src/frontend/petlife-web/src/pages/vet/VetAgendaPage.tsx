@@ -1,17 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  PawPrint,
-  Plus,
-  Stethoscope,
-} from "lucide-react";
+import { CalendarDays, PawPrint, Plus, Stethoscope } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import VetLayout from "../../components/layout/VetLayout";
 import { Modal } from "../../components/Modal";
 import ConsultaFormModal from "../../components/prontuario/ConsultaFormModal";
+import AgendaGrade, {
+  formatarData,
+  type ItemDaGrade,
+} from "../../components/agenda/AgendaGrade";
 import {
   STATUS_CONSULTA_LABEL,
   fetchConsultasByPet,
@@ -31,13 +28,6 @@ import styles from "./VetAgendaPage.module.css";
 // compartilhados com ele. A rotina criada pelo tutor (VET-08) pode ser
 // exibida com um filtro, sempre só para leitura.
 
-const diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-
-const nomesMeses = [
-  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
-];
-
 const nomesTipos: Record<string, string> = {
   vacina: "Vacina",
   vermifugo: "Vermífugo",
@@ -56,16 +46,6 @@ const corDoStatus: Record<StatusConsulta, string> = {
 
 type RotinaDoPaciente = EventoRotina & { quando: Date };
 
-type ItemDaAgenda =
-  | { chave: string; data: string; ordem: string; titulo: string; origem: "consulta"; consulta: Consulta }
-  | { chave: string; data: string; ordem: string; titulo: string; origem: "rotina"; rotina: RotinaDoPaciente };
-
-function formatarData(data: Date) {
-  const ano = data.getFullYear();
-  const mes = String(data.getMonth() + 1).padStart(2, "0");
-  const dia = String(data.getDate()).padStart(2, "0");
-  return ano + "-" + mes + "-" + dia;
-}
 
 function formatarHora(data: Date) {
   const h = String(data.getHours()).padStart(2, "0");
@@ -84,8 +64,6 @@ export default function VetAgendaPage() {
   const hoje = new Date();
   const textoDeHoje = formatarData(hoje);
 
-  const [mes, setMes] = useState(hoje.getMonth());
-  const [ano, setAno] = useState(hoje.getFullYear());
   const [pacientes, setPacientes] = useState<SharedPet[]>([]);
   const [consultas, setConsultas] = useState<Consulta[]>([]);
   const [rotina, setRotina] = useState<RotinaDoPaciente[]>([]);
@@ -137,28 +115,27 @@ export default function VetAgendaPage() {
 
   const paciente = (petId: string) => pacientes.find((p) => p.id === petId);
 
-  const itens: ItemDaAgenda[] = [
-    ...consultas.map((c): ItemDaAgenda => {
-      const nome = paciente(c.pet_id)?.nome ?? "Paciente";
-      return {
-        chave: "consulta-" + c.id,
-        data: (c.data ?? "").split("T")[0],
-        ordem: c.hora ?? "",
-        titulo: c.hora ? c.hora + " " + nome : nome,
-        origem: "consulta",
-        consulta: c,
-      };
-    }),
-    ...rotina.map((r): ItemDaAgenda => {
+  const itens: ItemDaGrade[] = [
+    ...consultas.map((c): ItemDaGrade => ({
+      chave: "consulta-" + c.id,
+      data: (c.data ?? "").split("T")[0],
+      hora: c.hora ?? "",
+      titulo: paciente(c.pet_id)?.nome ?? "Paciente",
+      classeCor: corDoStatus[c.status] ?? styles.chipConfirmada,
+      icone: <Stethoscope size={12} />,
+      aoClicar: () => setConsultaAberta(c),
+    })),
+    ...rotina.map((r): ItemDaGrade => {
       const nomeTipo = nomesTipos[r.tipo.toLowerCase()] ?? r.tipo;
       const nome = paciente(r.petId)?.nome;
       return {
         chave: "rotina-" + r.id,
         data: formatarData(r.quando),
-        ordem: formatarHora(r.quando),
+        hora: formatarHora(r.quando),
         titulo: nome ? nomeTipo + " " + nome : nomeTipo,
-        origem: "rotina",
-        rotina: r,
+        classeCor: styles.chipRotina,
+        icone: <PawPrint size={12} />,
+        aoClicar: () => setRotinaAberta(r),
       };
     }),
   ];
@@ -166,24 +143,6 @@ export default function VetAgendaPage() {
   const pedidosPendentes = consultas.filter(
     (c) => c.status === "SOLICITADA" && (c.data ?? "").split("T")[0] >= textoDeHoje
   ).length;
-
-  function mesAnterior() {
-    if (mes === 0) {
-      setMes(11);
-      setAno(ano - 1);
-    } else {
-      setMes(mes - 1);
-    }
-  }
-
-  function proximoMes() {
-    if (mes === 11) {
-      setMes(0);
-      setAno(ano + 1);
-    } else {
-      setMes(mes + 1);
-    }
-  }
 
   function abrirRegistro() {
     setPacienteEscolhido(pacientes.length > 0 ? pacientes[0].id : "");
@@ -198,15 +157,6 @@ export default function VetAgendaPage() {
 
   function abrirProntuario(petId: string) {
     navigate(`/vet/pacientes/${petId}/consultas`);
-  }
-
-  const primeiroDiaDaSemana = new Date(ano, mes, 1).getDay();
-  const diasNoMes = new Date(ano, mes + 1, 0).getDate();
-  const totalQuadrados = Math.ceil((primeiroDiaDaSemana + diasNoMes) / 7) * 7;
-
-  const dias: Date[] = [];
-  for (let i = 0; i < totalQuadrados; i++) {
-    dias.push(new Date(ano, mes, 1 - primeiroDiaDaSemana + i));
   }
 
   const petDoFormulario = paciente(pacienteEscolhido);
@@ -253,30 +203,12 @@ export default function VetAgendaPage() {
           </p>
         )}
 
-        <section className={calendario.calendarCard}>
-          <div className={calendario.calendarToolbar}>
-            <div className={calendario.monthNav}>
-              <button
-                type="button"
-                className={calendario.navBtn}
-                onClick={mesAnterior}
-                aria-label="Mês anterior"
-              >
-                <ChevronLeft size={20} />
-              </button>
-              <h2 className={calendario.monthTitle}>
-                {nomesMeses[mes]} {ano}
-              </h2>
-              <button
-                type="button"
-                className={calendario.navBtn}
-                onClick={proximoMes}
-                aria-label="Próximo mês"
-              >
-                <ChevronRight size={20} />
-              </button>
-            </div>
-
+        <AgendaGrade
+          itens={itens}
+          mostrarHoraNoMes
+          classeHoje={styles.todayVet}
+          classeBotaoAtivo={styles.btnVet}
+          extraNaBarra={
             <label className={styles.filtro}>
               <input
                 type="checkbox"
@@ -285,66 +217,17 @@ export default function VetAgendaPage() {
               />
               Mostrar rotina dos pacientes
             </label>
-          </div>
-
-          <div className={styles.legenda} aria-label="Legenda">
-            <span><i className={styles.chipSolicitada} /> Solicitada</span>
-            <span><i className={styles.chipConfirmada} /> Confirmada</span>
-            <span><i className={styles.chipRealizada} /> Realizada</span>
-            <span><i className={styles.chipCancelada} /> Cancelada / faltou</span>
-            {mostrarRotina && <span><i className={styles.chipRotina} /> Rotina do tutor</span>}
-          </div>
-
-          <div className={calendario.weekdays}>
-            {diasSemana.map((nome) => (
-              <div key={nome} className={calendario.weekday}>
-                {nome}
-              </div>
-            ))}
-          </div>
-
-          <div className={calendario.daysGrid}>
-            {dias.map((dia) => {
-              const data = formatarData(dia);
-              const foraDoMes = dia.getMonth() !== mes;
-              const itensDoDia = itens
-                .filter((item) => item.data === data)
-                .sort((a, b) => a.ordem.localeCompare(b.ordem));
-
-              let classe = calendario.dayCell;
-              if (foraDoMes) classe += " " + calendario.outsideMonth;
-              if (data === textoDeHoje) classe += " " + calendario.today + " " + styles.todayVet;
-
-              return (
-                <div key={data} className={classe}>
-                  <span className={calendario.dayNumber}>{dia.getDate()}</span>
-
-                  {itensDoDia.map((item) =>
-                    item.origem === "consulta" ? (
-                      <div
-                        key={item.chave}
-                        className={`${calendario.eventChip} ${corDoStatus[item.consulta.status] ?? styles.chipConfirmada}`}
-                        onClick={() => setConsultaAberta(item.consulta)}
-                      >
-                        <Stethoscope size={12} />
-                        <span className={calendario.eventText}>{item.titulo}</span>
-                      </div>
-                    ) : (
-                      <div
-                        key={item.chave}
-                        className={`${calendario.eventChip} ${styles.chipRotina}`}
-                        onClick={() => setRotinaAberta(item.rotina)}
-                      >
-                        <PawPrint size={12} />
-                        <span className={calendario.eventText}>{item.titulo}</span>
-                      </div>
-                    )
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
+          }
+          abaixoDaBarra={
+            <div className={styles.legenda} aria-label="Legenda">
+              <span><i className={styles.chipSolicitada} /> Solicitada</span>
+              <span><i className={styles.chipConfirmada} /> Confirmada</span>
+              <span><i className={styles.chipRealizada} /> Realizada</span>
+              <span><i className={styles.chipCancelada} /> Cancelada / faltou</span>
+              {mostrarRotina && <span><i className={styles.chipRotina} /> Rotina do tutor</span>}
+            </div>
+          }
+        />
       </div>
 
       {/* Detalhes da consulta */}

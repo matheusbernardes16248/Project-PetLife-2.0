@@ -1,0 +1,121 @@
+/* Partes das visões Semana e Dia. A grade do mês usa
+   pages/tutor/CalendarPage.module.css. */
+
+.titulo {
+  min-width: 220px;
+}
+
+.btnHoje {
+  border: 1px solid var(--color-border);
+  background-color: var(--color-white);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-secondary);
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+
+.btnHoje:hover {
+  background-color: #f6f8fc;
+}
+
+.numeroClicavel {
+  border: none;
+  background: transparent;
+  font-family: var(--font-family);
+  text-align: left;
+  cursor: pointer;
+  align-self: flex-start;
+  border-radius: var(--radius-sm);
+}
+
+.numeroClicavel:hover {
+  text-decoration: underline;
+}
+
+.chipClicavel {
+  cursor: pointer;
+}
+
+.semana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.diaDaSemana {
+  min-height: 260px;
+}
+
+.cabecalhoDia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-family);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  padding-bottom: var(--space-xs);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-xs);
+  cursor: pointer;
+}
+
+.cabecalhoDia strong {
+  font-size: var(--font-size-lg);
+  color: var(--color-text);
+}
+
+.listaDoDia {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.linhaDoDia {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.linhaDoDia:last-child {
+  border-bottom: none;
+}
+
+.horaDoDia {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-primary);
+  color: var(--color-text);
+}
+
+.linhaDoDia > div {
+  font-size: var(--font-size-sm);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.vazio {
+  padding: var(--space-2xl) 0;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+@media (max-width: 700px) {
+  .semana {
+    grid-template-columns: 1fr;
+  }
+
+  .diaDaSemana {
+    min-height: auto;
+  }
+}

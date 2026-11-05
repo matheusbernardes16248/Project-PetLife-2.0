@@ -172,4 +172,15 @@ describe("Agenda do veterinário", () => {
       expect(screen.getByText("Formulário de consulta para Belinha")).toBeInTheDocument();
     });
   });
+
+  it("mostra as consultas de amanhã na visão do dia, em ordem de horário", async () => {
+    render(<VetAgendaPage />);
+    await screen.findByText("09:00 Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: "Dia" }));
+    fireEvent.click(screen.getByLabelText("Próximo dia"));
+
+    expect(screen.getByText("14:30")).toBeInTheDocument();
+    expect(screen.getAllByText("Belinha").length).toBeGreaterThan(0);
+  });
 });

@@ -354,5 +354,45 @@ describe("Agenda (CalendarPage)", () => {
       );
     });
   });
-});
 
+  it("abre a visão do dia ao clicar no número do dia", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    const mesTexto = nomesMeses[hoje.getMonth()].toLowerCase();
+    fireEvent.click(screen.getByRole("button", { name: `Ver o dia 15 de ${mesTexto}` }));
+
+    expect(screen.getByRole("button", { name: "Dia" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(new RegExp(`15 de ${mesTexto} de ${hoje.getFullYear()}`))).toBeInTheDocument();
+    expect(screen.getByText("12:00")).toBeInTheDocument();
+    expect(screen.getByText("Vacina Belinha")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Próximo dia"));
+    expect(screen.getByText("Nenhum agendamento neste dia.")).toBeInTheDocument();
+  });
+
+  it("mostra a semana com a hora de cada agendamento", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    const mesTexto = nomesMeses[hoje.getMonth()].toLowerCase();
+    fireEvent.click(screen.getByRole("button", { name: `Ver o dia 15 de ${mesTexto}` }));
+    fireEvent.click(screen.getByRole("button", { name: "Semana" }));
+
+    expect(screen.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("12:00 Vacina Belinha")).toBeInTheDocument();
+    expect(screen.getByLabelText("Próxima semana")).toBeInTheDocument();
+  });
+
+  it("volta para hoje", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByLabelText("Próximo mês"));
+    fireEvent.click(screen.getByRole("button", { name: "Hoje" }));
+
+    expect(
+      screen.getByText(`${nomesMeses[hoje.getMonth()]} ${hoje.getFullYear()}`)
+    ).toBeInTheDocument();
+  });
+});
