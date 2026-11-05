@@ -58,6 +58,7 @@ export default function UserForm(): React.JSX.Element {
     e.preventDefault();
     const { Crmv, ...tutorData } = formData;
     const { Cpf, ...vetData } = formData;
+    console.log(Crmv, Cpf);
     const data = isTutor ? tutorData : vetData;
     if (file) {
       data.Image = file;
