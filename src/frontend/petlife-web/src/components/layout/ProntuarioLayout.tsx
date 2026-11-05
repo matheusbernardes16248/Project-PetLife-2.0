@@ -55,7 +55,7 @@ export default function ProntuarioLayout({
       <div
         className={`${styles.pageContainer} ${
           fullWidth ? styles.pageContainerFull : ""
-        }`}
+        } ${isVet ? styles.vetTheme : ""}`}
       >
         {showHeaderAndTabs && (
           <>
