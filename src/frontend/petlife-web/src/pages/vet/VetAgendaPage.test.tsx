@@ -121,12 +121,12 @@ describe("Agenda do veterinário", () => {
     render(<VetAgendaPage />);
     await screen.findByText("09:00 Belinha");
 
-    expect(screen.queryByText("Tosa Belinha")).not.toBeInTheDocument();
+    expect(screen.queryByText("12:00 Tosa Belinha")).not.toBeInTheDocument();
     expect(buscarRotinaDoPet).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByLabelText("Mostrar rotina dos pacientes"));
 
-    expect(await screen.findByText("Tosa Belinha")).toBeInTheDocument();
+    expect(await screen.findByText("12:00 Tosa Belinha")).toBeInTheDocument();
     expect(buscarRotinaDoPet).toHaveBeenCalledWith("pet-1");
   });
 
@@ -149,7 +149,7 @@ describe("Agenda do veterinário", () => {
     await screen.findByText("09:00 Belinha");
 
     fireEvent.click(screen.getByLabelText("Mostrar rotina dos pacientes"));
-    fireEvent.click(await screen.findByText("Tosa Belinha"));
+    fireEvent.click(await screen.findByText("12:00 Tosa Belinha"));
 
     expect(screen.getByText("Rotina do paciente")).toBeInTheDocument();
     expect(screen.getByText("Tosa higiênica")).toBeInTheDocument();

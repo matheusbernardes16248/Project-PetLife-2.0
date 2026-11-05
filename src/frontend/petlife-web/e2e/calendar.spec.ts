@@ -181,11 +181,10 @@ test.describe("Agenda", () => {
     await expect(page.getByText("Vacina Belinha")).toBeVisible();
 
     await page.getByRole("button", { name: /novo agendamento/i }).click();
-    await page.getByLabel("Tipo", { exact: true }).selectOption("consulta");
+    await page.getByLabel("Tipo").selectOption("consulta");
     await page.getByLabel("Retorno").check();
     await page.getByLabel("Clínica").fill("Vet Center");
-    await expect(page.getByLabel("Veterinário", { exact: true })).toHaveValue("vet-1");
-
+    await expect(page.getByLabel("Veterinário")).toHaveValue("vet-1");
     const dia20 = new Date(hoje.getFullYear(), hoje.getMonth(), 20);
     const p = (n: number) => String(n).padStart(2, "0");
     await page
