@@ -897,10 +897,143 @@ _(Esta seção atende diretamente à rubrica **H37a**)_
 
 [Aqui o grupo deve descrever as interações que o usuário do canal Web executará de forma responsiva.]
 
+O canal Web do **Prontuário Pet Inteligente** foi projetado como uma Single Page Application (SPA) responsiva, voltada principalmente à produtividade do **Médico Veterinário** (telas densas de prontuário, consultas e relatórios) e ao acompanhamento cotidiano do **Tutor**. A navegação é desacoplada por perfil: após a autenticação via JWT, a aplicação direciona o usuário ao painel correspondente (`/tutor` ou `/vet`), protegendo as rotas privadas por guardiões de rota (*route guards*). As interações descritas a seguir consomem de forma assíncrona as APIs RESTful definidas na [Seção 5](#-especificacao-de-contratos-de-apis), preservando as regras de permissão por papel (RBAC) estabelecidas no projeto.
+
 ### 6.1. Relação de Telas do Sistema Web:
 
-- **Tela 1: Dashboard Administrativo**: [Descreva que informações e gráficos estarão expostos na console]
-- **Tela 2: Cadastro de Entidades**: ...
+A aplicação web é organizada em torno de um ponto de entrada comum (autenticação) e dois fluxos distintos por perfil. A seguir, as telas-chave:
+
+- **Tela 1: Login e Cadastro (`/login`, `/register`, `/register-role`)**: Ponto de entrada comum. O usuário autentica-se com e-mail e senha (consumindo `POST /api/users/login`) ou cria uma nova conta e, em seguida, escolhe seu perfil (Tutor ou Veterinário). O token JWT emitido define o direcionamento e as permissões subsequentes.
+
+- **Tela 2: Dashboard do Tutor (`/tutor`)**: Painel inicial do tutor, que centraliza as informações prioritárias de saúde dos pets sob sua responsabilidade — card de "Pet em destaque", lista de alertas e lembretes (próximas vacinas e doses) e feed de atualizações clínicas recentes registradas pelo veterinário. Disponibiliza acesso às notificações e ao encerramento de sessão.
+
+- **Tela 3: Meus Pets e Cadastro do Pet (`/tutor/pets`, `/tutor/pets/novo`, `/tutor/pets/:petId/editar`)**: Permite ao tutor o gerenciamento completo (criar, visualizar, editar e excluir) do cadastro de seus pets — nome, foto, espécie, raça, idade, peso e microchip —, bem como a abertura do prontuário e o compartilhamento do perfil do animal com um veterinário.
+
+- **Tela 4: Prontuário do Pet / Paciente (abas: Tratamentos, Vacinas, Consultas, Documentos e Diário)**: Tela compartilhada pelos dois perfis (`/tutor/pets/:petId/...` e `/vet/pacientes/:petId/...`), com comportamento ajustado por papel. O Veterinário realiza o gerenciamento completo de vacinas, tratamentos, consultas e documentos; o Tutor visualiza essas informações, confirma a administração de doses e é o único autorizado a criar registros no Diário.
+
+- **Tela 5: Busca de Veterinários e Compartilhamento (`/tutor/buscar`)**: O tutor pesquisa profissionais por nome, endereço ou CRMV e, ao selecionar um veterinário, concede o acesso ao perfil do pet por meio de código/token de compartilhamento temporário (consumindo as rotas de `shares`).
+
+- **Tela 6: Agenda do Tutor (`/tutor/agenda`)**: Visualização mensal de eventos de rotina e cuidados recorrentes (vacina, vermífugo, antipulgas, consulta, tosa), com criação e edição de eventos.
+
+- **Tela 7: Dashboard do Veterinário (`/vet`)**: Painel operacional do veterinário, com indicador do total de pacientes ativos sob seus cuidados, busca preditiva por nome do pet, tutor, espécie ou raça, e grade de cards com acesso direto ao prontuário de cada paciente.
+
+- **Tela 8: Gestão de Pacientes (`/vet/pacientes`, `/vet/pacientes/novo`)**: Painel administrativo com a listagem de todos os pacientes vinculados ao veterinário (foto, espécie, raça, tutor e data da última consulta) e vinculação de novos pacientes por meio do resgate do código de compartilhamento gerado pelo tutor.
+
+- **Tela 9: Relatórios (`/vet/relatorios`)**: Módulo exclusivo do veterinário para a geração e exportação de relatórios consolidados, com criação, edição e exclusão de modelos (templates) e emissão em PDF a partir dos dados registrados no sistema.
+
+#### Fluxograma de Navegação
+
+O fluxograma a seguir representa a navegabilidade da aplicação web, segmentada em três blocos: **Login e Cadastro** (comum), **Fluxo do Tutor** e **Fluxo do Veterinário**. Os diagramas estão em [Mermaid](https://mermaid.js.org/) e são renderizados automaticamente pelo GitHub.
+
+**Bloco 1 — Login e Cadastro**
+
+```mermaid
+flowchart TD
+    inicio(["INÍCIO"]) --> entra["Usuário entra no<br/>aplicativo (/ Home)"]
+    entra --> cadastrado{"Está<br/>cadastrado?"}
+
+    cadastrado -->|Não| fazCad["Fazer cadastro<br/>(/register)"]
+    cadastrado -->|Sim| credenciais["Usuário insere<br/>credenciais (/login)"]
+
+    fazCad --> escolhePerfil["Escolhe o perfil<br/>(/register-role)"]
+    credenciais --> jaEscolheu{"Já escolheu<br/>o perfil?"}
+    jaEscolheu -->|Não| escolhePerfil
+    jaEscolheu -->|Sim| ehVet{"Perfil do<br/>usuário?"}
+    escolhePerfil --> ehVet
+
+    ehVet -->|Tutor| logaTutor["Usuário loga<br/>como tutor<br/>(/tutor)"]
+    ehVet -->|Veterinário| logaVet["Usuário loga<br/>como veterinário<br/>(/vet)"]
+
+    classDef topo fill:#dbeafe,stroke:#60a5fa,color:#1e3a8a;
+    classDef decisao fill:#eff6ff,stroke:#60a5fa,color:#1e3a8a;
+    classDef inicioFim fill:#60a5fa,stroke:#2563eb,color:#ffffff;
+    classDef logT fill:#ede9fe,stroke:#a78bfa,color:#4c1d95;
+    classDef logV fill:#ffedd5,stroke:#fb923c,color:#7c2d12;
+    class entra,fazCad,credenciais,escolhePerfil topo;
+    class cadastrado,jaEscolheu,ehVet decisao;
+    class inicio inicioFim;
+    class logaTutor logT;
+    class logaVet logV;
+```
+
+**Bloco 2 — Fluxo do Tutor**
+
+```mermaid
+flowchart LR
+    logaTutor["Usuário loga<br/>como tutor"] --> inicioT["Página inicial<br/>(/tutor)"]
+
+    inicioT --> dash1["Visualiza 'Pet em destaque',<br/>alertas e atualizações clínicas"]
+    inicioT --> notifT["Acessa notificações"]
+
+    inicioT --> pets["Acessa 'Meus Pets'<br/>(/tutor/pets)"]
+    pets --> novoPet["Cadastra novo pet<br/>(/tutor/pets/novo)"]
+    pets --> editaPet["Visualiza / edita / exclui<br/>perfil do pet"]
+    pets --> prontT["Abre o prontuário do pet"]
+
+    prontT --> trT["Tratamentos: visualiza e dá check<br/>na administração do medicamento"]
+    prontT --> vacT["Vacinas: visualiza o histórico<br/>vacinal do pet"]
+    prontT --> consT["Consultas: visualiza consultas<br/>e diagnósticos"]
+    prontT --> docT["Documentos: anexa e visualiza<br/>exames e laudos"]
+    prontT --> diaT["Diário: adiciona, edita e exclui<br/>registros de sintomas e rotina"]
+
+    inicioT --> buscar["Busca veterinários<br/>(/tutor/buscar)"]
+    buscar --> compart["Compartilha o perfil do pet<br/>com o veterinário"]
+
+    inicioT --> calT["Acessa calendário<br/>(/tutor/agenda)"]
+    calT --> evento["Cria / edita eventos de rotina"]
+
+    inicioT --> perfilT["Acessa perfil pessoal"]
+    perfilT --> dadosT["Altera dados pessoais"]
+    inicioT --> deslogaT["Desloga da conta"]
+    deslogaT --> fimT(["FIM"])
+
+    classDef tutor fill:#ede9fe,stroke:#a78bfa,color:#4c1d95;
+    classDef acaoT fill:#f5f3ff,stroke:#c4b5fd,color:#4c1d95;
+    classDef logT fill:#ddd6fe,stroke:#8b5cf6,color:#4c1d95;
+    classDef inicioFimT fill:#a78bfa,stroke:#7c3aed,color:#ffffff;
+    class inicioT,pets,prontT,buscar,calT,perfilT,notifT tutor;
+    class dash1,novoPet,editaPet,trT,vacT,consT,docT,diaT,compart,evento,dadosT,deslogaT acaoT;
+    class logaTutor logT;
+    class fimT inicioFimT;
+```
+
+**Bloco 3 — Fluxo do Veterinário**
+
+```mermaid
+flowchart LR
+    logaVet["Usuário loga<br/>como veterinário"] --> inicioV["Página inicial<br/>(/vet)"]
+
+    inicioV --> dashV["Visualiza total de pacientes<br/>e busca por nome/tutor/espécie"]
+    inicioV --> notifV["Acessa notificações"]
+
+    inicioV --> pacientes["Acessa 'Pacientes'<br/>(/vet/pacientes)"]
+    pacientes --> novoPac["Vincula novo paciente via<br/>código de compartilhamento"]
+    pacientes --> abrirPront["Abre o prontuário do paciente"]
+
+    abrirPront --> consV["Consultas: adiciona, edita e<br/>exclui consultas e diagnósticos"]
+    abrirPront --> vacV["Vacinas: adiciona, edita e<br/>exclui vacinas do paciente"]
+    abrirPront --> trV["Tratamentos: adiciona, edita e<br/>exclui medicações do paciente"]
+    abrirPront --> docV["Documentos: adiciona, edita e<br/>exclui exames e laudos"]
+    abrirPront --> diaV["Diário: visualiza registros<br/>do tutor (somente leitura)"]
+
+    inicioV --> relV["Acessa relatórios<br/>(/vet/relatorios)"]
+    relV --> relTpl["Cria, edita e exclui<br/>modelos de relatório"]
+    relV --> relPdf["Gera e baixa relatório<br/>em PDF"]
+
+    inicioV --> perfilV["Acessa perfil pessoal"]
+    perfilV --> dadosV["Altera dados pessoais"]
+    inicioV --> deslogaV["Desloga da conta"]
+    deslogaV --> fimV(["FIM"])
+
+    classDef vet fill:#ffedd5,stroke:#fb923c,color:#7c2d12;
+    classDef acaoV fill:#fff7ed,stroke:#fdba74,color:#7c2d12;
+    classDef logV fill:#fed7aa,stroke:#f97316,color:#7c2d12;
+    classDef inicioFimV fill:#fb923c,stroke:#ea580c,color:#ffffff;
+    class inicioV,pacientes,abrirPront,relV,perfilV,notifV vet;
+    class dashV,novoPac,consV,vacV,trV,docV,diaV,relTpl,relPdf,dadosV,deslogaV acaoV;
+    class logaVet logV;
+    class fimV inicioFimV;
+```
 
 ### 6.2. Wireframes Web:
 
