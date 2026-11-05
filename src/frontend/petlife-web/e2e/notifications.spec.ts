@@ -40,18 +40,23 @@ async function openNotifications(
 async function mockVetSession(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem("petlife_token", "e2e-token");
-    localStorage.setItem("hasPickedRole", "true");
   });
   await page.route("**/api/users/me", (route) => route.fulfill({ json: VET }));
 }
 
 test.describe("Notificações (E2E)", () => {
-  test("lista as notificações com título, mensagem e tempo", async ({ page }) => {
+  test("lista as notificações com título, mensagem e tempo", async ({
+    page,
+  }) => {
     await openNotifications(page);
 
-    await expect(page.getByRole("heading", { name: "Notificações" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Notificações" }),
+    ).toBeVisible();
     await expect(page.getByText("Vacina próxima do vencimento")).toBeVisible();
-    await expect(page.getByText("A vacina V4 da Lulu vence em 7 dias.")).toBeVisible();
+    await expect(
+      page.getByText("A vacina V4 da Lulu vence em 7 dias."),
+    ).toBeVisible();
     await expect(page.getByText("há 2 horas")).toBeVisible();
     await expect(page.getByText("Vacina registrada")).toBeVisible();
     await expect(page.getByText("há 5 dias")).toBeVisible();
@@ -66,7 +71,9 @@ test.describe("Notificações (E2E)", () => {
     await expect(page.getByText("Vacina próxima do vencimento")).toHaveCount(1);
   });
 
-  test("marca como lida ao clicar numa notificação não lida", async ({ page }) => {
+  test("marca como lida ao clicar numa notificação não lida", async ({
+    page,
+  }) => {
     const api = await openNotifications(page);
 
     const card = page.getByTitle("Marcar como lida");
@@ -93,7 +100,9 @@ test.describe("Notificações (E2E)", () => {
     await expect(page.getByTitle("Marcar como lida")).toHaveCount(0);
   });
 
-  test("não chama a API ao clicar numa notificação já lida", async ({ page }) => {
+  test("não chama a API ao clicar numa notificação já lida", async ({
+    page,
+  }) => {
     const api = await openNotifications(page);
 
     await page.getByText("Vacina registrada").click();
@@ -126,20 +135,28 @@ test.describe("Notificações (E2E)", () => {
     await expect(item).toHaveClass(/active/);
   });
 
-  test("abre a tela do veterinário com o menu do veterinário", async ({ page }) => {
+  test("abre a tela do veterinário com o menu do veterinário", async ({
+    page,
+  }) => {
     await mockVetSession(page);
     await mockNotificationApi(page, [sampleNotificacao({ userId: "vet-1" })]);
     await page.goto("/vet/notificacoes");
 
-    await expect(page.getByRole("heading", { name: "Notificações" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Notificações" }),
+    ).toBeVisible();
     await expect(page.getByRole("link", { name: "Pacientes" })).toBeVisible();
     await expect(page.getByText("Vacina próxima do vencimento")).toBeVisible();
   });
 
-  test("mostra o cabeçalho com descrição e botão de marcar todas", async ({ page }) => {
+  test("mostra o cabeçalho com descrição e botão de marcar todas", async ({
+    page,
+  }) => {
     await openNotifications(page);
 
-    await expect(page.getByRole("heading", { name: "Notificações" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Notificações" }),
+    ).toBeVisible();
     await expect(
       page.getByText("Acompanhe os avisos e atualizações dos seus pets."),
     ).toBeVisible();
@@ -160,7 +177,9 @@ test.describe("Notificações (E2E)", () => {
     await expect(page.getByText("Vacina registrada")).toBeVisible();
   });
 
-  test("marca todas como lidas e mantém depois de recarregar", async ({ page }) => {
+  test("marca todas como lidas e mantém depois de recarregar", async ({
+    page,
+  }) => {
     const outraNaoLida = sampleNotificacao({
       id: "notif-3",
       titulo: "Hora do vermífugo",
@@ -195,7 +214,9 @@ test.describe("Notificações (E2E)", () => {
     await email.click();
     await expect(page.getByText("Preferências salvas.")).toBeVisible();
     await expect(email).toHaveAttribute("aria-checked", "false");
-    expect(api.preferenciasSalvas[api.preferenciasSalvas.length - 1]).toMatchObject({
+    expect(
+      api.preferenciasSalvas[api.preferenciasSalvas.length - 1],
+    ).toMatchObject({
       emailAtivo: false,
       pushAtivo: true,
       fcmToken: "token-do-celular",
@@ -203,6 +224,9 @@ test.describe("Notificações (E2E)", () => {
 
     await page.getByRole("button", { name: "Fechar modal" }).click();
     await page.getByRole("button", { name: "Preferências" }).click();
-    await expect(page.getByRole("switch", { name: "E-mail" })).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByRole("switch", { name: "E-mail" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
   });
 });

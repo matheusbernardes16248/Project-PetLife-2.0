@@ -6,6 +6,24 @@
   box-sizing: border-box;
 }
 
+/*
+ * Tema do veterinário: redefine as variáveis "quentes" (rosa/laranja) para o
+ * azul usado na sidebar do vet. Como as custom properties cascateiam para toda
+ * a subárvore (banner, abas, cards e modais renderizados como children), isso
+ * veste todas as telas de prontuário do vet de azul a partir de um só ponto.
+ */
+.vetTheme {
+  --gradient-brand: var(--gradient-vet);
+  --color-pink-medium: var(--color-blue-dark);
+  --color-pink-transparent: var(--color-blue-transparent);
+  --color-purple-medium: var(--color-blue-dark);
+}
+
+/* Aba ativa no tema do vet: azul sólido (o degradê fica só no banner e botões "+ Nova") */
+.vetTheme .tabPillActive {
+  background: var(--color-blue-dark);
+}
+
 .pageContainerFull {
   max-width: none;
   display: flex;

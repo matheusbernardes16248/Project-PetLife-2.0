@@ -24,7 +24,6 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
 
   const handleLogout = () => {
     logout();
-    localStorage.removeItem("hasPickedRole");
     navigate("/login", { replace: true });
   };
 
@@ -43,7 +42,11 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
 
   return (
     <aside className={styles.sidebar}>
-      <Link to="/vet" className={styles.logoContainer} aria-label="PetLife Veterinário">
+      <Link
+        to="/vet"
+        className={styles.logoContainer}
+        aria-label="PetLife Veterinário"
+      >
         <div className={styles.logoIconWrapper}>
           <PawPrint size={20} strokeWidth={2.4} />
         </div>
@@ -69,7 +72,10 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
               to={item.path}
               className={`${styles.navItem} ${isActive ? styles.active : ""}`}
             >
-              <Icon className={styles.navIcon} strokeWidth={isActive ? 2.5 : 2} />
+              <Icon
+                className={styles.navIcon}
+                strokeWidth={isActive ? 2.5 : 2}
+              />
               <span>{item.label}</span>
             </Link>
           );
@@ -80,7 +86,11 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
         <Link to="/vet/perfil" className={styles.userFooter} title="Ver Perfil">
           <div className={styles.avatar}>
             {user?.imagem ? (
-              <img src={user.imagem} alt={vetName} className={styles.avatarImg} />
+              <img
+                src={user.imagem}
+                alt={vetName}
+                className={styles.avatarImg}
+              />
             ) : (
               <UserIcon size={20} />
             )}

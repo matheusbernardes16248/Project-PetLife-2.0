@@ -23,7 +23,6 @@ export default function TutorHomePage() {
 
   const handleLogout = () => {
     logout();
-    localStorage.removeItem("hasPickedRole");
     navigate("/login", { replace: true });
   };
 

@@ -22,11 +22,13 @@ const RegisterPage = () => {
     try {
       const response = await api.post(`${baseURL}/api/users/register`, data);
       login(response.data.user, response.data.token);
-      localStorage.setItem("hasPickedRole", JSON.stringify(false));
       navigate("/register-role", { replace: true });
     } catch (err) {
       setError(
-        getApiErrorMessage(err, "Não foi possível criar a conta. Tente novamente."),
+        getApiErrorMessage(
+          err,
+          "Não foi possível criar a conta. Tente novamente.",
+        ),
       );
     } finally {
       setIsSubmitting(false);

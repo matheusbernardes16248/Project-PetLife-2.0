@@ -7,6 +7,6 @@
         public required string Telefone { get; set; }
         public string? Cpf { get; set; }
         public required string Endereço { get; set; }
-        public required string Image { get; set; }
+        public IFormFile? Image { get; set; }
     }
 }

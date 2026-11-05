@@ -15,11 +15,12 @@ namespace PetLife.Api.Controllers
     [Route("[controller]")]
     public class UsersController(
         UserManager<User> userManager,
-        ITokenService tokenService, IMailService mailService) : ControllerBase
+        ITokenService tokenService, IMailService mailService, ICloudinaryService cloudinaryService) : ControllerBase
     {
         private readonly UserManager<User> _userManager = userManager;
         private readonly ITokenService _tokenService = tokenService;
         private readonly IMailService _mailService = mailService;
+        private readonly ICloudinaryService _cloudinaryService = cloudinaryService;
 
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] Register model)
@@ -77,12 +78,11 @@ namespace PetLife.Api.Controllers
             {
                 return NotFound(new { Message = "Usuário não encontrado." });
             }
-            if(role == "Tutor")
-            {
-                return Ok();
-            }
+            user.HasSelectedRole = true;
+            await _userManager.UpdateAsync(user);
             await _userManager.RemoveFromRoleAsync(user, "Tutor");
-            await _userManager.AddToRoleAsync(user, "Veterinário");
+            await _userManager.RemoveFromRoleAsync(user, "Veterinário");
+            await _userManager.AddToRoleAsync(user, role);
             var token = _tokenService.GenerateToken(user, role);
             var expiresAt = _tokenService.GetExpirationDate();
 
@@ -100,7 +100,8 @@ namespace PetLife.Api.Controllers
                     Telefone = user.PhoneNumber,
                     Endereço = user.Endereço,
                     Cpf = user.Cpf,
-                    Image = user.Image
+                    Image = user.Image,
+                    HasSelectedRole = user.HasSelectedRole
                 }
             });
         }
@@ -145,7 +146,9 @@ namespace PetLife.Api.Controllers
                         Telefone = user.PhoneNumber,
                         Endereço = user.Endereço,
                         Cpf = user.Cpf,
-                        Image = user.Image
+                        Image = user.Image,
+                        HasSelectedRole = user.HasSelectedRole
+                        
                     }
                 });
             }
@@ -233,7 +236,7 @@ namespace PetLife.Api.Controllers
 
         [HttpPost("changeprofile")]
         [Authorize]
-        public async Task<IActionResult> ChangeProfile([FromBody] ChangeProfile model)
+        public async Task<IActionResult> ChangeProfile([FromForm] ChangeProfile model)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
@@ -244,12 +247,21 @@ namespace PetLife.Api.Controllers
                 {
                     return NotFound(new { Message = "Usuário não encontrado." });
                 }
+                if(model.Image != null)
+                {
+                    if(user.Image != null && user.ImageId != null)
+                    {
+                        await _cloudinaryService.DeleteImageAsync(user.ImageId);
+                    }
+                    var uploadResult = await _cloudinaryService.UploadImageAsync(model.Image, "petlife/users");
+                    user.Image = uploadResult.SecureUrl;
+                    user.ImageId = uploadResult.PublicId;
+                }
                 user.Name = model.Name;
                 user.Crmv = model.Crmv;
                 user.PhoneNumber = model.Telefone;
                 user.Cpf = model.Cpf;
                 user.Endereço = model.Endereço;
-                user.Image = model.Image;
                 var result = await _userManager.UpdateAsync(user);
                 var roles = await _userManager.GetRolesAsync(user);
                 var role = roles.FirstOrDefault() ?? "Tutor";
@@ -312,7 +324,8 @@ namespace PetLife.Api.Controllers
                     Telefone = user.PhoneNumber,
                     Endereço = user.Endereço,
                     Cpf = user.Cpf,
-                    Image = user.Image
+                    Image = user.Image,
+                    HasSelectedRole = user.HasSelectedRole
                 });
             }
             catch (Exception ex)
@@ -356,7 +369,7 @@ namespace PetLife.Api.Controllers
 
 
 
-                    return Ok(users);
+                    return Ok(usersDto);
                 }
                 string term = search.Trim().ToLower();
                 var filteredUsers = users.Where(u => (u.Name.ToLower().Contains(term)) ||

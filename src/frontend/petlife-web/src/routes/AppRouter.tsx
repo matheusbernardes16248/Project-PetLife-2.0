@@ -25,6 +25,7 @@ import DocumentsPage from "../pages/prontuario/DocumentsPage";
 import SearchPage from "../pages/tutor/SearchPage";
 import ReportsPage from "../pages/vet/ReportsPage";
 import VetAgendaPage from "../pages/vet/VetAgendaPage";
+import ProfilePage from "../pages/ProfilePage";
 import NotificationsPage from "../pages/NotificationsPage";
 
 function VetPatientRedirect() {
@@ -70,6 +71,7 @@ export default function AppRouter() {
           <Route path="/tutor/buscar" element={<SearchPage />} />
           <Route path="/tutor/notificacoes" element={<NotificationsPage />} />
           <Route path="/tutor" element={<TutorHomePage />} />
+          <Route path="/tutor/perfil" element={<ProfilePage />} />
           <Route path="/tutor/*" element={<TutorHomePage />} />
           <Route
             path="/vet/pacientes/:petId/tratamentos"
@@ -103,6 +105,7 @@ export default function AppRouter() {
             element={<NotificationsPage variant="vet" />}
           />
           <Route path="/vet" element={<VetHomePage />} />
+          <Route path="/vet/perfil" element={<ProfilePage />} />
           <Route path="/vet/*" element={<VetHomePage />} />
 
           <Route path="/vet/relatorios" element={<ReportsPage />} />
