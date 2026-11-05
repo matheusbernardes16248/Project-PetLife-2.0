@@ -6,8 +6,14 @@ import {
   buscarPetsDoTutor,
   apagarEvento,
   atualizarEvento,
-
+  criarEvento,
 } from "../../services/eventoRotinaService";
+import {
+  fetchConsultasByPet,
+  createConsulta,
+  updateConsulta,
+} from "../../services/consultaService";
+import { buscarVeterinariosDosPets } from "../../services/agendaService";
 
 vi.mock("../../contexts/AuthContext", () => ({
   useAuth: () => ({ user: { id: "user-1", name: "Ana Souza" } }),
@@ -23,6 +29,24 @@ vi.mock("../../services/eventoRotinaService", () => ({
   criarEvento: vi.fn(),
   atualizarEvento: vi.fn(),
   apagarEvento: vi.fn(),
+}));
+
+vi.mock("../../services/agendaService", () => ({
+  buscarVeterinariosDosPets: vi.fn(),
+}));
+
+vi.mock("../../services/consultaService", () => ({
+  fetchConsultasByPet: vi.fn(),
+  createConsulta: vi.fn(),
+  updateConsulta: vi.fn(),
+  deleteConsulta: vi.fn(),
+  STATUS_CONSULTA_LABEL: {
+    SOLICITADA: "Solicitada",
+    CONFIRMADA: "Confirmada",
+    CANCELADA: "Cancelada",
+    REALIZADA: "Realizada",
+    NAO_COMPARECEU: "Não compareceu",
+  },
 }));
 
 const nomesMeses = [
@@ -47,19 +71,45 @@ const eventos = [
   },
 ];
 
-describe("CalendarPage", () => {
+const p2 = (n: number) => String(n).padStart(2, "0");
+const dia10 = `${hoje.getFullYear()}-${p2(hoje.getMonth() + 1)}-10`;
+
+const consultas = [
+  {
+    id: "consulta-1",
+    pet_id: "pet-1",
+    autor_id: "user-1",
+    tutor_id: "user-1",
+    clinica: "Clínica Bicho Feliz",
+    data: dia10,
+    hora: "14:30",
+    tipo_atendimento: "Retorno",
+    motivo: "Revisão",
+    status: "SOLICITADA",
+    origem_registro: "TUTOR",
+    valor: 120,
+  },
+];
+
+describe("Agenda (CalendarPage)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(buscarEventosDoUsuario).mockResolvedValue(eventos as never);
     vi.mocked(buscarPetsDoTutor).mockResolvedValue(pets as never);
     vi.mocked(apagarEvento).mockResolvedValue(undefined);
     vi.mocked(atualizarEvento).mockResolvedValue(undefined);
+    vi.mocked(fetchConsultasByPet).mockResolvedValue(consultas as never);
+    vi.mocked(createConsulta).mockResolvedValue({} as never);
+    vi.mocked(updateConsulta).mockResolvedValue({} as never);
+    vi.mocked(buscarVeterinariosDosPets).mockResolvedValue({
+      "pet-1": [{ id: "vet-1", nome: "Dra. Paula", crmv: "12345" }],
+    });
   });
 
   it("mostra o título e o mês atual", async () => {
     render(<CalendarPage />);
 
-    expect(screen.getByRole("heading", { name: "Calendário" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Agenda" })).toBeInTheDocument();
     expect(
       screen.getByText(`${nomesMeses[hoje.getMonth()]} ${hoje.getFullYear()}`)
     ).toBeInTheDocument();
@@ -79,37 +129,37 @@ describe("CalendarPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("mostra o evento no calendário com o nome do pet", async () => {
+  it("mostra o agendamento na agenda com o nome do pet", async () => {
     render(<CalendarPage />);
 
     expect(await screen.findByText("Vacina Belinha")).toBeInTheDocument();
   });
 
-  it("abre o formulário de novo evento", async () => {
+  it("abre o formulário de novo agendamento", async () => {
     render(<CalendarPage />);
     await screen.findByText("Vacina Belinha");
 
-    fireEvent.click(screen.getByRole("button", { name: /novo evento/i }));
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
 
-    expect(screen.getByRole("heading", { name: "Novo evento" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Novo agendamento" })).toBeInTheDocument();
   });
 
-  it("abre a edição ao clicar em um evento", async () => {
+  it("abre a edição ao clicar em um agendamento", async () => {
     render(<CalendarPage />);
 
     fireEvent.click(await screen.findByText("Vacina Belinha"));
 
-    expect(screen.getByRole("heading", { name: "Editar evento" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Editar agendamento" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Apagar" })).toBeInTheDocument();
   });
 
-  it("apaga o evento depois de confirmar", async () => {
+  it("apaga o agendamento depois de confirmar", async () => {
     render(<CalendarPage />);
 
     fireEvent.click(await screen.findByText("Vacina Belinha"));
     fireEvent.click(screen.getByRole("button", { name: "Apagar" }));
 
-    expect(screen.getByText("Apagar evento?")).toBeInTheDocument();
+    expect(screen.getByText("Apagar agendamento?")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Sim, apagar" }));
 
@@ -124,12 +174,12 @@ describe("CalendarPage", () => {
     fireEvent.click(await screen.findByText("Vacina Belinha"));
     fireEvent.click(screen.getByRole("button", { name: "Apagar" }));
 
-    const janela = screen.getByText("Apagar evento?").parentElement as HTMLElement;
+    const janela = screen.getByText("Apagar agendamento?").parentElement as HTMLElement;
     fireEvent.click(janela.querySelector("button") as HTMLElement);
 
     expect(apagarEvento).not.toHaveBeenCalled();
   });
-    it("mostra os dados do evento preenchidos na edição", async () => {
+    it("mostra os dados do agendamento preenchidos na edição", async () => {
     render(<CalendarPage />);
 
     fireEvent.click(await screen.findByText("Vacina Belinha"));
@@ -139,7 +189,7 @@ describe("CalendarPage", () => {
     expect(screen.getByLabelText("Observações")).toHaveValue("teste");
   });
 
-  it("salva as alterações ao editar um evento", async () => {
+  it("salva as alterações ao editar um agendamento", async () => {
     render(<CalendarPage />);
 
     fireEvent.click(await screen.findByText("Vacina Belinha"));
@@ -158,6 +208,243 @@ describe("CalendarPage", () => {
           tipo: "tosa",
           observacoes: "mudei a observação",
         })
+      );
+    });
+  });
+
+  it("mostra as consultas do pet na agenda", async () => {
+    render(<CalendarPage />);
+
+    expect(await screen.findByText("Consulta Belinha")).toBeInTheDocument();
+    expect(fetchConsultasByPet).toHaveBeenCalledWith("pet-1");
+  });
+
+  it("mostra os campos da consulta ao escolher o tipo Consulta", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    expect(screen.queryByLabelText("Clínica")).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "consulta" } });
+
+    expect(screen.getByLabelText("Clínica")).toBeInTheDocument();
+    expect(screen.getByLabelText("Valor (R$)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Motivo")).toBeInTheDocument();
+    expect(screen.getByLabelText("Rotina")).toBeChecked();
+    expect(screen.getByLabelText("Status")).toHaveValue("SOLICITADA");
+    expect(screen.queryByText("Repetir este agendamento")).not.toBeInTheDocument();
+  });
+
+  it("salva a consulta como Solicitada", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "consulta" } });
+    fireEvent.click(screen.getByLabelText("Emergência"));
+    fireEvent.change(screen.getByLabelText("Clínica"), { target: { value: "Vet Center" } });
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: dia10 } });
+    fireEvent.change(screen.getByLabelText("Horário"), { target: { value: "09:00" } });
+    fireEvent.change(screen.getByLabelText("Valor (R$)"), { target: { value: "150" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(createConsulta).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pet_id: "pet-1",
+          autor_id: "user-1",
+          tipo_atendimento: "Emergência",
+          clinica: "Vet Center",
+          data: dia10,
+          hora: "09:00",
+          valor: 150,
+          status: "SOLICITADA",
+          origem_registro: "TUTOR",
+        })
+      );
+    });
+  });
+
+  it("edita uma consulta marcada pelo tutor", async () => {
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Consulta Belinha"));
+
+    expect(screen.getByRole("heading", { name: "Editar agendamento" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Clínica")).toHaveValue("Clínica Bicho Feliz");
+    expect(screen.getByLabelText("Retorno")).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText("Horário"), { target: { value: "16:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => {
+      expect(updateConsulta).toHaveBeenCalledWith(
+        "consulta-1",
+        expect.objectContaining({ hora: "16:00", solicitante_id: "user-1" })
+      );
+    });
+  });
+
+  it("mostra a consulta do veterinário só para leitura", async () => {
+    vi.mocked(fetchConsultasByPet).mockResolvedValue([
+      { ...consultas[0], autor_id: "vet-9", origem_registro: "VETERINARIO" },
+    ] as never);
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Consulta Belinha"));
+
+    expect(screen.getByRole("heading", { name: "Detalhes da consulta" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Salvar alterações" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Apagar" })).not.toBeInTheDocument();
+  });
+
+  it("escolhe o veterinário do pet e envia no pedido de consulta", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "consulta" } });
+
+    // Belinha só tem a Dra. Paula, então ela já vem escolhida.
+    expect(screen.getByLabelText("Veterinário")).toHaveValue("vet-1");
+    expect(screen.getByText("Dra. Paula (CRMV 12345)")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: dia10 } });
+    fireEvent.change(screen.getByLabelText("Horário"), { target: { value: "09:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(createConsulta).toHaveBeenCalledWith(
+        expect.objectContaining({ veterinario_id: "vet-1", status: "SOLICITADA" })
+      );
+    });
+  });
+
+  it("avisa quando nenhum veterinário tem acesso ao pet", async () => {
+    vi.mocked(buscarVeterinariosDosPets).mockResolvedValue({});
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "consulta" } });
+
+    expect(screen.getByLabelText("Veterinário")).toHaveValue("");
+    expect(
+      screen.getByText(/Nenhum veterinário tem acesso a este pet/)
+    ).toBeInTheDocument();
+  });
+
+  it("envia o veterinário ao editar a consulta", async () => {
+    vi.mocked(fetchConsultasByPet).mockResolvedValue([
+      { ...consultas[0], veterinario_id: "vet-1" },
+    ] as never);
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Consulta Belinha"));
+    expect(screen.getByLabelText("Veterinário")).toHaveValue("vet-1");
+
+    fireEvent.change(screen.getByLabelText("Veterinário"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => {
+      expect(updateConsulta).toHaveBeenCalledWith(
+        "consulta-1",
+        expect.objectContaining({ veterinario_id: "" })
+      );
+    });
+  });
+
+  it("abre a visão do dia ao clicar no número do dia", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    const mesTexto = nomesMeses[hoje.getMonth()].toLowerCase();
+    fireEvent.click(screen.getByRole("button", { name: `Ver o dia 15 de ${mesTexto}` }));
+
+    expect(screen.getByRole("button", { name: "Dia" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(new RegExp(`15 de ${mesTexto} de ${hoje.getFullYear()}`))).toBeInTheDocument();
+    expect(screen.getByText("12:00")).toBeInTheDocument();
+    expect(screen.getByText("Vacina Belinha")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText("Próximo dia"));
+    expect(screen.getByText("Nenhum agendamento neste dia.")).toBeInTheDocument();
+  });
+
+  it("mostra a semana com a hora de cada agendamento", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    const mesTexto = nomesMeses[hoje.getMonth()].toLowerCase();
+    fireEvent.click(screen.getByRole("button", { name: `Ver o dia 15 de ${mesTexto}` }));
+    fireEvent.click(screen.getByRole("button", { name: "Semana" }));
+
+    expect(screen.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("12:00 Vacina Belinha")).toBeInTheDocument();
+    expect(screen.getByLabelText("Próxima semana")).toBeInTheDocument();
+  });
+
+  it("volta para hoje", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByLabelText("Próximo mês"));
+    fireEvent.click(screen.getByRole("button", { name: "Hoje" }));
+
+    expect(
+      screen.getByText(`${nomesMeses[hoje.getMonth()]} ${hoje.getFullYear()}`)
+    ).toBeInTheDocument();
+  });
+
+  it("muda o status da consulta do tutor", async () => {
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Consulta Belinha"));
+    expect(screen.getByLabelText("Status")).toHaveValue("SOLICITADA");
+
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "CONFIRMADA" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => {
+      expect(updateConsulta).toHaveBeenCalledWith(
+        "consulta-1",
+        expect.objectContaining({ status: "CONFIRMADA" })
+      );
+    });
+  });
+
+  it("cria um agendamento de rotina com o status escolhido", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    expect(screen.getByLabelText("Status")).toHaveValue("agendado");
+
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "concluido" } });
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: dia10 } });
+    fireEvent.change(screen.getByLabelText("Horário"), { target: { value: "08:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(criarEvento).toHaveBeenCalledWith(
+        expect.objectContaining({ tipo: "vacina", status: "concluido" })
+      );
+    });
+  });
+
+  it("salva o novo status ao editar um agendamento de rotina", async () => {
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Vacina Belinha"));
+    expect(screen.getByLabelText("Status")).toHaveValue("agendado");
+
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "cancelado" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => {
+      expect(atualizarEvento).toHaveBeenCalledWith(
+        "evento-1",
+        expect.objectContaining({ status: "cancelado" })
       );
     });
   });

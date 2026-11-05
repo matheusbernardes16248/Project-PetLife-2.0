@@ -103,7 +103,7 @@ function eventStatus(evento: EventoRotina): string {
 
 function eventTipo(evento: EventoRotina): string {
   const raw = evento as EventoRotina & { Tipo?: string };
-  return pickString(raw.tipo, raw.Tipo) ?? "Evento";
+  return pickString(raw.tipo, raw.Tipo) ?? "Agendamento";
 }
 
 function isPendingEvent(evento: EventoRotina): boolean {

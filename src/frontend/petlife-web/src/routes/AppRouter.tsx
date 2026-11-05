@@ -24,6 +24,7 @@ import ConsultasPage from "../pages/prontuario/ConsultasPage";
 import DocumentsPage from "../pages/prontuario/DocumentsPage";
 import SearchPage from "../pages/tutor/SearchPage";
 import ReportsPage from "../pages/vet/ReportsPage";
+import VetAgendaPage from "../pages/vet/VetAgendaPage";
 import ProfilePage from "../pages/ProfilePage";
 import NotificationsPage from "../pages/NotificationsPage";
 
@@ -62,7 +63,11 @@ export default function AppRouter() {
           <Route path="/tutor/pets/novo" element={<PetFormPage />} />
           <Route path="/tutor/pets/:petId/editar" element={<PetFormPage />} />
           <Route path="/tutor/pets" element={<MyPetsPage />} />
-          <Route path="/tutor/calendario" element={<CalendarPage />} />
+          <Route path="/tutor/agenda" element={<CalendarPage />} />
+          <Route
+            path="/tutor/calendario"
+            element={<Navigate to="/tutor/agenda" replace />}
+          />
           <Route path="/tutor/buscar" element={<SearchPage />} />
           <Route path="/tutor/notificacoes" element={<NotificationsPage />} />
           <Route path="/tutor" element={<TutorHomePage />} />
@@ -94,6 +99,7 @@ export default function AppRouter() {
             element={<VetPatientRedirect />}
           />
           <Route path="/vet/pacientes" element={<VetPatientsPage />} />
+          <Route path="/vet/agenda" element={<VetAgendaPage />} />
           <Route
             path="/vet/notificacoes"
             element={<NotificationsPage variant="vet" />}

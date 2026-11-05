@@ -43,7 +43,7 @@ describe("VetSidebar", () => {
     expect(screen.getByText("Início")).toBeInTheDocument();
     expect(screen.getByText("Pacientes")).toBeInTheDocument();
     expect(screen.getByText("Novo Paciente")).toBeInTheDocument();
-    expect(screen.getByText("Calendário")).toBeInTheDocument();
+    expect(screen.getByText("Agenda")).toBeInTheDocument();
     expect(screen.getByText("Perfil")).toBeInTheDocument();
     expect(screen.getByText("Relatórios")).toBeInTheDocument();
     expect(screen.getByText("Dr. Rodrigo Silva")).toBeInTheDocument();

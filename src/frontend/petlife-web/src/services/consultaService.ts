@@ -64,6 +64,27 @@ export async function createConsulta(
   return response.data;
 }
 
+export interface UpdateConsultaPayload {
+  solicitante_id?: string | null;
+  veterinario_id?: string | null;
+  clinica?: string | null;
+  data?: string | null;
+  hora?: string | null;
+  tipo_atendimento?: string | null;
+  motivo?: string | null;
+  status?: StatusConsulta;
+  observacoes?: string | null;
+  valor?: number | null;
+}
+
+export async function updateConsulta(
+  id: string,
+  payload: UpdateConsultaPayload,
+): Promise<Consulta> {
+  const response = await api.put<Consulta>(`/api/consultas/${id}`, payload);
+  return response.data;
+}
+
 export async function deleteConsulta(
   id: string,
   solicitanteId?: string | null,

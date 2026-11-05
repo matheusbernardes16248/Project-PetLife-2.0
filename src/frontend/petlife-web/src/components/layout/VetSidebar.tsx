@@ -34,7 +34,7 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
     { label: "Início", path: "/vet", icon: Home },
     { label: "Pacientes", path: "/vet/pacientes", icon: PawPrint },
     { label: "Novo Paciente", path: "/vet/pacientes/novo", icon: Plus },
-    { label: "Calendário", path: "/vet/calendario", icon: Calendar },
+    { label: "Agenda", path: "/vet/agenda", icon: Calendar },
     { label: "Notificações", path: "/vet/notificacoes", icon: Bell },
     { label: "Perfil", path: "/vet/perfil", icon: UserIcon },
     { label: "Relatórios", path: "/vet/relatorios", icon: FileText },
