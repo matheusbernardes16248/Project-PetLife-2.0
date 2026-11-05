@@ -244,4 +244,15 @@ describe("Agenda do veterinário", () => {
       });
     });
   });
+
+  it("não mostra consultas canceladas ou recusadas", async () => {
+    vi.mocked(fetchConsultasByPet).mockResolvedValue([
+      { ...consultas[1] },
+      { ...consultas[0], id: "consulta-4", data: `${prefixo}-12`, hora: "11:00", status: "CANCELADA" },
+    ] as never);
+    render(<VetAgendaPage />);
+
+    await screen.findByText("09:00 Belinha");
+    expect(screen.queryByText("11:00 Belinha")).not.toBeInTheDocument();
+  });
 });

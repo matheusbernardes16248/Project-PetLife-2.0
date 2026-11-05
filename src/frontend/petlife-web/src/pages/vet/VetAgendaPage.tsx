@@ -120,8 +120,11 @@ export default function VetAgendaPage() {
 
   const paciente = (petId: string) => pacientes.find((p) => p.id === petId);
 
+  // Consultas canceladas (inclusive pedidos recusados) saem da agenda do vet.
+  const consultasAtivas = consultas.filter((c) => c.status !== "CANCELADA");
+
   const itens: ItemDaGrade[] = [
-    ...consultas.map((c): ItemDaGrade => ({
+    ...consultasAtivas.map((c): ItemDaGrade => ({
       chave: "consulta-" + c.id,
       data: (c.data ?? "").split("T")[0],
       hora: c.hora ?? "",
@@ -263,7 +266,7 @@ export default function VetAgendaPage() {
               <span><i className={styles.chipSolicitada} /> Solicitada</span>
               <span><i className={styles.chipConfirmada} /> Confirmada</span>
               <span><i className={styles.chipRealizada} /> Realizada</span>
-              <span><i className={styles.chipCancelada} /> Cancelada / faltou</span>
+              <span><i className={styles.chipCancelada} /> Não compareceu</span>
               {mostrarRotina && <span><i className={styles.chipRotina} /> Rotina do tutor</span>}
             </div>
           }
@@ -298,13 +301,16 @@ export default function VetAgendaPage() {
             </div>
           ) : consultaAberta && (
             <div className={styles.botoes}>
-              <button
-                type="button"
-                className={styles.btnSecundario}
-                onClick={() => abrirConsulta(null)}
-              >
-                Fechar
-              </button>
+              {/* Com Confirmar/Recusar, o X do topo fecha; assim os botões cabem numa linha. */}
+              {!podeConfirmar && (
+                <button
+                  type="button"
+                  className={styles.btnSecundario}
+                  onClick={() => abrirConsulta(null)}
+                >
+                  Fechar
+                </button>
+              )}
               <button
                 type="button"
                 className={podeConfirmar ? styles.btnSecundario : styles.btnPrincipal}
