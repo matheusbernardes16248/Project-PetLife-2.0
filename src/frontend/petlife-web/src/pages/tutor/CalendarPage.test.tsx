@@ -580,4 +580,19 @@ describe("Agenda (CalendarPage)", () => {
     expect(screen.queryByRole("button", { name: "Salvar alterações" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Apagar" })).not.toBeInTheDocument();
   });
+
+  it("com veterinário escolhido, o tutor não confirma a consulta", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "consulta" } });
+
+    expect(screen.getByLabelText("Veterinário")).toHaveValue("vet-1");
+    expect(screen.queryByRole("option", { name: "Confirmada" })).not.toBeInTheDocument();
+    expect(screen.getByText(/O veterinário escolhido confirma a consulta/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Veterinário"), { target: { value: "" } });
+    expect(screen.getByRole("option", { name: "Confirmada" })).toBeInTheDocument();
+  });
 });

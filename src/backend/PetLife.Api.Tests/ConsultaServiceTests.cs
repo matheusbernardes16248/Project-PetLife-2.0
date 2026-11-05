@@ -179,5 +179,86 @@ namespace PetLife.Api.Tests
             Assert.True(result);
             Assert.Null(await _context.Consultas.FindAsync(consulta.Id));
         }
+    
+
+        // Pedido do tutor com o vet-1 escolhido.
+        private async Task<Consulta> PedidoDoTutorAsync()
+        {
+            var consulta = new Consulta
+            {
+                PetId = "pet-1",
+                AutorId = "tutor-1",
+                TutorId = "tutor-1",
+                VeterinarioId = "vet-1",
+                OrigemRegistro = OrigemRegistro.TUTOR,
+                TipoAtendimento = "consulta",
+                Data = "2026-11-20",
+                Status = StatusConsulta.SOLICITADA
+            };
+            _context.Consultas.Add(consulta);
+            await _context.SaveChangesAsync();
+            return consulta;
+        }
+
+        [Fact]
+        public async Task UpdateAsync_VetEscolhidoConfirma_DeveConfirmar()
+        {
+            var consulta = await PedidoDoTutorAsync();
+
+            var result = await _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "vet-1", Status = StatusConsulta.CONFIRMADA });
+
+            Assert.Equal(StatusConsulta.CONFIRMADA, result!.Status);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_VetTentaMudarOutroCampo_DeveLancarUnauthorized()
+        {
+            var consulta = await PedidoDoTutorAsync();
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "vet-1", Motivo = "outro" }));
+        }
+
+        [Fact]
+        public async Task UpdateAsync_TutorConfirmaComVetEscolhido_DeveLancarUnauthorized()
+        {
+            var consulta = await PedidoDoTutorAsync();
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "tutor-1", Status = StatusConsulta.CONFIRMADA }));
+        }
+
+        [Fact]
+        public async Task UpdateAsync_TutorCancelaPedido_DevePermitir()
+        {
+            var consulta = await PedidoDoTutorAsync();
+
+            var result = await _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "tutor-1", Status = StatusConsulta.CANCELADA });
+
+            Assert.Equal(StatusConsulta.CANCELADA, result!.Status);
+        }
+    
+
+        [Fact]
+        public async Task UpdateAsync_VetEscolhidoRecusa_DeveCancelar()
+        {
+            var consulta = await PedidoDoTutorAsync();
+
+            var result = await _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "vet-1", Status = StatusConsulta.CANCELADA });
+
+            Assert.Equal(StatusConsulta.CANCELADA, result!.Status);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_VetMarcaRealizada_DeveLancarUnauthorized()
+        {
+            var consulta = await PedidoDoTutorAsync();
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "vet-1", Status = StatusConsulta.REALIZADA }));
+        }
     }
 }

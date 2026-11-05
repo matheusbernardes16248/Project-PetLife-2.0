@@ -190,14 +190,29 @@ export default function NewEventModal({
       ? [...vetsDoPet, { id: veterinarioId, nome: "Veterinário atual", crmv: null }]
       : vetsDoPet;
 
+  // Ao escolher um veterinário, a consulta volta para "Solicitada" até ele confirmar.
+  function escolherVeterinario(id: string) {
+    setVeterinarioId(id);
+    if (id && statusConsulta === "CONFIRMADA" && consulta?.status !== "CONFIRMADA") {
+      setStatusConsulta("SOLICITADA");
+    }
+  }
+
   function trocarPet(novoPetId: string) {
     setPetId(novoPetId);
-    setVeterinarioId(primeiroVetDoPet(novoPetId));
+    escolherVeterinario(primeiroVetDoPet(novoPetId));
   }
 
   const opcoesStatusRotina = STATUS_DA_ROTINA.some((s) => s.valor === statusRotina)
     ? STATUS_DA_ROTINA
     : [...STATUS_DA_ROTINA, { valor: statusRotina, rotulo: statusRotina }];
+
+  // Com um veterinário do PetLife escolhido, quem confirma é ele (o tutor é avisado).
+  const vetConfirma = !!veterinarioId && consulta?.origem_registro !== "VETERINARIO";
+  const opcoesStatusConsulta = STATUS_DA_CONSULTA.filter(
+    (valor) =>
+      valor !== "CONFIRMADA" || !vetConfirma || consulta?.status === "CONFIRMADA"
+  );
 
   const opcoesTipoConsulta = TIPOS_DE_CONSULTA.includes(tipoConsulta)
     ? TIPOS_DE_CONSULTA
@@ -495,7 +510,7 @@ export default function NewEventModal({
 
                   <select
                     value={veterinarioId}
-                    onChange={(e) => setVeterinarioId(e.target.value)}
+                    onChange={(e) => escolherVeterinario(e.target.value)}
                   >
                     <option value="">Nenhum (veterinário fora do PetLife)</option>
                     {opcoesVeterinario.map((vet) => (
@@ -660,13 +675,20 @@ export default function NewEventModal({
                       value={statusConsulta}
                       onChange={(e) => setStatusConsulta(e.target.value as StatusConsulta)}
                     >
-                      {STATUS_DA_CONSULTA.map((valor) => (
+                      {opcoesStatusConsulta.map((valor) => (
                         <option key={valor} value={valor}>
                           {STATUS_CONSULTA_LABEL[valor]}
                         </option>
                       ))}
                     </select>
                   </label>
+
+                  {vetConfirma && statusConsulta === "SOLICITADA" && !somenteLeitura && (
+                    <p className={`${styles.aviso} ${styles.cheio}`}>
+                      O veterinário escolhido confirma a consulta. Você recebe um
+                      aviso quando ele confirmar.
+                    </p>
+                  )}
 
                   <label className={`${styles.campo} ${styles.cheio}`}>
                     Motivo

@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import VetAgendaPage from "./VetAgendaPage";
-import { fetchConsultasByPet } from "../../services/consultaService";
+import { fetchConsultasByPet, updateConsulta } from "../../services/consultaService";
 import {
   buscarPacientesDoVet,
   buscarRotinaDoPet,
@@ -30,6 +30,7 @@ vi.mock("../../components/prontuario/ConsultaFormModal", () => ({
 vi.mock("../../services/consultaService", async (original) => ({
   ...(await original<typeof import("../../services/consultaService")>()),
   fetchConsultasByPet: vi.fn(),
+  updateConsulta: vi.fn(),
 }));
 
 vi.mock("../../services/vetAgendaService", () => ({
@@ -96,6 +97,7 @@ describe("Agenda do veterinário", () => {
     vi.mocked(buscarPacientesDoVet).mockResolvedValue(pacientes as never);
     vi.mocked(fetchConsultasByPet).mockResolvedValue(consultas as never);
     vi.mocked(buscarRotinaDoPet).mockResolvedValue(rotina as never);
+    vi.mocked(updateConsulta).mockResolvedValue({} as never);
   });
 
   it("mostra o título, o mês atual e as consultas dos pacientes", async () => {
@@ -182,5 +184,64 @@ describe("Agenda do veterinário", () => {
 
     expect(screen.getByText("14:30")).toBeInTheDocument();
     expect(screen.getAllByText("Belinha").length).toBeGreaterThan(0);
+  });
+
+  it("confirma a consulta pedida pelo tutor com este veterinário", async () => {
+    vi.mocked(fetchConsultasByPet).mockResolvedValue([
+      {
+        ...consultas[0],
+        id: "consulta-3",
+        data: `${prefixo}-12`,
+        hora: "11:00",
+        veterinario_id: "vet-1",
+      },
+    ] as never);
+    render(<VetAgendaPage />);
+
+    fireEvent.click(await screen.findByText("11:00 Belinha"));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar consulta" }));
+
+    await waitFor(() => {
+      expect(updateConsulta).toHaveBeenCalledWith("consulta-3", {
+        status: "CONFIRMADA",
+        solicitante_id: "vet-1",
+      });
+    });
+  });
+
+  it("não mostra Confirmar fora de um pedido feito com este veterinário", async () => {
+    render(<VetAgendaPage />);
+
+    fireEvent.click(await screen.findByText("09:00 Belinha"));
+
+    expect(screen.queryByRole("button", { name: "Confirmar consulta" })).not.toBeInTheDocument();
+  });
+
+  it("recusa o pedido do tutor depois de confirmar a recusa", async () => {
+    vi.mocked(fetchConsultasByPet).mockResolvedValue([
+      {
+        ...consultas[0],
+        id: "consulta-3",
+        data: `${prefixo}-12`,
+        hora: "11:00",
+        veterinario_id: "vet-1",
+      },
+    ] as never);
+    render(<VetAgendaPage />);
+
+    fireEvent.click(await screen.findByText("11:00 Belinha"));
+    fireEvent.click(screen.getByRole("button", { name: "Recusar" }));
+
+    expect(screen.getByText(/Recusar este pedido\?/)).toBeInTheDocument();
+    expect(updateConsulta).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Sim, recusar" }));
+
+    await waitFor(() => {
+      expect(updateConsulta).toHaveBeenCalledWith("consulta-3", {
+        status: "CANCELADA",
+        solicitante_id: "vet-1",
+      });
+    });
   });
 });

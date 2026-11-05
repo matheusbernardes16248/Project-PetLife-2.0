@@ -137,6 +137,62 @@ namespace PetLife.Api.Tests
         }
 
         [Fact]
+        public async Task UpdateAsync_TutorRemarca_NotificaOVeterinario()
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+            _notificacoes.Chamadas.Clear();
+
+            await _service.UpdateAsync(consulta.Id, new UpdateConsultaDto
+            {
+                SolicitanteId = "tutor-1",
+                Data = "2026-11-21",
+                Hora = "09:00"
+            });
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("vet-1", chamada.UserId);
+            Assert.Equal("consulta_remarcada", chamada.Tipo);
+            Assert.Equal("A consulta de Rex foi remarcada para 21/11/2026 às 09:00.", chamada.Mensagem);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_VetConfirma_NotificaOTutor()
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+            _notificacoes.Chamadas.Clear();
+
+            await _service.UpdateAsync(consulta.Id, new UpdateConsultaDto
+            {
+                SolicitanteId = "vet-1",
+                Status = StatusConsulta.CONFIRMADA
+            });
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("tutor-1", chamada.UserId);
+            Assert.Equal("consulta_confirmada", chamada.Tipo);
+            Assert.Equal("Consulta confirmada", chamada.Titulo);
+            Assert.Equal("A consulta de Rex em 20/11/2026 às 14:30 foi confirmada.", chamada.Mensagem);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_VetRecusa_NotificaOTutor()
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+            _notificacoes.Chamadas.Clear();
+
+            await _service.UpdateAsync(consulta.Id, new UpdateConsultaDto
+            {
+                SolicitanteId = "vet-1",
+                Status = StatusConsulta.CANCELADA
+            });
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("tutor-1", chamada.UserId);
+            Assert.Equal("consulta_recusada", chamada.Tipo);
+            Assert.Equal("O veterinário recusou a consulta de Rex em 20/11/2026 às 14:30.", chamada.Mensagem);
+        }
+
+        [Fact]
         public async Task DeleteAsync_TutorExcluiConsultaAgendada_NotificaOVeterinario()
         {
             var consulta = await _service.CreateAsync(ConsultaDoTutor());

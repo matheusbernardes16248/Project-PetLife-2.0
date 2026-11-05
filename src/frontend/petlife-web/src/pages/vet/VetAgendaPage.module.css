@@ -126,8 +126,25 @@
 
 .botoes {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-md);
+}
+
+.btnRecusar {
+  padding: 10px 20px;
+  border: 1px solid var(--color-danger, #c62828);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-white);
+  color: var(--color-danger, #c62828);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.btnRecusar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .btnSecundario {

@@ -14,7 +14,9 @@ import {
   fetchConsultasByPet,
   formatConsultaDate,
   formatConsultaValor,
+  updateConsulta,
 } from "../../services/consultaService";
+import { getApiErrorMessage } from "../../utils/apiError";
 import {
   buscarPacientesDoVet,
   buscarRotinaDoPet,
@@ -76,6 +78,9 @@ export default function VetAgendaPage() {
   const [escolhendoPaciente, setEscolhendoPaciente] = useState(false);
   const [pacienteEscolhido, setPacienteEscolhido] = useState("");
   const [formularioAberto, setFormularioAberto] = useState(false);
+  const [respondendo, setRespondendo] = useState(false);
+  const [perguntandoRecusa, setPerguntandoRecusa] = useState(false);
+  const [erroConfirmar, setErroConfirmar] = useState("");
 
   // Pacientes + consultas de cada um.
   useEffect(() => {
@@ -123,7 +128,7 @@ export default function VetAgendaPage() {
       titulo: paciente(c.pet_id)?.nome ?? "Paciente",
       classeCor: corDoStatus[c.status] ?? styles.chipConfirmada,
       icone: <Stethoscope size={12} />,
-      aoClicar: () => setConsultaAberta(c),
+      aoClicar: () => abrirConsulta(c),
     })),
     ...rotina.map((r): ItemDaGrade => {
       const nomeTipo = nomesTipos[r.tipo.toLowerCase()] ?? r.tipo;
@@ -153,6 +158,41 @@ export default function VetAgendaPage() {
     if (!pacienteEscolhido) return;
     setEscolhendoPaciente(false);
     setFormularioAberto(true);
+  }
+
+  // O vet confirma ou recusa o pedido do tutor feito com ele; o tutor é avisado.
+  const podeConfirmar =
+    !!consultaAberta &&
+    consultaAberta.status === "SOLICITADA" &&
+    consultaAberta.origem_registro === "TUTOR" &&
+    !!user?.id &&
+    consultaAberta.veterinario_id === user.id;
+
+  function abrirConsulta(c: Consulta | null) {
+    setErroConfirmar("");
+    setPerguntandoRecusa(false);
+    setConsultaAberta(c);
+  }
+
+  async function responderPedido(status: "CONFIRMADA" | "CANCELADA") {
+    if (!consultaAberta || !user?.id) return;
+    setRespondendo(true);
+    setErroConfirmar("");
+    try {
+      await updateConsulta(consultaAberta.id, {
+        status,
+        solicitante_id: user.id,
+      });
+      abrirConsulta(null);
+      setVersao((v) => v + 1);
+    } catch (err) {
+      setPerguntandoRecusa(false);
+      setErroConfirmar(
+        getApiErrorMessage(err, "Não foi possível responder o pedido. Tente novamente.")
+      );
+    } finally {
+      setRespondendo(false);
+    }
   }
 
   function abrirProntuario(petId: string) {
@@ -233,26 +273,65 @@ export default function VetAgendaPage() {
       {/* Detalhes da consulta */}
       <Modal
         isOpen={consultaAberta !== null}
-        onClose={() => setConsultaAberta(null)}
+        onClose={() => abrirConsulta(null)}
         title="Detalhes da consulta"
         size="sm"
         footer={
-          consultaAberta && (
+          consultaAberta && perguntandoRecusa ? (
             <div className={styles.botoes}>
               <button
                 type="button"
                 className={styles.btnSecundario}
-                onClick={() => setConsultaAberta(null)}
+                onClick={() => setPerguntandoRecusa(false)}
+                disabled={respondendo}
+              >
+                Voltar
+              </button>
+              <button
+                type="button"
+                className={styles.btnRecusar}
+                onClick={() => responderPedido("CANCELADA")}
+                disabled={respondendo}
+              >
+                {respondendo ? "Recusando..." : "Sim, recusar"}
+              </button>
+            </div>
+          ) : consultaAberta && (
+            <div className={styles.botoes}>
+              <button
+                type="button"
+                className={styles.btnSecundario}
+                onClick={() => abrirConsulta(null)}
               >
                 Fechar
               </button>
               <button
                 type="button"
-                className={styles.btnPrincipal}
+                className={podeConfirmar ? styles.btnSecundario : styles.btnPrincipal}
                 onClick={() => abrirProntuario(consultaAberta.pet_id)}
               >
                 Abrir prontuário
               </button>
+              {podeConfirmar && (
+                <button
+                  type="button"
+                  className={styles.btnRecusar}
+                  onClick={() => setPerguntandoRecusa(true)}
+                  disabled={respondendo}
+                >
+                  Recusar
+                </button>
+              )}
+              {podeConfirmar && (
+                <button
+                  type="button"
+                  className={styles.btnPrincipal}
+                  onClick={() => responderPedido("CONFIRMADA")}
+                  disabled={respondendo}
+                >
+                  {respondendo ? "Confirmando..." : "Confirmar consulta"}
+                </button>
+              )}
             </div>
           )
         }
@@ -286,6 +365,18 @@ export default function VetAgendaPage() {
                   : "Outro veterinário"}
             </dd>
           </dl>
+        )}
+        {podeConfirmar && !erroConfirmar && (
+          <p className={styles.nota}>
+            {perguntandoRecusa
+              ? "Recusar este pedido? A consulta fica cancelada e o tutor é avisado."
+              : "Pedido feito pelo tutor com você. Ao confirmar ou recusar, o tutor é avisado."}
+          </p>
+        )}
+        {erroConfirmar && (
+          <p className={styles.nota} role="alert">
+            {erroConfirmar}
+          </p>
         )}
       </Modal>
 

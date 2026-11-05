@@ -6,7 +6,9 @@ namespace PetLife.Api.Services
     /// <summary>
     /// Envolve o ConsultaService original (sem alterá-lo) e cria os avisos de consulta:
     /// - veterinário: quando o tutor agenda ou cancela uma consulta com ele;
-    /// - tutor: quando o veterinário agenda ou registra uma consulta do pet.
+    /// - tutor: quando o veterinário agenda ou registra uma consulta do pet;
+    /// - a outra pessoa: quando a consulta é remarcada ou confirmada;
+    /// - tutor: quando o veterinário recusa o pedido.
     /// </summary>
     public class ConsultaServiceComNotificacao(
         ConsultaService original,
@@ -61,18 +63,60 @@ namespace PetLife.Api.Services
 
         public async Task<Consulta?> UpdateAsync(string id, UpdateConsultaDto dto)
         {
-            // Guarda o status antes da alteração para saber se a consulta foi cancelada agora.
+            // Guarda os valores de antes da alteração para saber o que mudou.
             var antes = await _original.GetByIdAsync(id);
             var statusAnterior = antes?.Status;
+            var dataAnterior = antes?.Data;
+            var horaAnterior = antes?.Hora;
 
             var consulta = await _original.UpdateAsync(id, dto);
+            if (consulta == null || !statusAnterior.HasValue) return consulta;
 
-            if (consulta != null
-                && consulta.Status == StatusConsulta.CANCELADA
-                && statusAnterior.HasValue && EstaAgendada(statusAnterior.Value)
-                && FeitoPorOutraPessoa(consulta.VeterinarioId, dto.SolicitanteId))
+            if (consulta.Status == StatusConsulta.CANCELADA && EstaAgendada(statusAnterior.Value))
             {
-                await NotificarCancelamentoAsync(consulta);
+                // O veterinário recusou o pedido do tutor: avisa o tutor.
+                if (consulta.OrigemRegistro == OrigemRegistro.TUTOR
+                    && !string.IsNullOrWhiteSpace(consulta.VeterinarioId)
+                    && string.Equals(consulta.VeterinarioId, dto.SolicitanteId, StringComparison.Ordinal))
+                {
+                    var tutorId = await NotificacaoHelper.TutorDoPetAsync(_context, consulta.PetId);
+                    var petRecusado = await NotificacaoHelper.NomeDoPetAsync(_context, consulta.PetId);
+                    await NotificacaoHelper.NotificarAsync(
+                        _notificacaoService,
+                        tutorId,
+                        "Consulta recusada",
+                        $"O veterinário recusou a consulta de {petRecusado} em {DescreverData(consulta)}.",
+                        "consulta_recusada",
+                        consulta.Id);
+                }
+                // O tutor cancelou: avisa o veterinário.
+                else if (FeitoPorOutraPessoa(consulta.VeterinarioId, dto.SolicitanteId))
+                {
+                    await NotificarCancelamentoAsync(consulta);
+                }
+                return consulta;
+            }
+
+            if (!EstaAgendada(consulta.Status)) return consulta;
+
+            var pet = await NotificacaoHelper.NomeDoPetAsync(_context, consulta.PetId);
+
+            // Data ou hora mudou: avisa a outra pessoa.
+            if (consulta.Data != dataAnterior || consulta.Hora != horaAnterior)
+            {
+                await AvisarOutraParteAsync(consulta, dto.SolicitanteId,
+                    "Consulta remarcada",
+                    $"A consulta de {pet} foi remarcada para {DescreverData(consulta)}.",
+                    "consulta_remarcada");
+            }
+
+            // Passou a ser confirmada agora: avisa a outra pessoa.
+            if (consulta.Status == StatusConsulta.CONFIRMADA && statusAnterior != StatusConsulta.CONFIRMADA)
+            {
+                await AvisarOutraParteAsync(consulta, dto.SolicitanteId,
+                    "Consulta confirmada",
+                    $"A consulta de {pet} em {DescreverData(consulta)} foi confirmada.",
+                    "consulta_confirmada");
             }
 
             return consulta;
@@ -108,6 +152,17 @@ namespace PetLife.Api.Services
         {
             var data = NotificacaoHelper.FormatarData(consulta.Data);
             return string.IsNullOrWhiteSpace(consulta.Hora) ? data : $"{data} às {consulta.Hora}";
+        }
+
+        // Avisa o veterinário e o tutor, menos quem fez a alteração.
+        private async Task AvisarOutraParteAsync(Consulta consulta, string? quemFez, string titulo, string mensagem, string tipo)
+        {
+            var tutorId = await NotificacaoHelper.TutorDoPetAsync(_context, consulta.PetId);
+            foreach (var userId in new[] { consulta.VeterinarioId, tutorId }.Distinct())
+            {
+                if (FeitoPorOutraPessoa(userId, quemFez))
+                    await NotificacaoHelper.NotificarAsync(_notificacaoService, userId, titulo, mensagem, tipo, consulta.Id);
+            }
         }
 
         private async Task NotificarCancelamentoAsync(Consulta consulta)
