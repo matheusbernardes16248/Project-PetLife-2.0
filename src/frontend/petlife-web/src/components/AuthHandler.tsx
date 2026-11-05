@@ -21,6 +21,9 @@ const AuthHandler = ({ children }: AuthHandler) => {
   ];
   const publicUrls = ["/", ...unloggedUrls];
 
+  const pathSegments = location.pathname.split("/").filter(Boolean);
+  const firstLevel = pathSegments[0];
+
   const getUserData = async () => {
     const token = localStorage.getItem("petlife_token");
     if (!token) {
@@ -37,9 +40,13 @@ const AuthHandler = ({ children }: AuthHandler) => {
         return data.data;
       })
       .then((data) => {
-        if (unloggedUrls.includes(location.pathname)) {
+        const shouldRedirect =
+          (firstLevel === "vet" && data.role === "Tutor") ||
+          (firstLevel === "tutor" && data.role === "Veterinário");
+        if (unloggedUrls.includes(location.pathname) || shouldRedirect) {
           setLoading(false);
           const url = data.role === "Tutor" ? "/tutor" : "/vet";
+
           return navigate(url, { replace: true });
         }
       })

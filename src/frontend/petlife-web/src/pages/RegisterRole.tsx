@@ -10,8 +10,6 @@ const RegisterRole = () => {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
-  const hasPickedRole = localStorage.getItem("hasPickedRole");
-  const parsedHasPickedRole: boolean = hasPickedRole === "true";
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -25,20 +23,21 @@ const RegisterRole = () => {
         `${baseURL}/api/users/registerrole`,
         role,
       );
-      localStorage.setItem("hasPickedRole", JSON.stringify(true));
-      if (role === "Veterinário") {
-        login(response.data.user, response.data.token);
-      }
+      login(response.data.user, response.data.token);
       const url = role === "Veterinário" ? "/vet" : "/tutor";
       navigate(url, { replace: true });
     } catch (err) {
       setError(
-        getApiErrorMessage(err, "Não foi possível salvar o perfil. Tente novamente."),
+        getApiErrorMessage(
+          err,
+          "Não foi possível salvar o perfil. Tente novamente.",
+        ),
       );
     }
   };
+  console.log(user);
 
-  if (parsedHasPickedRole) {
+  if (user?.hasSelectedRole === true) {
     const url = user?.role === "Veterinário" ? "/vet" : "/tutor";
     return <Navigate to={url} />;
   }
@@ -46,9 +45,7 @@ const RegisterRole = () => {
   return (
     <div className={styles.page}>
       <div className={styles.card}>
-        {user?.name && (
-          <p className={styles.greeting}>Olá, {user.name}</p>
-        )}
+        {user?.name && <p className={styles.greeting}>Olá, {user.name}</p>}
         <h1 className={styles.title}>Qual é o seu perfil?</h1>
         <p className={styles.subtitle}>
           Selecione como você vai usar o PetLife
@@ -62,7 +59,9 @@ const RegisterRole = () => {
               type="submit"
               value="Tutor"
             >
-              <span className={`${styles.optionIcon} ${styles.optionIconTutor}`}>
+              <span
+                className={`${styles.optionIcon} ${styles.optionIconTutor}`}
+              >
                 <Heart size={28} />
               </span>
               <span className={styles.optionTitle}>Sou tutor</span>

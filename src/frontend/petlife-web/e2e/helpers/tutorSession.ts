@@ -15,7 +15,6 @@ const JSON_HEADERS = {
 export async function mockTutorSession(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem("petlife_token", "e2e-token");
-    localStorage.setItem("hasPickedRole", "true");
   });
 
   await page.route("**/api/users/me", async (route) => {
