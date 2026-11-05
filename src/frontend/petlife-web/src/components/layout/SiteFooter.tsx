@@ -25,12 +25,14 @@ export default function SiteFooter({ showBrand = true }: SiteFooterProps) {
         src="/images/pet-footer.png"
         alt="Cães e gatos"
       />
-      <nav className={styles.footerLinks}>
-        <a href="/#funcionalidades">Funcionalidades</a>
-        <a href="/#veterinarios">Para Veterinários</a>
-        <a href="/#sobre">Suporte</a>
-        <a href="/#sobre">Privacidade</a>
-      </nav>
+      {showBrand && (
+        <nav className={styles.footerLinks}>
+          <a href="/#funcionalidades">Funcionalidades</a>
+          <a href="/#veterinarios">Para Veterinários</a>
+          <a href="/#sobre">Suporte</a>
+          <a href="/#sobre">Privacidade</a>
+        </nav>
+      )}
     </footer>
   );
 }
