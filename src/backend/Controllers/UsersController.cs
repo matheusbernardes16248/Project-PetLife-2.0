@@ -78,12 +78,11 @@ namespace PetLife.Api.Controllers
             {
                 return NotFound(new { Message = "Usuário não encontrado." });
             }
-            if(role == "Tutor")
-            {
-                return Ok();
-            }
+            user.HasSelectedRole = true;
+            await _userManager.UpdateAsync(user);
             await _userManager.RemoveFromRoleAsync(user, "Tutor");
-            await _userManager.AddToRoleAsync(user, "Veterinário");
+            await _userManager.RemoveFromRoleAsync(user, "Veterinário");
+            await _userManager.AddToRoleAsync(user, role);
             var token = _tokenService.GenerateToken(user, role);
             var expiresAt = _tokenService.GetExpirationDate();
 
@@ -101,7 +100,8 @@ namespace PetLife.Api.Controllers
                     Telefone = user.PhoneNumber,
                     Endereço = user.Endereço,
                     Cpf = user.Cpf,
-                    Image = user.Image
+                    Image = user.Image,
+                    HasSelectedRole = user.HasSelectedRole
                 }
             });
         }
@@ -146,7 +146,9 @@ namespace PetLife.Api.Controllers
                         Telefone = user.PhoneNumber,
                         Endereço = user.Endereço,
                         Cpf = user.Cpf,
-                        Image = user.Image
+                        Image = user.Image,
+                        HasSelectedRole = user.HasSelectedRole
+                        
                     }
                 });
             }
@@ -322,7 +324,8 @@ namespace PetLife.Api.Controllers
                     Telefone = user.PhoneNumber,
                     Endereço = user.Endereço,
                     Cpf = user.Cpf,
-                    Image = user.Image
+                    Image = user.Image,
+                    HasSelectedRole = user.HasSelectedRole
                 });
             }
             catch (Exception ex)
@@ -366,7 +369,7 @@ namespace PetLife.Api.Controllers
 
 
 
-                    return Ok(users);
+                    return Ok(usersDto);
                 }
                 string term = search.Trim().ToLower();
                 var filteredUsers = users.Where(u => (u.Name.ToLower().Contains(term)) ||

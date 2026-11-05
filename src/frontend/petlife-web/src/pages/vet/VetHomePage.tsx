@@ -22,7 +22,6 @@ export default function VetHomePage() {
 
   const handleLogout = () => {
     logout();
-    localStorage.removeItem("hasPickedRole");
     navigate("/login", { replace: true });
   };
 

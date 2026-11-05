@@ -10,6 +10,7 @@ namespace PetLife.Api.Models
         public string? Endereço { get; set; }
         public string? Image { get; set; }
         public string? ImageId { get; set; }
+        public Boolean HasSelectedRole { get; set; } = false;
     }
 }
 

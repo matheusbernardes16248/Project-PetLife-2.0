@@ -23,9 +23,7 @@ const LoginPage = () => {
       const response = await api.post(`${baseURL}/api/users/login`, data);
       login(response.data.user, response.data.token);
 
-      const hasPickedRole = localStorage.getItem("hasPickedRole");
-      const parsedHasPickedRole: boolean = hasPickedRole === "true";
-      if (!parsedHasPickedRole) {
+      if (response.data.user.hasSelectedRole === false) {
         navigate("/register-role", { replace: true });
         return;
       }

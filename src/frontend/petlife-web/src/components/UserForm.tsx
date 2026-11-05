@@ -199,7 +199,7 @@ export default function UserForm(): React.JSX.Element {
             <button
               disabled={loading}
               type="submit"
-              className={styles.submitButton}
+              className={`${styles.submitButton} ${user?.role === "Veterinário" ? styles.submitVet : ""}`}
             >
               Salvar
             </button>

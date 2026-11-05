@@ -20,6 +20,7 @@ export interface User {
   telefone?: string | null;
   endereço?: string | null;
   imagem?: string | null;
+  hasSelectedRole: boolean;
 }
 
 export interface AuthResponse {
