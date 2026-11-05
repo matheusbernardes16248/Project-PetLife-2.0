@@ -194,15 +194,18 @@ namespace PetLife.Api.Tests
     {
         public int ChamadasCriarAsync { get; private set; }
         public string? UltimoTipo { get; private set; }
+        public List<(string UserId, string Titulo, string Mensagem, string Tipo, string? ReferenciaId)> Chamadas { get; } = new();
 
         public Task CriarAsync(string userId, string titulo, string mensagem, string tipo, string? referenciaId)
         {
             ChamadasCriarAsync++;
             UltimoTipo = tipo;
+            Chamadas.Add((userId, titulo, mensagem, tipo, referenciaId));
             return Task.CompletedTask;
         }
 
         public Task<IEnumerable<Notificacao>> GetByUserAsync(string userId) => Task.FromResult<IEnumerable<Notificacao>>(new List<Notificacao>());
+        public Task<Notificacao?> GetByIdAsync(string id) => Task.FromResult<Notificacao?>(null);
         public Task<bool> MarcarComoLidaAsync(string id) => Task.FromResult(true);
         public Task<bool> DeleteAsync(string id) => Task.FromResult(true);
         public Task<ConfiguracaoNotificacao> ObterPreferenciasAsync(string userId) => Task.FromResult(new ConfiguracaoNotificacao { UserId = userId });
