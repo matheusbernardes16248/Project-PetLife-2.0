@@ -14,7 +14,7 @@ import {
 } from "../../services/consultaService";
 import { getApiErrorMessage } from "../../utils/apiError";
 import type { VeterinariosPorPet } from "../../services/agendaService";
-import type { Consulta, Pet } from "../../types";
+import type { Consulta, Pet, StatusConsulta } from "../../types";
 import styles from "./NewEventModal.module.css";
 
 export type EventoParaEditar = {
@@ -40,6 +40,21 @@ type Props = {
 };
 
 const TIPOS_DE_CONSULTA = ["Rotina", "Retorno", "Emergência", "Acompanhamento"];
+
+const STATUS_DA_CONSULTA: StatusConsulta[] = [
+  "SOLICITADA",
+  "CONFIRMADA",
+  "REALIZADA",
+  "CANCELADA",
+  "NAO_COMPARECEU",
+];
+
+// Os lembretes automáticos ignoram agendamentos "concluido" e "cancelado".
+const STATUS_DA_ROTINA: { valor: string; rotulo: string }[] = [
+  { valor: "agendado", rotulo: "Agendado" },
+  { valor: "concluido", rotulo: "Concluído" },
+  { valor: "cancelado", rotulo: "Cancelado" },
+];
 
 function somarDias(data: string, hora: string, dias: number) {
   const d = new Date(`${data}T${hora}:00`);
@@ -105,6 +120,12 @@ export default function NewEventModal({
   const [clinica, setClinica] = useState(consulta?.clinica ?? "");
   const [valor, setValor] = useState(valorInicial(consulta?.valor));
   const [motivo, setMotivo] = useState(consulta?.motivo ?? "");
+  const [statusConsulta, setStatusConsulta] = useState<StatusConsulta>(
+    consulta?.status ?? "SOLICITADA"
+  );
+  const [statusRotina, setStatusRotina] = useState(
+    evento?.status || "agendado"
+  );
 
   const [salvando, setSalvando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
@@ -125,6 +146,10 @@ export default function NewEventModal({
     setVeterinarioId(primeiroVetDoPet(novoPetId));
   }
 
+  const opcoesStatusRotina = STATUS_DA_ROTINA.some((s) => s.valor === statusRotina)
+    ? STATUS_DA_ROTINA
+    : [...STATUS_DA_ROTINA, { valor: statusRotina, rotulo: statusRotina }];
+
   const opcoesTipoConsulta = TIPOS_DE_CONSULTA.includes(tipoConsulta)
     ? TIPOS_DE_CONSULTA
     : [...TIPOS_DE_CONSULTA, tipoConsulta];
@@ -138,6 +163,7 @@ export default function NewEventModal({
       motivo: motivo.trim() || null,
       observacoes: observacoes.trim() || null,
       valor: valor ? Number(valor) : null,
+      status: statusConsulta,
     };
 
     if (editandoConsulta && consulta) {
@@ -150,7 +176,6 @@ export default function NewEventModal({
       return;
     }
 
-    // Consulta marcada pelo tutor entra sempre como "Solicitada".
     await createConsulta({
       ...dados,
       pet_id: petId,
@@ -158,7 +183,6 @@ export default function NewEventModal({
       tutor_id: user?.id ?? null,
       // Com o veterinário escolhido, ele recebe o aviso do pedido.
       veterinario_id: veterinarioId || null,
-      status: "SOLICITADA",
       origem_registro: "TUTOR",
     });
   }
@@ -173,7 +197,7 @@ export default function NewEventModal({
         recorrente: false,
         intervaloDias: null,
         observacoes: observacoes,
-        status: evento.status,
+        status: statusRotina,
       });
       return;
     }
@@ -190,7 +214,7 @@ export default function NewEventModal({
         recorrente: false,
         intervaloDias: null,
         observacoes: observacoes,
-        status: "agendado",
+        status: statusRotina,
       });
     }
   }
@@ -447,14 +471,20 @@ export default function NewEventModal({
                   />
                 </label>
 
-                <div className={styles.campo}>
+                <label className={styles.campo}>
                   Status
-                  <span className={styles.status}>
-                    {consulta
-                      ? STATUS_CONSULTA_LABEL[consulta.status] ?? consulta.status
-                      : STATUS_CONSULTA_LABEL.SOLICITADA}
-                  </span>
-                </div>
+
+                  <select
+                    value={statusConsulta}
+                    onChange={(e) => setStatusConsulta(e.target.value as StatusConsulta)}
+                  >
+                    {STATUS_DA_CONSULTA.map((valor) => (
+                      <option key={valor} value={valor}>
+                        {STATUS_CONSULTA_LABEL[valor]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
                 <label className={`${styles.campo} ${styles.cheio}`}>
                   Motivo
@@ -467,6 +497,23 @@ export default function NewEventModal({
                   />
                 </label>
               </>
+            )}
+
+            {!ehConsulta && (
+              <label className={`${styles.campo} ${styles.cheio}`}>
+                Status
+
+                <select
+                  value={statusRotina}
+                  onChange={(e) => setStatusRotina(e.target.value)}
+                >
+                  {opcoesStatusRotina.map((opcao) => (
+                    <option key={opcao.valor} value={opcao.valor}>
+                      {opcao.rotulo}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
 
             {!editando && !ehConsulta && (
@@ -526,8 +573,7 @@ export default function NewEventModal({
 
           {ehConsulta && !editandoConsulta && (
             <p className={`${styles.aviso} ${styles.cheio}`}>
-              A consulta entra como “Solicitada” e também aparece no prontuário
-              do pet.
+              A consulta também aparece no prontuário do pet.
             </p>
           )}
 

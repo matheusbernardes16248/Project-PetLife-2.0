@@ -6,7 +6,7 @@ import {
   buscarPetsDoTutor,
   apagarEvento,
   atualizarEvento,
-
+  criarEvento,
 } from "../../services/eventoRotinaService";
 import {
   fetchConsultasByPet,
@@ -232,7 +232,7 @@ describe("Agenda (CalendarPage)", () => {
     expect(screen.getByLabelText("Valor (R$)")).toBeInTheDocument();
     expect(screen.getByLabelText("Motivo")).toBeInTheDocument();
     expect(screen.getByLabelText("Rotina")).toBeChecked();
-    expect(screen.getByText("Solicitada")).toBeInTheDocument();
+    expect(screen.getByLabelText("Status")).toHaveValue("SOLICITADA");
     expect(screen.queryByText("Repetir este agendamento")).not.toBeInTheDocument();
   });
 
@@ -394,5 +394,58 @@ describe("Agenda (CalendarPage)", () => {
     expect(
       screen.getByText(`${nomesMeses[hoje.getMonth()]} ${hoje.getFullYear()}`)
     ).toBeInTheDocument();
+  });
+
+  it("muda o status da consulta do tutor", async () => {
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Consulta Belinha"));
+    expect(screen.getByLabelText("Status")).toHaveValue("SOLICITADA");
+
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "CONFIRMADA" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => {
+      expect(updateConsulta).toHaveBeenCalledWith(
+        "consulta-1",
+        expect.objectContaining({ status: "CONFIRMADA" })
+      );
+    });
+  });
+
+  it("cria um agendamento de rotina com o status escolhido", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    expect(screen.getByLabelText("Status")).toHaveValue("agendado");
+
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "concluido" } });
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: dia10 } });
+    fireEvent.change(screen.getByLabelText("Horário"), { target: { value: "08:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(criarEvento).toHaveBeenCalledWith(
+        expect.objectContaining({ tipo: "vacina", status: "concluido" })
+      );
+    });
+  });
+
+  it("salva o novo status ao editar um agendamento de rotina", async () => {
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Vacina Belinha"));
+    expect(screen.getByLabelText("Status")).toHaveValue("agendado");
+
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "cancelado" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => {
+      expect(atualizarEvento).toHaveBeenCalledWith(
+        "evento-1",
+        expect.objectContaining({ status: "cancelado" })
+      );
+    });
   });
 });
