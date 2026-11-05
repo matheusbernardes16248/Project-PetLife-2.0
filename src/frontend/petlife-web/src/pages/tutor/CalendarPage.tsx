@@ -18,6 +18,10 @@ import {
   type EventoRotina,
 } from "../../services/eventoRotinaService";
 import { fetchConsultasByPet } from "../../services/consultaService";
+import {
+  buscarVeterinariosDosPets,
+  type VeterinariosPorPet,
+} from "../../services/agendaService";
 import type { Consulta, Pet } from "../../types";
 import styles from "./CalendarPage.module.css";
 
@@ -96,6 +100,7 @@ export default function CalendarPage() {
   const [ano, setAno] = useState(hoje.getFullYear());
   const [itens, setItens] = useState<ItemDaAgenda[]>([]);
   const [pets, setPets] = useState<Pet[]>([]);
+  const [veterinarios, setVeterinarios] = useState<VeterinariosPorPet>({});
   const [erro, setErro] = useState(false);
   const [modalAberto, setModalAberto] = useState(false);
   const [eventoEditando, setEventoEditando] = useState<EventoParaEditar | undefined>(undefined);
@@ -106,10 +111,14 @@ export default function CalendarPage() {
     if (!user?.id) return;
 
     async function carregar(userId: string) {
-      const [resEventos, resPets] = await Promise.allSettled([
+      const [resEventos, resPets, resVets] = await Promise.allSettled([
         buscarEventosDoUsuario(userId),
         buscarPetsDoTutor(),
+        buscarVeterinariosDosPets(),
       ]);
+
+      // Se não der para saber os veterinários, a Agenda continua funcionando.
+      setVeterinarios(resVets.status === "fulfilled" ? resVets.value : {});
 
       if (resEventos.status !== "fulfilled") {
         setErro(true);
@@ -348,6 +357,7 @@ export default function CalendarPage() {
           pets={pets}
           evento={eventoEditando}
           consulta={consultaEditando}
+          veterinarios={veterinarios}
           aoFechar={fecharModal}
           aoSalvar={depoisDeSalvar}
         />

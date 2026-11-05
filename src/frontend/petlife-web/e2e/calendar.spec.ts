@@ -45,6 +45,16 @@ async function prepararPagina(page: Page) {
 
   let consultas: Record<string, unknown>[] = [];
 
+  await page.route("**/api/shares/getshares", (route) =>
+    route.fulfill({ json: [{ id: "share-1", pet_id: "pet-1", vet_id: "vet-1" }] })
+  );
+
+  await page.route("**/api/users/vets**", (route) =>
+    route.fulfill({
+      json: [{ id: "vet-1", name: "Dra. Paula", email: "paula@petlife.com", role: "Veterinário", crmv: "12345" }],
+    })
+  );
+
   await page.route("**/api/consultas**", (route) => {
     const metodo = route.request().method();
     if (metodo === "POST") {
@@ -174,6 +184,7 @@ test.describe("Agenda", () => {
     await page.getByLabel("Tipo", { exact: true }).selectOption("consulta");
     await page.getByLabel("Retorno").check();
     await page.getByLabel("Clínica").fill("Vet Center");
+    await expect(page.getByLabel("Veterinário", { exact: true })).toHaveValue("vet-1");
 
     const dia20 = new Date(hoje.getFullYear(), hoje.getMonth(), 20);
     const p = (n: number) => String(n).padStart(2, "0");

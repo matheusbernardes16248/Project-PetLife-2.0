@@ -66,6 +66,7 @@ export async function createConsulta(
 
 export interface UpdateConsultaPayload {
   solicitante_id?: string | null;
+  veterinario_id?: string | null;
   clinica?: string | null;
   data?: string | null;
   hora?: string | null;

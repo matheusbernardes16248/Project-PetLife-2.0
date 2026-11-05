@@ -13,6 +13,7 @@ import {
   createConsulta,
   updateConsulta,
 } from "../../services/consultaService";
+import { buscarVeterinariosDosPets } from "../../services/agendaService";
 
 vi.mock("../../contexts/AuthContext", () => ({
   useAuth: () => ({ user: { id: "user-1", name: "Ana Souza" } }),
@@ -28,6 +29,10 @@ vi.mock("../../services/eventoRotinaService", () => ({
   criarEvento: vi.fn(),
   atualizarEvento: vi.fn(),
   apagarEvento: vi.fn(),
+}));
+
+vi.mock("../../services/agendaService", () => ({
+  buscarVeterinariosDosPets: vi.fn(),
 }));
 
 vi.mock("../../services/consultaService", () => ({
@@ -96,6 +101,9 @@ describe("Agenda (CalendarPage)", () => {
     vi.mocked(fetchConsultasByPet).mockResolvedValue(consultas as never);
     vi.mocked(createConsulta).mockResolvedValue({} as never);
     vi.mocked(updateConsulta).mockResolvedValue({} as never);
+    vi.mocked(buscarVeterinariosDosPets).mockResolvedValue({
+      "pet-1": [{ id: "vet-1", nome: "Dra. Paula", crmv: "12345" }],
+    });
   });
 
   it("mostra o título e o mês atual", async () => {
@@ -290,4 +298,61 @@ describe("Agenda (CalendarPage)", () => {
     expect(screen.queryByRole("button", { name: "Salvar alterações" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Apagar" })).not.toBeInTheDocument();
   });
+
+  it("escolhe o veterinário do pet e envia no pedido de consulta", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "consulta" } });
+
+    // Belinha só tem a Dra. Paula, então ela já vem escolhida.
+    expect(screen.getByLabelText("Veterinário")).toHaveValue("vet-1");
+    expect(screen.getByText("Dra. Paula (CRMV 12345)")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: dia10 } });
+    fireEvent.change(screen.getByLabelText("Horário"), { target: { value: "09:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(createConsulta).toHaveBeenCalledWith(
+        expect.objectContaining({ veterinario_id: "vet-1", status: "SOLICITADA" })
+      );
+    });
+  });
+
+  it("avisa quando nenhum veterinário tem acesso ao pet", async () => {
+    vi.mocked(buscarVeterinariosDosPets).mockResolvedValue({});
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "consulta" } });
+
+    expect(screen.getByLabelText("Veterinário")).toHaveValue("");
+    expect(
+      screen.getByText(/Nenhum veterinário tem acesso a este pet/)
+    ).toBeInTheDocument();
+  });
+
+  it("envia o veterinário ao editar a consulta", async () => {
+    vi.mocked(fetchConsultasByPet).mockResolvedValue([
+      { ...consultas[0], veterinario_id: "vet-1" },
+    ] as never);
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Consulta Belinha"));
+    expect(screen.getByLabelText("Veterinário")).toHaveValue("vet-1");
+
+    fireEvent.change(screen.getByLabelText("Veterinário"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => {
+      expect(updateConsulta).toHaveBeenCalledWith(
+        "consulta-1",
+        expect.objectContaining({ veterinario_id: "" })
+      );
+    });
+  });
 });
+

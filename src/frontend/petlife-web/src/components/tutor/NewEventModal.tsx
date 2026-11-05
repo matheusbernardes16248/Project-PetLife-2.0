@@ -13,6 +13,7 @@ import {
   STATUS_CONSULTA_LABEL,
 } from "../../services/consultaService";
 import { getApiErrorMessage } from "../../utils/apiError";
+import type { VeterinariosPorPet } from "../../services/agendaService";
 import type { Consulta, Pet } from "../../types";
 import styles from "./NewEventModal.module.css";
 
@@ -32,6 +33,8 @@ type Props = {
   evento?: EventoParaEditar;
   // Consulta (mesma do prontuário) que está sendo vista ou editada.
   consulta?: Consulta;
+  // Veterinários que têm acesso a cada pet (para escolher com quem é a consulta).
+  veterinarios?: VeterinariosPorPet;
   aoFechar: () => void;
   aoSalvar: () => void;
 };
@@ -56,6 +59,7 @@ export default function NewEventModal({
   pets,
   evento,
   consulta,
+  veterinarios = {},
   aoFechar,
   aoSalvar,
 }: Props) {
@@ -73,6 +77,12 @@ export default function NewEventModal({
 
   const [petId, setPetId] = useState(
     consulta?.pet_id ?? evento?.petId ?? (pets.length > 0 ? pets[0].id : "")
+  );
+  // Se o pet tem um único veterinário, ele já vem escolhido.
+  const primeiroVetDoPet = (id: string) =>
+    veterinarios[id]?.length === 1 ? veterinarios[id][0].id : "";
+  const [veterinarioId, setVeterinarioId] = useState(
+    consulta ? consulta.veterinario_id ?? "" : primeiroVetDoPet(petId)
   );
   const [tipo, setTipo] = useState(
     consulta ? "consulta" : evento ? evento.tipo.toLowerCase() : "vacina"
@@ -104,6 +114,17 @@ export default function NewEventModal({
   // continuam usando o formulário simples.
   const ehConsulta = tipo === "consulta" && !editandoEvento;
 
+  const vetsDoPet = veterinarios[petId] ?? [];
+  const opcoesVeterinario =
+    veterinarioId && !vetsDoPet.some((v) => v.id === veterinarioId)
+      ? [...vetsDoPet, { id: veterinarioId, nome: "Veterinário atual", crmv: null }]
+      : vetsDoPet;
+
+  function trocarPet(novoPetId: string) {
+    setPetId(novoPetId);
+    setVeterinarioId(primeiroVetDoPet(novoPetId));
+  }
+
   const opcoesTipoConsulta = TIPOS_DE_CONSULTA.includes(tipoConsulta)
     ? TIPOS_DE_CONSULTA
     : [...TIPOS_DE_CONSULTA, tipoConsulta];
@@ -122,6 +143,8 @@ export default function NewEventModal({
     if (editandoConsulta && consulta) {
       await updateConsulta(consulta.id, {
         ...dados,
+        // Texto vazio tira o veterinário da consulta; null não mudaria nada.
+        veterinario_id: veterinarioId,
         solicitante_id: user?.id ?? null,
       });
       return;
@@ -133,7 +156,8 @@ export default function NewEventModal({
       pet_id: petId,
       autor_id: user?.id ?? "",
       tutor_id: user?.id ?? null,
-      veterinario_id: null,
+      // Com o veterinário escolhido, ele recebe o aviso do pedido.
+      veterinario_id: veterinarioId || null,
       status: "SOLICITADA",
       origem_registro: "TUTOR",
     });
@@ -287,7 +311,7 @@ export default function NewEventModal({
 
               <select
                 value={petId}
-                onChange={(e) => setPetId(e.target.value)}
+                onChange={(e) => trocarPet(e.target.value)}
                 disabled={editandoConsulta}
                 required
               >
@@ -354,6 +378,35 @@ export default function NewEventModal({
                     placeholder="Nome da clínica"
                   />
                 </label>
+
+                <label className={`${styles.campo} ${styles.cheio}`}>
+                  Veterinário
+
+                  <select
+                    value={veterinarioId}
+                    onChange={(e) => setVeterinarioId(e.target.value)}
+                  >
+                    <option value="">Nenhum (veterinário fora do PetLife)</option>
+                    {opcoesVeterinario.map((vet) => (
+                      <option key={vet.id} value={vet.id}>
+                        {vet.nome}
+                        {vet.crmv ? ` (CRMV ${vet.crmv})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {!somenteLeitura && vetsDoPet.length === 0 && (
+                  <p className={`${styles.aviso} ${styles.cheio}`}>
+                    Nenhum veterinário tem acesso a este pet. Para ele ser avisado
+                    do pedido, compartilhe o pet com ele em Buscar.
+                  </p>
+                )}
+                {!somenteLeitura && vetsDoPet.length > 0 && !veterinarioId && (
+                  <p className={`${styles.aviso} ${styles.cheio}`}>
+                    Sem um veterinário escolhido, ninguém é avisado do pedido.
+                  </p>
+                )}
               </>
             )}
 
