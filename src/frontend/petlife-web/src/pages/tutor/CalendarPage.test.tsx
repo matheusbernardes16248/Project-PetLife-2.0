@@ -14,6 +14,19 @@ import {
   updateConsulta,
 } from "../../services/consultaService";
 import { buscarVeterinariosDosPets } from "../../services/agendaService";
+import {
+  createVaccine,
+  deleteVaccine,
+  fetchVaccinesByPet,
+  updateVaccine,
+} from "../../services/vaccineService";
+
+vi.mock("../../services/vaccineService", () => ({
+  fetchVaccinesByPet: vi.fn(),
+  createVaccine: vi.fn(),
+  updateVaccine: vi.fn(),
+  deleteVaccine: vi.fn(),
+}));
 
 vi.mock("../../contexts/AuthContext", () => ({
   useAuth: () => ({ user: { id: "user-1", name: "Ana Souza" } }),
@@ -104,6 +117,10 @@ describe("Agenda (CalendarPage)", () => {
     vi.mocked(buscarVeterinariosDosPets).mockResolvedValue({
       "pet-1": [{ id: "vet-1", nome: "Dra. Paula", crmv: "12345" }],
     });
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([]);
+    vi.mocked(createVaccine).mockResolvedValue({} as never);
+    vi.mocked(updateVaccine).mockResolvedValue({} as never);
+    vi.mocked(deleteVaccine).mockResolvedValue(undefined);
   });
 
   it("mostra o título e o mês atual", async () => {
@@ -418,6 +435,7 @@ describe("Agenda (CalendarPage)", () => {
     await screen.findByText("Vacina Belinha");
 
     fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    expect(screen.getByLabelText("Tipo")).toHaveValue("vermifugo");
     expect(screen.getByLabelText("Status")).toHaveValue("agendado");
 
     fireEvent.change(screen.getByLabelText("Status"), { target: { value: "concluido" } });
@@ -427,7 +445,7 @@ describe("Agenda (CalendarPage)", () => {
 
     await waitFor(() => {
       expect(criarEvento).toHaveBeenCalledWith(
-        expect.objectContaining({ tipo: "vacina", status: "concluido" })
+        expect.objectContaining({ tipo: "vermifugo", status: "concluido" })
       );
     });
   });
@@ -447,5 +465,119 @@ describe("Agenda (CalendarPage)", () => {
         expect.objectContaining({ status: "cancelado" })
       );
     });
+  });
+
+  const vacinaDoTutor = {
+    id: "vacina-1",
+    pet_id: "pet-1",
+    tipo: "V10",
+    data_aplicacao: dia10,
+    data_proxima_dose: `${hoje.getFullYear()}-${p2(hoje.getMonth() + 1)}-20`,
+    fabricante: "Zoetis",
+    origem_registro: "TUTOR",
+    alerta_reforco: true,
+  };
+
+  it("mostra as vacinas do prontuário na aplicação e no reforço", async () => {
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([vacinaDoTutor] as never);
+    render(<CalendarPage />);
+
+    expect(await screen.findByText("Vacina V10 Belinha")).toBeInTheDocument();
+    expect(screen.getByText("Reforço V10 Belinha")).toBeInTheDocument();
+    expect(fetchVaccinesByPet).toHaveBeenCalledWith("pet-1");
+  });
+
+  it("registra a vacina com os campos do prontuário", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "vacina" } });
+
+    expect(screen.queryByLabelText("Horário")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Emitir alerta de reforço")).toBeChecked();
+
+    fireEvent.change(screen.getByLabelText("Vacina"), { target: { value: "V10" } });
+    fireEvent.change(screen.getByLabelText("Data de aplicação"), { target: { value: dia10 } });
+    fireEvent.change(screen.getByLabelText("Lote"), { target: { value: "LT-1" } });
+    fireEvent.change(screen.getByLabelText("Intervalo de reforço (dias)"), {
+      target: { value: "365" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(createVaccine).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pet_id: "pet-1",
+          tipo: "V10",
+          data_aplicacao: dia10,
+          lote: "LT-1",
+          intervalo_reforco_dias: 365,
+          origem_registro: "TUTOR",
+          alerta_reforco: true,
+        })
+      );
+    });
+    expect(criarEvento).not.toHaveBeenCalled();
+  });
+
+  it("pede o nome e a data de aplicação da vacina", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "vacina" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(
+      await screen.findByText("Preencha pelo menos o nome da vacina e a data de aplicação.")
+    ).toBeInTheDocument();
+    expect(createVaccine).not.toHaveBeenCalled();
+  });
+
+  it("edita a vacina registrada pelo tutor", async () => {
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([vacinaDoTutor] as never);
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Vacina V10 Belinha"));
+
+    expect(screen.getByRole("heading", { name: "Editar agendamento" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Fabricante")).toHaveValue("Zoetis");
+
+    fireEvent.change(screen.getByLabelText("Lote"), { target: { value: "LT-2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+
+    await waitFor(() => {
+      expect(updateVaccine).toHaveBeenCalledWith(
+        "vacina-1",
+        expect.objectContaining({ tipo: "V10", lote: "LT-2" })
+      );
+    });
+  });
+
+  it("apaga a vacina depois de confirmar", async () => {
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([vacinaDoTutor] as never);
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Vacina V10 Belinha"));
+    fireEvent.click(screen.getByRole("button", { name: "Apagar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sim, apagar" }));
+
+    await waitFor(() => {
+      expect(deleteVaccine).toHaveBeenCalledWith("vacina-1");
+    });
+  });
+
+  it("mostra a vacina do veterinário só para leitura", async () => {
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([
+      { ...vacinaDoTutor, origem_registro: "VETERINARIO" },
+    ] as never);
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Vacina V10 Belinha"));
+
+    expect(screen.getByRole("heading", { name: "Detalhes da vacina" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Salvar alterações" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Apagar" })).not.toBeInTheDocument();
   });
 });
