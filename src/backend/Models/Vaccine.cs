@@ -29,6 +29,9 @@ namespace PetLife.Api.Models
         [JsonPropertyName("data_aplicacao")]
         public string DataAplicacao { get; set; } = string.Empty;
 
+        [JsonPropertyName("hora")]
+        public string? Hora { get; set; }
+
         [JsonPropertyName("data_proxima_dose")]
         public string? DataProximaDose { get; set; }
 
@@ -86,6 +89,9 @@ namespace PetLife.Api.Models
         [JsonPropertyName("data_aplicacao")]
         public string DataAplicacao { get; set; } = string.Empty;
 
+        [JsonPropertyName("hora")]
+        public string? Hora { get; set; }
+
         [JsonPropertyName("intervalo_reforco_dias")]
         public int? IntervaloReforcoDias { get; set; }
 
@@ -136,6 +142,9 @@ namespace PetLife.Api.Models
 
         [JsonPropertyName("data_aplicacao")]
         public string? DataAplicacao { get; set; }
+
+        [JsonPropertyName("hora")]
+        public string? Hora { get; set; }
 
         [JsonPropertyName("data_proxima_dose")]
         public string? DataProximaDose { get; set; }
