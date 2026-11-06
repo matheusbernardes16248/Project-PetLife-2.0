@@ -81,6 +81,10 @@
   background-color: #8b95a7;
 }
 
+.chipVacina {
+  background-color: #7c5cbf;
+}
+
 .detalhes {
   display: grid;
   grid-template-columns: auto 1fr;

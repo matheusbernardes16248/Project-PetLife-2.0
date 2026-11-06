@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import VetAgendaPage from "./VetAgendaPage";
 import { fetchConsultasByPet, updateConsulta } from "../../services/consultaService";
+import { fetchVaccinesByPet } from "../../services/vaccineService";
 import {
   buscarPacientesDoVet,
   buscarRotinaDoPet,
@@ -25,6 +26,15 @@ vi.mock("../../components/layout/VetLayout", () => ({
 vi.mock("../../components/prontuario/ConsultaFormModal", () => ({
   default: ({ isOpen, petName }: { isOpen: boolean; petName?: string }) =>
     isOpen ? <div>Formulário de consulta para {petName}</div> : null,
+}));
+
+vi.mock("../../components/prontuario/VaccineFormModal", () => ({
+  default: ({ isOpen, petName, isVet }: { isOpen: boolean; petName?: string; isVet: boolean }) =>
+    isOpen ? <div>Formulário de vacina para {petName}{isVet ? " (vet)" : ""}</div> : null,
+}));
+
+vi.mock("../../services/vaccineService", () => ({
+  fetchVaccinesByPet: vi.fn(),
 }));
 
 vi.mock("../../services/consultaService", async (original) => ({
@@ -98,6 +108,7 @@ describe("Agenda do veterinário", () => {
     vi.mocked(fetchConsultasByPet).mockResolvedValue(consultas as never);
     vi.mocked(buscarRotinaDoPet).mockResolvedValue(rotina as never);
     vi.mocked(updateConsulta).mockResolvedValue({} as never);
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([]);
   });
 
   it("mostra o título, o mês atual e as consultas dos pacientes", async () => {
@@ -254,5 +265,36 @@ describe("Agenda do veterinário", () => {
 
     await screen.findByText("09:00 Belinha");
     expect(screen.queryByText("11:00 Belinha")).not.toBeInTheDocument();
+  });
+
+  it("agenda uma vacina com o formulário do prontuário", async () => {
+    render(<VetAgendaPage />);
+    await screen.findByText("09:00 Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "vacina" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Formulário de vacina para Belinha (vet)")).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Formulário de consulta/)).not.toBeInTheDocument();
+  });
+
+  it("mostra as vacinas dos pacientes na agenda", async () => {
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([
+      {
+        id: "vacina-1",
+        pet_id: "pet-1",
+        tipo: "V10",
+        data_aplicacao: `${prefixo}-08`,
+        origem_registro: "VETERINARIO",
+        alerta_reforco: true,
+      },
+    ] as never);
+    render(<VetAgendaPage />);
+
+    fireEvent.click(await screen.findByText("Vacina V10 Belinha"));
+    expect(navigateMock).toHaveBeenCalledWith("/vet/pacientes/pet-1/vacinas");
   });
 });

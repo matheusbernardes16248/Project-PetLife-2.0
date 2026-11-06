@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarDays, PawPrint, Plus, Stethoscope } from "lucide-react";
+import { CalendarDays, PawPrint, Plus, Stethoscope, Syringe } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import VetLayout from "../../components/layout/VetLayout";
 import { Modal } from "../../components/Modal";
 import ConsultaFormModal from "../../components/prontuario/ConsultaFormModal";
+import VaccineFormModal from "../../components/prontuario/VaccineFormModal";
+import { fetchVaccinesByPet } from "../../services/vaccineService";
 import AgendaGrade, {
   formatarData,
   type ItemDaGrade,
@@ -22,7 +24,7 @@ import {
   buscarRotinaDoPet,
 } from "../../services/vetAgendaService";
 import type { EventoRotina } from "../../services/eventoRotinaService";
-import type { Consulta, SharedPet, StatusConsulta } from "../../types";
+import type { Consulta, SharedPet, StatusConsulta, Vaccine } from "../../types";
 import calendario from "../tutor/CalendarPage.module.css";
 import styles from "./VetAgendaPage.module.css";
 
@@ -68,6 +70,7 @@ export default function VetAgendaPage() {
 
   const [pacientes, setPacientes] = useState<SharedPet[]>([]);
   const [consultas, setConsultas] = useState<Consulta[]>([]);
+  const [vacinas, setVacinas] = useState<Vaccine[]>([]);
   const [rotina, setRotina] = useState<RotinaDoPaciente[]>([]);
   const [mostrarRotina, setMostrarRotina] = useState(false);
   const [erro, setErro] = useState(false);
@@ -78,6 +81,9 @@ export default function VetAgendaPage() {
   const [escolhendoPaciente, setEscolhendoPaciente] = useState(false);
   const [pacienteEscolhido, setPacienteEscolhido] = useState("");
   const [formularioAberto, setFormularioAberto] = useState(false);
+  // O que o vet vai agendar: consulta ou vacina (os mesmos formulários do prontuário).
+  const [tipoNovo, setTipoNovo] = useState<"consulta" | "vacina">("consulta");
+  const [vacinaAberta, setVacinaAberta] = useState(false);
   const [respondendo, setRespondendo] = useState(false);
   const [perguntandoRecusa, setPerguntandoRecusa] = useState(false);
   const [erroConfirmar, setErroConfirmar] = useState("");
@@ -88,11 +94,15 @@ export default function VetAgendaPage() {
       const lista = await buscarPacientesDoVet();
       setPacientes(lista);
 
-      const respostas = await Promise.allSettled(
-        lista.map((pet) => fetchConsultasByPet(pet.id))
-      );
+      const [respostas, respostasVacinas] = await Promise.all([
+        Promise.allSettled(lista.map((pet) => fetchConsultasByPet(pet.id))),
+        Promise.allSettled(lista.map((pet) => fetchVaccinesByPet(pet.id))),
+      ]);
       setConsultas(
         respostas.flatMap((r) => (r.status === "fulfilled" ? r.value : []))
+      );
+      setVacinas(
+        respostasVacinas.flatMap((r) => (r.status === "fulfilled" ? r.value : []))
       );
       setErro(false);
     }
@@ -133,6 +143,32 @@ export default function VetAgendaPage() {
       icone: <Stethoscope size={12} />,
       aoClicar: () => abrirConsulta(c),
     })),
+    // Vacinas dos pacientes: no dia da aplicação e, se tiver, no dia do reforço.
+    ...vacinas.flatMap((v): ItemDaGrade[] => {
+      const nome = paciente(v.pet_id)?.nome ?? "Paciente";
+      const abrir = () => navigate(`/vet/pacientes/${v.pet_id}/vacinas`);
+      const lista: ItemDaGrade[] = [
+        {
+          chave: "vacina-" + v.id,
+          data: (v.data_aplicacao ?? "").split("T")[0],
+          titulo: `Vacina ${v.tipo} ${nome}`,
+          classeCor: styles.chipVacina,
+          icone: <Syringe size={12} />,
+          aoClicar: abrir,
+        },
+      ];
+      if (v.data_proxima_dose) {
+        lista.push({
+          chave: "reforco-" + v.id,
+          data: v.data_proxima_dose.split("T")[0],
+          titulo: `Reforço ${v.tipo} ${nome}`,
+          classeCor: styles.chipVacina,
+          icone: <Syringe size={12} />,
+          aoClicar: abrir,
+        });
+      }
+      return lista;
+    }),
     ...rotina.map((r): ItemDaGrade => {
       const nomeTipo = nomesTipos[r.tipo.toLowerCase()] ?? r.tipo;
       const nome = paciente(r.petId)?.nome;
@@ -154,13 +190,18 @@ export default function VetAgendaPage() {
 
   function abrirRegistro() {
     setPacienteEscolhido(pacientes.length > 0 ? pacientes[0].id : "");
+    setTipoNovo("consulta");
     setEscolhendoPaciente(true);
   }
 
   function continuarRegistro() {
     if (!pacienteEscolhido) return;
     setEscolhendoPaciente(false);
-    setFormularioAberto(true);
+    if (tipoNovo === "vacina") {
+      setVacinaAberta(true);
+    } else {
+      setFormularioAberto(true);
+    }
   }
 
   // O vet confirma ou recusa o pedido do tutor feito com ele; o tutor é avisado.
@@ -217,7 +258,7 @@ export default function VetAgendaPage() {
             <div>
               <h1 className={calendario.title}>Agenda</h1>
               <p className={calendario.subtitle}>
-                Consultas agendadas dos seus pacientes.
+                Consultas e vacinas dos seus pacientes.
               </p>
             </div>
           </div>
@@ -267,6 +308,7 @@ export default function VetAgendaPage() {
               <span><i className={styles.chipConfirmada} /> Confirmada</span>
               <span><i className={styles.chipRealizada} /> Realizada</span>
               <span><i className={styles.chipCancelada} /> Não compareceu</span>
+              <span><i className={styles.chipVacina} /> Vacina</span>
               {mostrarRotina && <span><i className={styles.chipRotina} /> Rotina do tutor</span>}
             </div>
           }
@@ -465,20 +507,36 @@ export default function VetAgendaPage() {
             Você ainda não tem pacientes. Peça ao tutor o código de compartilhamento.
           </p>
         ) : (
-          <label className={styles.campo}>
-            Paciente
-            <select
-              value={pacienteEscolhido}
-              onChange={(e) => setPacienteEscolhido(e.target.value)}
-            >
-              {pacientes.map((pet) => (
-                <option key={pet.id} value={pet.id}>
-                  {pet.nome}
-                  {pet.tutor_nome ? ` (tutor: ${pet.tutor_nome})` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+          <>
+            <label className={styles.campo}>
+              Tipo
+              <select
+                value={tipoNovo}
+                onChange={(e) => setTipoNovo(e.target.value as "consulta" | "vacina")}
+              >
+                <option value="consulta">Consulta</option>
+                <option value="vacina">Vacina</option>
+              </select>
+            </label>
+            <label className={styles.campo}>
+              Paciente
+              <select
+                value={pacienteEscolhido}
+                onChange={(e) => setPacienteEscolhido(e.target.value)}
+              >
+                {pacientes.map((pet) => (
+                  <option key={pet.id} value={pet.id}>
+                    {pet.nome}
+                    {pet.tutor_nome ? ` (tutor: ${pet.tutor_nome})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className={styles.nota}>
+              Abre o mesmo formulário do prontuário. O registro aparece também
+              no prontuário e na agenda do tutor.
+            </p>
+          </>
         )}
       </Modal>
 
@@ -497,6 +555,19 @@ export default function VetAgendaPage() {
           petName={petDoFormulario.nome}
           isVet={true}
           userId={user?.id}
+        />
+      )}
+
+      {/* Vacina: o mesmo formulário do prontuário, com os campos do veterinário */}
+      {petDoFormulario && (
+        <VaccineFormModal
+          isOpen={vacinaAberta}
+          onClose={() => setVacinaAberta(false)}
+          onCreated={() => setVersao((v) => v + 1)}
+          petId={petDoFormulario.id}
+          petName={petDoFormulario.nome}
+          isVet={true}
+          vetId={user?.id ?? null}
         />
       )}
     </VetLayout>
