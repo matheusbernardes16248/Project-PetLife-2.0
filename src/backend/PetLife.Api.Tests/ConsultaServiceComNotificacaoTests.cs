@@ -137,6 +137,148 @@ namespace PetLife.Api.Tests
         }
 
         [Fact]
+        public async Task UpdateAsync_TutorRemarca_NotificaOVeterinario()
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+            _notificacoes.Chamadas.Clear();
+
+            await _service.UpdateAsync(consulta.Id, new UpdateConsultaDto
+            {
+                SolicitanteId = "tutor-1",
+                Data = "2026-11-21",
+                Hora = "09:00"
+            });
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("vet-1", chamada.UserId);
+            Assert.Equal("consulta_remarcada", chamada.Tipo);
+            Assert.Equal("A consulta de Rex foi remarcada para 21/11/2026 às 09:00.", chamada.Mensagem);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_VetConfirma_NotificaOTutor()
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+            _notificacoes.Chamadas.Clear();
+
+            await _service.UpdateAsync(consulta.Id, new UpdateConsultaDto
+            {
+                SolicitanteId = "vet-1",
+                Status = StatusConsulta.CONFIRMADA
+            });
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("tutor-1", chamada.UserId);
+            Assert.Equal("consulta_confirmada", chamada.Tipo);
+            Assert.Equal("Consulta confirmada", chamada.Titulo);
+            Assert.Equal("A consulta de Rex em 20/11/2026 às 14:30 foi confirmada.", chamada.Mensagem);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_VetRecusa_NotificaOTutor()
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+            _notificacoes.Chamadas.Clear();
+
+            await _service.UpdateAsync(consulta.Id, new UpdateConsultaDto
+            {
+                SolicitanteId = "vet-1",
+                Status = StatusConsulta.CANCELADA
+            });
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("tutor-1", chamada.UserId);
+            Assert.Equal("consulta_recusada", chamada.Tipo);
+            Assert.Equal("O veterinário recusou a consulta de Rex em 20/11/2026 às 14:30.", chamada.Mensagem);
+        }
+
+        // ---------- Regras do pedido do tutor (vet confirma, tutor segue as etapas) ----------
+
+        private async Task<Consulta> PedidoConfirmadoAsync(string data)
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+            consulta.Status = StatusConsulta.CONFIRMADA;
+            consulta.Data = data;
+            await _context.SaveChangesAsync();
+            _notificacoes.Chamadas.Clear();
+            return consulta;
+        }
+
+        [Fact]
+        public async Task UpdateAsync_VetAtendeConsultaDoTutor_DevePermitir()
+        {
+            // Regra do Matheus: o vet designado pode atender (dados clínicos + Realizada).
+            var consulta = await PedidoConfirmadoAsync("2026-11-20");
+
+            var result = await _service.UpdateAsync(consulta.Id, new UpdateConsultaDto
+            {
+                SolicitanteId = "vet-1",
+                Status = StatusConsulta.REALIZADA,
+                DescricaoClinica = "Animal saudável."
+            });
+
+            Assert.Equal(StatusConsulta.REALIZADA, result!.Status);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_TutorConfirmaComVetEscolhido_DeveLancarUnauthorized()
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "tutor-1", Status = StatusConsulta.CONFIRMADA }));
+        }
+
+        [Fact]
+        public async Task UpdateAsync_TutorMarcaRealizadaAntesDoVetConfirmar_DeveLancarUnauthorized()
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "tutor-1", Status = StatusConsulta.REALIZADA }));
+        }
+
+        [Fact]
+        public async Task UpdateAsync_TutorRemarcaConsultaConfirmada_VoltaParaSolicitadaEAvisaOVet()
+        {
+            var consulta = await PedidoConfirmadoAsync("2026-11-20");
+
+            var result = await _service.UpdateAsync(consulta.Id, new UpdateConsultaDto
+            {
+                SolicitanteId = "tutor-1",
+                Data = "2026-11-25",
+                Status = StatusConsulta.CONFIRMADA
+            });
+
+            Assert.Equal(StatusConsulta.SOLICITADA, result!.Status);
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("vet-1", chamada.UserId);
+            Assert.Equal("consulta_remarcada", chamada.Tipo);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_TutorMarcaRealizadaDepoisDaData_DevePermitir()
+        {
+            var ontem = DateTime.UtcNow.AddDays(-2).ToString("yyyy-MM-dd");
+            var consulta = await PedidoConfirmadoAsync(ontem);
+
+            var result = await _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "tutor-1", Status = StatusConsulta.REALIZADA });
+
+            Assert.Equal(StatusConsulta.REALIZADA, result!.Status);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_TutorMarcaRealizadaAntesDaData_DeveLancarUnauthorized()
+        {
+            var futuro = DateTime.UtcNow.AddDays(10).ToString("yyyy-MM-dd");
+            var consulta = await PedidoConfirmadoAsync(futuro);
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "tutor-1", Status = StatusConsulta.NAO_COMPARECEU }));
+        }
+
+        [Fact]
         public async Task DeleteAsync_TutorExcluiConsultaAgendada_NotificaOVeterinario()
         {
             var consulta = await _service.CreateAsync(ConsultaDoTutor());

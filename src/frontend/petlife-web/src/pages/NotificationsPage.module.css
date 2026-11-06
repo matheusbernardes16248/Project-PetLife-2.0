@@ -1,4 +1,6 @@
+
 .container {
+  width: 100%;
   padding: 1.5rem;
   font-family: var(--font-family);
 }
@@ -10,7 +12,8 @@
 }
 
 .wrapper {
-  max-width: 44rem;
+  width: 100%;
+  max-width: 85rem;
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
@@ -27,7 +30,7 @@
 @media (min-width: 640px) {
   .header {
     flex-direction: row;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
   }
 }
@@ -73,6 +76,7 @@
   flex-wrap: wrap;
   gap: var(--space-sm);
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .preferencesButton {
@@ -186,18 +190,20 @@
 /* --- Lista e cards --- */
 
 .list {
+  width: 100%;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-md);
 }
 
 .card {
   width: 100%;
+  min-height: 92px;
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-md);
-  padding: 14px var(--space-lg);
+  align-items: center;
+  gap: var(--space-lg);
+  padding: 20px 24px;
   background-color: var(--color-white);
   border: none;
   border-left: 4px solid transparent;
@@ -218,13 +224,13 @@
 }
 
 .iconBox {
-  width: 32px;
-  height: 32px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
 }
 
 .toneGreen {
@@ -256,23 +262,23 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
 .cardTitle {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: var(--font-weight-primary);
   color: #111827;
 }
 
 .message {
-  font-size: 12px;
+  font-size: 13px;
   color: #374151;
 }
 
 .time {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--color-text-light);
   margin-top: var(--space-xs);
 }
@@ -306,6 +312,8 @@
   color: var(--color-text-light);
   font-size: var(--font-size-sm);
 }
+
+/* --- Personalização do veterinário --- */
 
 .vet .titleIcon {
   background: var(--gradient-vet);

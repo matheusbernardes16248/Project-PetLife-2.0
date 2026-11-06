@@ -81,6 +81,10 @@
   background-color: #8b95a7;
 }
 
+.chipVacina {
+  background-color: #7c5cbf;
+}
+
 .detalhes {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -113,8 +117,16 @@
   color: var(--color-text);
 }
 
-.campo select {
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.campo select,
+.campo input {
   width: 100%;
+  box-sizing: border-box;
   font-family: var(--font-family);
   font-size: var(--font-size-md);
   padding: 10px 12px;
@@ -126,8 +138,25 @@
 
 .botoes {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-md);
+}
+
+.btnRecusar {
+  padding: 10px 20px;
+  border: 1px solid var(--color-danger, #c62828);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-white);
+  color: var(--color-danger, #c62828);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.btnRecusar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .btnSecundario {

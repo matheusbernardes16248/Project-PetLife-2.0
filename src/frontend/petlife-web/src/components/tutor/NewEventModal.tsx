@@ -12,9 +12,16 @@ import {
   deleteConsulta,
   STATUS_CONSULTA_LABEL,
 } from "../../services/consultaService";
+import {
+  createVaccine,
+  deleteVaccine,
+} from "../../services/vaccineService";
 import { getApiErrorMessage } from "../../utils/apiError";
-import type { VeterinariosPorPet } from "../../services/agendaService";
-import type { Consulta, Pet, StatusConsulta } from "../../types";
+import {
+  atualizarVacina,
+  type VeterinariosPorPet,
+} from "../../services/agendaService";
+import type { Consulta, Pet, StatusConsulta, Vaccine } from "../../types";
 import styles from "./NewEventModal.module.css";
 
 export type EventoParaEditar = {
@@ -33,6 +40,8 @@ type Props = {
   evento?: EventoParaEditar;
   // Consulta (mesma do prontuário) que está sendo vista ou editada.
   consulta?: Consulta;
+  // Vacina (mesma do prontuário) que está sendo vista ou editada.
+  vacina?: Vaccine;
   // Veterinários que têm acesso a cada pet (para escolher com quem é a consulta).
   veterinarios?: VeterinariosPorPet;
   aoFechar: () => void;
@@ -56,14 +65,27 @@ const STATUS_DA_ROTINA: { valor: string; rotulo: string }[] = [
   { valor: "cancelado", rotulo: "Cancelado" },
 ];
 
-function somarDias(data: string, hora: string, dias: number) {
+// Data e hora escolhidas (horário do navegador) convertidas para UTC com "Z",
+// para o horário não mudar quando a API roda num servidor em outro fuso.
+function paraUtc(data: string, hora: string, dias = 0) {
   const d = new Date(`${data}T${hora}:00`);
   d.setDate(d.getDate() + dias);
+  return d.toISOString();
+}
+
+// O tutor só registra vacinas já aplicadas: a data máxima é ontem.
+function ontem() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
   const p = (n: number) => String(n).padStart(2, "0");
-  return (
-    d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
-    "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + ":00"
-  );
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+
+// Hoje no formato "2026-11-05" (horário local).
+function hojeTexto() {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
 }
 
 function valorInicial(valor?: number | null) {
@@ -74,6 +96,7 @@ export default function NewEventModal({
   pets,
   evento,
   consulta,
+  vacina,
   veterinarios = {},
   aoFechar,
   aoSalvar,
@@ -81,17 +104,26 @@ export default function NewEventModal({
   const { user } = useAuth();
   const editandoEvento = evento !== undefined;
   const editandoConsulta = consulta !== undefined;
-  const editando = editandoEvento || editandoConsulta;
+  const editandoVacina = vacina !== undefined;
+  const editando = editandoEvento || editandoConsulta || editandoVacina;
 
   // O backend só deixa editar/apagar a consulta quem a registrou.
-  const somenteLeitura =
+  // A vacina registrada pelo veterinário também fica só para leitura.
+  const consultaDeOutro =
     editandoConsulta && !!consulta && consulta.autor_id !== user?.id;
+  const vacinaDoVet =
+    editandoVacina && !!vacina && vacina.origem_registro !== "TUTOR";
+  const somenteLeitura = consultaDeOutro || vacinaDoVet;
   const podeApagar =
     editandoEvento ||
+    (editandoVacina && !somenteLeitura) ||
     (editandoConsulta && !somenteLeitura && consulta?.status !== "REALIZADA");
 
   const [petId, setPetId] = useState(
-    consulta?.pet_id ?? evento?.petId ?? (pets.length > 0 ? pets[0].id : "")
+    consulta?.pet_id ??
+      vacina?.pet_id ??
+      evento?.petId ??
+      (pets.length > 0 ? pets[0].id : "")
   );
   // Se o pet tem um único veterinário, ele já vem escolhido.
   const primeiroVetDoPet = (id: string) =>
@@ -100,7 +132,13 @@ export default function NewEventModal({
     consulta ? consulta.veterinario_id ?? "" : primeiroVetDoPet(petId)
   );
   const [tipo, setTipo] = useState(
-    consulta ? "consulta" : evento ? evento.tipo.toLowerCase() : "vacina"
+    consulta
+      ? "consulta"
+      : vacina
+        ? "vacina"
+        : evento
+          ? evento.tipo.toLowerCase()
+          : "vermifugo"
   );
   const [data, setData] = useState(
     consulta ? consulta.data.split("T")[0] : evento ? evento.data : ""
@@ -110,7 +148,7 @@ export default function NewEventModal({
   const [intervaloDias, setIntervaloDias] = useState("30");
   const [quantidade, setQuantidade] = useState("6");
   const [observacoes, setObservacoes] = useState(
-    consulta?.observacoes ?? evento?.observacoes ?? ""
+    consulta?.observacoes ?? vacina?.observacoes ?? evento?.observacoes ?? ""
   );
 
   // Campos que só aparecem quando o agendamento é uma consulta.
@@ -127,6 +165,21 @@ export default function NewEventModal({
     evento?.status || "agendado"
   );
 
+  // Campos que só aparecem quando o agendamento é uma vacina
+  // (os mesmos do formulário de vacina do tutor no prontuário).
+  const [nomeVacina, setNomeVacina] = useState(vacina?.tipo ?? "");
+  const [dataAplicacao, setDataAplicacao] = useState(
+    (vacina?.data_aplicacao ?? "").split("T")[0]
+  );
+  const [fabricante, setFabricante] = useState(vacina?.fabricante ?? "");
+  const [lote, setLote] = useState(vacina?.lote ?? "");
+  const [intervaloReforco, setIntervaloReforco] = useState("");
+  const [dataProximaDose, setDataProximaDose] = useState(
+    (vacina?.data_proxima_dose ?? "").split("T")[0]
+  );
+  const [comprovanteUrl, setComprovanteUrl] = useState(vacina?.comprovante_url ?? "");
+  const [alertaReforco, setAlertaReforco] = useState(vacina?.alerta_reforco ?? true);
+
   const [salvando, setSalvando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [erro, setErro] = useState("");
@@ -134,6 +187,9 @@ export default function NewEventModal({
   // Agendamentos antigos do tipo "consulta" (feitos antes desta mudança)
   // continuam usando o formulário simples.
   const ehConsulta = tipo === "consulta" && !editandoEvento;
+  // Agendamentos antigos do tipo "vacina" também continuam no formulário simples;
+  // vacinas novas vão para o prontuário (coleção "vacinas").
+  const ehVacina = tipo === "vacina" && !editandoEvento;
 
   const vetsDoPet = veterinarios[petId] ?? [];
   const opcoesVeterinario =
@@ -141,14 +197,51 @@ export default function NewEventModal({
       ? [...vetsDoPet, { id: veterinarioId, nome: "Veterinário atual", crmv: null }]
       : vetsDoPet;
 
+  // Status que o tutor pode escolher. Com um vet do PetLife, quem confirma é ele:
+  // - pedido novo: Solicitada;
+  // - Solicitada: só cancelar;
+  // - Confirmada: cancelar e, a partir do dia da consulta, Realizada ou Não compareceu.
+  function statusPermitidos(comVet: boolean): StatusConsulta[] {
+    if (!comVet) return STATUS_DA_CONSULTA;
+    const atual = consulta?.status;
+    if (!consulta) return ["SOLICITADA"];
+    if (atual === "SOLICITADA") return ["SOLICITADA", "CANCELADA"];
+    if (atual === "CONFIRMADA") {
+      const lista: StatusConsulta[] = ["CONFIRMADA", "CANCELADA"];
+      if (data && data <= hojeTexto()) lista.push("REALIZADA", "NAO_COMPARECEU");
+      return lista;
+    }
+    return atual ? [atual] : ["SOLICITADA"];
+  }
+
+  // Ao trocar o veterinário, o status volta para um permitido (normalmente Solicitada).
+  function escolherVeterinario(id: string) {
+    setVeterinarioId(id);
+    const permitidos = statusPermitidos(!!id && consulta?.origem_registro !== "VETERINARIO");
+    if (!permitidos.includes(statusConsulta)) {
+      setStatusConsulta(permitidos[0]);
+    }
+  }
+
   function trocarPet(novoPetId: string) {
     setPetId(novoPetId);
-    setVeterinarioId(primeiroVetDoPet(novoPetId));
+    escolherVeterinario(primeiroVetDoPet(novoPetId));
   }
 
   const opcoesStatusRotina = STATUS_DA_ROTINA.some((s) => s.valor === statusRotina)
     ? STATUS_DA_ROTINA
     : [...STATUS_DA_ROTINA, { valor: statusRotina, rotulo: statusRotina }];
+
+  // Com um veterinário do PetLife escolhido, quem confirma é ele (o tutor é avisado).
+  const vetConfirma = !!veterinarioId && consulta?.origem_registro !== "VETERINARIO";
+  const opcoesStatusConsulta = statusPermitidos(vetConfirma);
+  // Mudar data, hora ou vet de uma consulta confirmada pede nova confirmação.
+  const remarcandoConfirmada =
+    vetConfirma &&
+    consulta?.status === "CONFIRMADA" &&
+    (data !== consulta.data.split("T")[0] ||
+      hora !== (consulta.hora ?? "") ||
+      veterinarioId !== (consulta.veterinario_id ?? ""));
 
   const opcoesTipoConsulta = TIPOS_DE_CONSULTA.includes(tipoConsulta)
     ? TIPOS_DE_CONSULTA
@@ -187,13 +280,39 @@ export default function NewEventModal({
     });
   }
 
+  async function salvarVacina() {
+    const dados = {
+      tipo: nomeVacina.trim(),
+      data_aplicacao: dataAplicacao,
+      data_proxima_dose: dataProximaDose || null,
+      comprovante_url: comprovanteUrl.trim() || null,
+      lote: lote.trim() || null,
+      fabricante: fabricante.trim() || null,
+      alerta_reforco: alertaReforco,
+      observacoes: observacoes.trim() || null,
+    };
+
+    if (editandoVacina && vacina) {
+      await atualizarVacina(vacina.id, dados);
+      return;
+    }
+
+    await createVaccine({
+      ...dados,
+      pet_id: petId,
+      veterinario_id: null,
+      intervalo_reforco_dias: intervaloReforco ? Number(intervaloReforco) : null,
+      origem_registro: "TUTOR",
+    });
+  }
+
   async function salvarRotina() {
     if (editandoEvento && evento) {
       await atualizarEvento(evento.id, {
         userId: user?.id ?? "",
         petId: petId,
         tipo: tipo,
-        dataHora: `${data}T${hora}:00`,
+        dataHora: paraUtc(data, hora),
         recorrente: false,
         intervaloDias: null,
         observacoes: observacoes,
@@ -210,7 +329,7 @@ export default function NewEventModal({
         userId: user?.id ?? "",
         petId: petId,
         tipo: tipo,
-        dataHora: i === 0 ? `${data}T${hora}:00` : somarDias(data, hora, intervalo * i),
+        dataHora: paraUtc(data, hora, intervalo * i),
         recorrente: false,
         intervaloDias: null,
         observacoes: observacoes,
@@ -228,17 +347,22 @@ export default function NewEventModal({
       return;
     }
 
-    if (!data) {
+    if (ehVacina && (!nomeVacina.trim() || !dataAplicacao)) {
+      setErro("Preencha pelo menos o nome da vacina e a data de aplicação.");
+      return;
+    }
+
+    if (!ehVacina && !data) {
       setErro("Escolha a data do agendamento.");
       return;
     }
 
-    if (!hora) {
+    if (!ehVacina && !hora) {
       setErro("Escolha o horário do agendamento.");
       return;
     }
 
-    if (!ehConsulta && recorrente && !editando) {
+    if (!ehConsulta && !ehVacina && recorrente && !editando) {
       const intervalo = Number(intervaloDias);
       const vezes = Number(quantidade);
       if (intervalo < 1 || vezes < 1 || vezes > 24) {
@@ -258,6 +382,8 @@ export default function NewEventModal({
     try {
       if (ehConsulta) {
         await salvarConsulta();
+      } else if (ehVacina) {
+        await salvarVacina();
       } else {
         await salvarRotina();
       }
@@ -280,6 +406,8 @@ export default function NewEventModal({
     try {
       if (editandoConsulta && consulta) {
         await deleteConsulta(consulta.id, user?.id);
+      } else if (editandoVacina && vacina) {
+        await deleteVaccine(vacina.id);
       } else if (evento) {
         await apagarEvento(evento.id);
       }
@@ -298,7 +426,10 @@ export default function NewEventModal({
 
   let titulo = "Novo agendamento";
   let subtitulo = "Adicione um novo compromisso para o seu pet.";
-  if (somenteLeitura) {
+  if (vacinaDoVet) {
+    titulo = "Detalhes da vacina";
+    subtitulo = "Vacina registrada pelo veterinário. Só ele pode alterá-la.";
+  } else if (somenteLeitura) {
     titulo = "Detalhes da consulta";
     subtitulo = "Consulta registrada pelo veterinário. Só ele pode alterá-la.";
   } else if (editando) {
@@ -336,7 +467,7 @@ export default function NewEventModal({
               <select
                 value={petId}
                 onChange={(e) => trocarPet(e.target.value)}
-                disabled={editandoConsulta}
+                disabled={editandoConsulta || editandoVacina}
                 required
               >
                 {pets.length === 0 && (
@@ -357,7 +488,7 @@ export default function NewEventModal({
               <select
                 value={tipo}
                 onChange={(e) => setTipo(e.target.value)}
-                disabled={editandoConsulta}
+                disabled={editandoConsulta || editandoVacina}
                 required
               >
                 <option value="vacina">Vacina</option>
@@ -408,7 +539,7 @@ export default function NewEventModal({
 
                   <select
                     value={veterinarioId}
-                    onChange={(e) => setVeterinarioId(e.target.value)}
+                    onChange={(e) => escolherVeterinario(e.target.value)}
                   >
                     <option value="">Nenhum (veterinário fora do PetLife)</option>
                     {opcoesVeterinario.map((vet) => (
@@ -434,128 +565,239 @@ export default function NewEventModal({
               </>
             )}
 
-            <label className={styles.campo}>
-              Data
-
-              <input
-                type="date"
-                value={data}
-                onChange={(e) => setData(e.target.value)}
-                required
-              />
-            </label>
-
-            <label className={styles.campo}>
-              Horário
-
-              <input
-                type="time"
-                value={hora}
-                onChange={(e) => setHora(e.target.value)}
-                required
-              />
-            </label>
-
-            {ehConsulta && (
+            {ehVacina && (
               <>
-                <label className={styles.campo}>
-                  Valor (R$)
-
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={valor}
-                    onChange={(e) => setValor(e.target.value)}
-                    placeholder="0,00"
-                  />
-                </label>
-
-                <label className={styles.campo}>
-                  Status
-
-                  <select
-                    value={statusConsulta}
-                    onChange={(e) => setStatusConsulta(e.target.value as StatusConsulta)}
-                  >
-                    {STATUS_DA_CONSULTA.map((valor) => (
-                      <option key={valor} value={valor}>
-                        {STATUS_CONSULTA_LABEL[valor]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
                 <label className={`${styles.campo} ${styles.cheio}`}>
-                  Motivo
+                  Vacina
 
                   <input
                     type="text"
-                    value={motivo}
-                    onChange={(e) => setMotivo(e.target.value)}
-                    placeholder="Motivo da consulta"
+                    value={nomeVacina}
+                    onChange={(e) => setNomeVacina(e.target.value)}
+                    placeholder="Ex: V10 (Polivalente)"
                   />
+                </label>
+
+                <label className={styles.campo}>
+                  Data de aplicação
+
+                  <input
+                    type="date"
+                    value={dataAplicacao}
+                    onChange={(e) => setDataAplicacao(e.target.value)}
+                    max={ontem()}
+                  />
+                </label>
+
+                <label className={styles.campo}>
+                  Fabricante
+
+                  <input
+                    type="text"
+                    value={fabricante}
+                    onChange={(e) => setFabricante(e.target.value)}
+                    placeholder="Ex: Zoetis"
+                  />
+                </label>
+
+                <label className={styles.campo}>
+                  Lote
+
+                  <input
+                    type="text"
+                    value={lote}
+                    onChange={(e) => setLote(e.target.value)}
+                    placeholder="Ex: LT-2026-0987"
+                  />
+                </label>
+
+                {!editandoVacina && (
+                  <label className={styles.campo}>
+                    Intervalo de reforço (dias)
+
+                    <input
+                      type="number"
+                      min="1"
+                      value={intervaloReforco}
+                      onChange={(e) => setIntervaloReforco(e.target.value)}
+                      placeholder="Ex: 365"
+                    />
+                  </label>
+                )}
+
+                <label className={styles.campo}>
+                  Data prevista do reforço
+
+                  <input
+                    type="date"
+                    value={dataProximaDose}
+                    onChange={(e) => setDataProximaDose(e.target.value)}
+                  />
+                </label>
+
+                <label className={`${styles.campo} ${styles.cheio}`}>
+                  Comprovante (URL)
+
+                  <input
+                    type="url"
+                    value={comprovanteUrl}
+                    onChange={(e) => setComprovanteUrl(e.target.value)}
+                    placeholder="Link do comprovante/carteirinha"
+                  />
+                </label>
+
+                <label className={`${styles.checkbox} ${styles.cheio}`}>
+                  <input
+                    type="checkbox"
+                    checked={alertaReforco}
+                    onChange={(e) => setAlertaReforco(e.target.checked)}
+                  />
+
+                  Emitir alerta de reforço
                 </label>
               </>
             )}
 
-            {!ehConsulta && (
-              <label className={`${styles.campo} ${styles.cheio}`}>
-                Status
-
-                <select
-                  value={statusRotina}
-                  onChange={(e) => setStatusRotina(e.target.value)}
-                >
-                  {opcoesStatusRotina.map((opcao) => (
-                    <option key={opcao.valor} value={opcao.valor}>
-                      {opcao.rotulo}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-
-            {!editando && !ehConsulta && (
-              <label className={`${styles.checkbox} ${styles.cheio}`}>
-                <input
-                  type="checkbox"
-                  checked={recorrente}
-                  onChange={(e) => setRecorrente(e.target.checked)}
-                />
-
-                Repetir este agendamento
-              </label>
-            )}
-
-            {recorrente && !editando && !ehConsulta && (
+            {!ehVacina && (
               <>
-                <label className={styles.campo}>
-                  Repetir a cada quantos dias?
+              <label className={styles.campo}>
+                Data
 
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    value={intervaloDias}
-                    onChange={(e) => setIntervaloDias(e.target.value)}
-                    required
-                  />
+                <input
+                  type="date"
+                  value={data}
+                  onChange={(e) => setData(e.target.value)}
+                  required
+                />
+              </label>
+
+              <label className={styles.campo}>
+                Horário
+
+                <input
+                  type="time"
+                  value={hora}
+                  onChange={(e) => setHora(e.target.value)}
+                  required
+                />
+              </label>
+
+              {ehConsulta && (
+                <>
+                  <label className={styles.campo}>
+                    Valor (R$)
+
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={valor}
+                      onChange={(e) => setValor(e.target.value)}
+                      placeholder="0,00"
+                    />
+                  </label>
+
+                  <label className={styles.campo}>
+                    Status
+
+                    <select
+                      value={statusConsulta}
+                      onChange={(e) => setStatusConsulta(e.target.value as StatusConsulta)}
+                    >
+                      {opcoesStatusConsulta.map((valor) => (
+                        <option key={valor} value={valor}>
+                          {STATUS_CONSULTA_LABEL[valor]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  {vetConfirma && statusConsulta === "SOLICITADA" && !somenteLeitura && (
+                    <p className={`${styles.aviso} ${styles.cheio}`}>
+                      O veterinário escolhido confirma a consulta. Até lá, você só
+                      pode cancelar. Você recebe um aviso quando ele responder.
+                    </p>
+                  )}
+
+                  {remarcandoConfirmada && !somenteLeitura && (
+                    <p className={`${styles.aviso} ${styles.cheio}`}>
+                      Com a nova data, hora ou veterinário, a consulta volta para
+                      Solicitada até o veterinário confirmar de novo.
+                    </p>
+                  )}
+
+                  <label className={`${styles.campo} ${styles.cheio}`}>
+                    Motivo
+
+                    <input
+                      type="text"
+                      value={motivo}
+                      onChange={(e) => setMotivo(e.target.value)}
+                      placeholder="Motivo da consulta"
+                    />
+                  </label>
+                </>
+              )}
+
+              {!ehConsulta && (
+                <label className={`${styles.campo} ${styles.cheio}`}>
+                  Status
+
+                  <select
+                    value={statusRotina}
+                    onChange={(e) => setStatusRotina(e.target.value)}
+                  >
+                    {opcoesStatusRotina.map((opcao) => (
+                      <option key={opcao.valor} value={opcao.valor}>
+                        {opcao.rotulo}
+                      </option>
+                    ))}
+                  </select>
                 </label>
+              )}
 
-                <label className={styles.campo}>
-                  Quantas vezes no total?
-
+              {!editando && !ehConsulta && (
+                <label className={`${styles.checkbox} ${styles.cheio}`}>
                   <input
-                    type="number"
-                    min="1"
-                    max="24"
-                    step="1"
-                    value={quantidade}
-                    onChange={(e) => setQuantidade(e.target.value)}
-                    required
+                    type="checkbox"
+                    checked={recorrente}
+                    onChange={(e) => setRecorrente(e.target.checked)}
                   />
+
+                  Repetir este agendamento
                 </label>
+              )}
+
+              {recorrente && !editando && !ehConsulta && (
+                <>
+                  <label className={styles.campo}>
+                    Repetir a cada quantos dias?
+
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={intervaloDias}
+                      onChange={(e) => setIntervaloDias(e.target.value)}
+                      required
+                    />
+                  </label>
+
+                  <label className={styles.campo}>
+                    Quantas vezes no total?
+
+                    <input
+                      type="number"
+                      min="1"
+                      max="24"
+                      step="1"
+                      value={quantidade}
+                      onChange={(e) => setQuantidade(e.target.value)}
+                      required
+                    />
+                  </label>
+                </>
+              )}
               </>
             )}
 
@@ -574,6 +816,13 @@ export default function NewEventModal({
           {ehConsulta && !editandoConsulta && (
             <p className={`${styles.aviso} ${styles.cheio}`}>
               A consulta também aparece no prontuário do pet.
+            </p>
+          )}
+
+          {ehVacina && !somenteLeitura && (
+            <p className={`${styles.aviso} ${styles.cheio}`}>
+              A vacina também aparece no prontuário do pet. O tutor registra só
+              vacinas já aplicadas (antes de hoje); o reforço aparece na agenda.
             </p>
           )}
 
@@ -637,7 +886,9 @@ export default function NewEventModal({
             <p className={styles.textoConfirmacao}>
               {editandoConsulta
                 ? "Esta ação não pode ser desfeita. A consulta será removida da agenda e do prontuário."
-                : "Esta ação não pode ser desfeita. O agendamento será removido da agenda."}
+                : editandoVacina
+                  ? "Esta ação não pode ser desfeita. A vacina será removida da agenda e do prontuário."
+                  : "Esta ação não pode ser desfeita. O agendamento será removido da agenda."}
             </p>
 
             <div className={styles.botoesConfirmacao}>
