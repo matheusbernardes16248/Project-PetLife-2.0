@@ -8,6 +8,7 @@ namespace PetLife.Api.Services
         Task<Vaccine?> GetByIdAsync(string id);
         Task<Vaccine> CreateAsync(CreateVaccineDto dto);
         Task<Vaccine?> UpdateAsync(string id, UpdateVaccineDto dto);
+        Task<Vaccine?> AddReforcoAsync(string id, CreateReforcoDto dto);
         Task<bool> DeleteAsync(string id);
     }
 }

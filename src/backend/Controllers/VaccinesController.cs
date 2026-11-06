@@ -93,6 +93,34 @@ namespace PetLife.Api.Controllers
             }
         }
 
+        [HttpPost("{id}/reforcos")]
+        public async Task<IActionResult> AddReforco(string id, [FromBody] CreateReforcoDto model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            try
+            {
+                var updated = await _vaccineService.AddReforcoAsync(id, model);
+                if (updated == null)
+                {
+                    return NotFound(new { Message = "Vacina não encontrada." });
+                }
+
+                return Ok(updated);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Erro ao registrar reforço: {ex.Message}" });
+            }
+        }
+
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(string id)
         {

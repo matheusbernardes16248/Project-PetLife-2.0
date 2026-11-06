@@ -9,6 +9,26 @@ namespace PetLife.Api.Models
         VETERINARIO
     }
 
+    // Uma dose de reforço aplicada depois da dose original. Fica guardada
+    // dentro da própria vacina (não vira um novo registro de vacina).
+    public class ReforcoVacina
+    {
+        [JsonPropertyName("data_aplicacao")]
+        public string DataAplicacao { get; set; } = string.Empty;
+
+        [JsonPropertyName("lote")]
+        public string? Lote { get; set; }
+
+        [JsonPropertyName("aplicado_por")]
+        public string? AplicadoPor { get; set; }
+
+        [JsonPropertyName("observacoes")]
+        public string? Observacoes { get; set; }
+
+        [JsonPropertyName("registrado_em")]
+        public DateTime RegistradoEm { get; set; } = DateTime.UtcNow;
+    }
+
     public class Vaccine
     {
         [JsonPropertyName("id")]
@@ -68,8 +88,29 @@ namespace PetLife.Api.Models
         [JsonPropertyName("observacoes")]
         public string? Observacoes { get; set; }
 
+        // Doses de reforço aplicadas depois da dose original.
+        [JsonPropertyName("reforcos")]
+        public List<ReforcoVacina> Reforcos { get; set; } = new();
+
         [JsonPropertyName("criado_at")]
         public DateTime CriadoAt { get; set; } = DateTime.UtcNow;
+    }
+
+    // Dados para registrar um reforço numa vacina já existente.
+    public class CreateReforcoDto
+    {
+        [Required(ErrorMessage = "A data de aplicação do reforço é obrigatória.")]
+        [JsonPropertyName("data_aplicacao")]
+        public string DataAplicacao { get; set; } = string.Empty;
+
+        [JsonPropertyName("lote")]
+        public string? Lote { get; set; }
+
+        [JsonPropertyName("aplicado_por")]
+        public string? AplicadoPor { get; set; }
+
+        [JsonPropertyName("observacoes")]
+        public string? Observacoes { get; set; }
     }
 
     public class CreateVaccineDto

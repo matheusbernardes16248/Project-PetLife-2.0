@@ -227,6 +227,37 @@ namespace PetLife.Api.Services
             return vaccine;
         }
 
+        // Registra um reforço na vacina existente. O reforço reaproveita os mesmos
+        // dados (lote, data, quem aplicou, observação) e fica guardado na própria
+        // vacina, sem criar um novo registro.
+        public async Task<Vaccine?> AddReforcoAsync(string id, CreateReforcoDto dto)
+        {
+            var vaccine = await _context.Vaccines.FirstOrDefaultAsync(v => v.Id == id);
+            if (vaccine == null)
+            {
+                return null;
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.DataAplicacao))
+            {
+                throw new ArgumentException("A data de aplicação do reforço é obrigatória.", nameof(dto.DataAplicacao));
+            }
+
+            var reforco = new ReforcoVacina
+            {
+                DataAplicacao = dto.DataAplicacao,
+                Lote = string.IsNullOrWhiteSpace(dto.Lote) ? null : dto.Lote.Trim(),
+                AplicadoPor = string.IsNullOrWhiteSpace(dto.AplicadoPor) ? null : dto.AplicadoPor.Trim(),
+                Observacoes = string.IsNullOrWhiteSpace(dto.Observacoes) ? null : dto.Observacoes.Trim(),
+                RegistradoEm = DateTime.UtcNow,
+            };
+
+            vaccine.Reforcos.Add(reforco);
+            await _context.SaveChangesAsync();
+
+            return vaccine;
+        }
+
         public async Task<bool> DeleteAsync(string id)
         {
             var vaccine = await _context.Vaccines.FirstOrDefaultAsync(v => v.Id == id);
