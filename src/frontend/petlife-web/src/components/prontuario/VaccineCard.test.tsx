@@ -14,6 +14,7 @@ const vaccine: Vaccine = {
   fabricante: "Zoetis",
   origem_registro: "TUTOR",
   alerta_reforco: true,
+  status: "APLICADA",
 };
 
 describe("VaccineCard", () => {
@@ -38,20 +39,30 @@ describe("VaccineCard", () => {
 
   it("não renderiza ações quando nenhum callback é passado", () => {
     render(<VaccineCard vaccine={vaccine} />);
-    expect(screen.queryByRole("button", { name: "Editar" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Ver detalhes" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Registrar reforço" }),
+    ).not.toBeInTheDocument();
+    // não existe mais excluir no card
+    expect(
+      screen.queryByRole("button", { name: "Excluir" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("dispara onEdit e onDelete ao clicar nos botões", async () => {
+  it("dispara onView e onReforco ao clicar nos botões", async () => {
     const user = userEvent.setup();
-    const onEdit = vi.fn();
-    const onDelete = vi.fn();
-    render(<VaccineCard vaccine={vaccine} onEdit={onEdit} onDelete={onDelete} />);
+    const onView = vi.fn();
+    const onReforco = vi.fn();
+    render(
+      <VaccineCard vaccine={vaccine} onView={onView} onReforco={onReforco} />,
+    );
 
-    await user.click(screen.getByRole("button", { name: "Editar" }));
-    await user.click(screen.getByRole("button", { name: "Excluir" }));
+    await user.click(screen.getByRole("button", { name: "Ver detalhes" }));
+    await user.click(screen.getByRole("button", { name: "Registrar reforço" }));
 
-    expect(onEdit).toHaveBeenCalledWith(vaccine);
-    expect(onDelete).toHaveBeenCalledWith(vaccine);
+    expect(onView).toHaveBeenCalledWith(vaccine);
+    expect(onReforco).toHaveBeenCalledWith(vaccine);
   });
 });
