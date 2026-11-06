@@ -128,16 +128,30 @@ namespace PetLife.Api.Services
                 return null;
             }
 
-            // Cada usuário só edita registros de sua autoria.
-            if (!string.IsNullOrWhiteSpace(dto.SolicitanteId)
-                && !string.Equals(dto.SolicitanteId, consulta.AutorId, StringComparison.Ordinal))
+            // O veterinário designado na consulta é quem pode atendê-la (aceitar,
+            // recusar, preencher os dados clínicos), mesmo que o registro tenha sido
+            // criado pelo tutor.
+            var ehVetDesignado = !string.IsNullOrWhiteSpace(dto.SolicitanteId)
+                && !string.IsNullOrWhiteSpace(consulta.VeterinarioId)
+                && string.Equals(dto.SolicitanteId, consulta.VeterinarioId, StringComparison.Ordinal);
+
+            // Edita a consulta quem a registrou (autor) ou o veterinário designado nela.
+            if (!string.IsNullOrWhiteSpace(dto.SolicitanteId))
             {
-                throw new UnauthorizedAccessException(
-                    "Você só pode editar consultas de sua própria autoria.");
+                var ehAutor = string.Equals(dto.SolicitanteId, consulta.AutorId, StringComparison.Ordinal);
+
+                if (!ehAutor && !ehVetDesignado)
+                {
+                    throw new UnauthorizedAccessException(
+                        "Você só pode editar consultas de sua própria autoria ou em que você é o veterinário responsável.");
+                }
             }
 
-            // O tutor não edita a descrição clínica; só consultas de origem veterinária a aceitam.
-            if (dto.DescricaoClinica != null && consulta.OrigemRegistro == OrigemRegistro.TUTOR)
+            // Dados clínicos são exclusivos do veterinário. Em consulta de origem
+            // TUTOR, só o veterinário designado (atendendo a consulta) pode gravá-los.
+            if (dto.DescricaoClinica != null
+                && consulta.OrigemRegistro == OrigemRegistro.TUTOR
+                && !ehVetDesignado)
             {
                 throw new UnauthorizedAccessException(
                     "A descrição clínica é exclusiva do veterinário e não pode ser alterada nesta consulta.");
