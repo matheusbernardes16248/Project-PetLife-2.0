@@ -128,29 +128,6 @@ namespace PetLife.Api.Services
                 return null;
             }
 
-            // O veterinário escolhido pelo tutor confirma ou recusa o pedido de consulta.
-            // Ele só pode mudar o status de Solicitada para Confirmada ou Cancelada (recusa);
-            // o resto continua do tutor.
-            var ehVetDoPedido = !string.IsNullOrWhiteSpace(dto.SolicitanteId)
-                && consulta.OrigemRegistro == OrigemRegistro.TUTOR
-                && string.Equals(dto.SolicitanteId, consulta.VeterinarioId, StringComparison.Ordinal);
-            if (ehVetDoPedido)
-            {
-                if (dto.Status != StatusConsulta.CONFIRMADA && dto.Status != StatusConsulta.CANCELADA)
-                {
-                    throw new UnauthorizedAccessException(
-                        "O veterinário só pode confirmar ou recusar a consulta pedida pelo tutor.");
-                }
-                if (consulta.Status != StatusConsulta.SOLICITADA)
-                {
-                    throw new ArgumentException("Só é possível confirmar ou recusar uma consulta solicitada.", nameof(dto.Status));
-                }
-
-                consulta.Status = dto.Status.Value;
-                await _context.SaveChangesAsync();
-                return consulta;
-            }
-
             // Cada usuário só edita registros de sua autoria.
             if (!string.IsNullOrWhiteSpace(dto.SolicitanteId)
                 && !string.Equals(dto.SolicitanteId, consulta.AutorId, StringComparison.Ordinal))
@@ -211,15 +188,6 @@ namespace PetLife.Api.Services
 
             if (dto.Status.HasValue)
             {
-                // Com um veterinário do PetLife escolhido, quem confirma é ele, não o tutor.
-                if (dto.Status.Value == StatusConsulta.CONFIRMADA
-                    && consulta.Status != StatusConsulta.CONFIRMADA
-                    && consulta.OrigemRegistro == OrigemRegistro.TUTOR
-                    && !string.IsNullOrWhiteSpace(consulta.VeterinarioId))
-                {
-                    throw new UnauthorizedAccessException(
-                        "Quem confirma a consulta é o veterinário escolhido.");
-                }
                 consulta.Status = dto.Status.Value;
             }
 

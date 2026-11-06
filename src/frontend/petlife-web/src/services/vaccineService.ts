@@ -63,19 +63,6 @@ export async function createVaccine(
   return response.data;
 }
 
-// Campos que podem ser alterados depois (só os enviados mudam).
-export type UpdateVaccinePayload = Partial<
-  Omit<CreateVaccinePayload, "pet_id" | "origem_registro" | "intervalo_reforco_dias">
->;
-
-export async function updateVaccine(
-  id: string,
-  payload: UpdateVaccinePayload,
-): Promise<Vaccine> {
-  const response = await api.put<Vaccine>(`/api/vaccines/${id}`, payload);
-  return response.data;
-}
-
 export async function deleteVaccine(id: string): Promise<void> {
   await api.delete(`/api/vaccines/${id}`);
 }

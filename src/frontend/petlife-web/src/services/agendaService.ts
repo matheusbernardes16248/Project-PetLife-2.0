@@ -1,5 +1,6 @@
 import api from "../api/client";
-import type { Share, User } from "../types";
+import type { Share, User, Vaccine } from "../types";
+import type { CreateVaccinePayload } from "./vaccineService";
 
 // Usado pela Agenda do tutor: descobre quais veterinários têm acesso a cada pet,
 // para o tutor escolher com quem está marcando a consulta.
@@ -38,4 +39,18 @@ export async function buscarVeterinariosDosPets(): Promise<VeterinariosPorPet> {
   }
 
   return porPet;
+}
+
+// Usado pela Agenda do tutor para editar uma vacina do prontuário.
+// O backend já tinha a rota PUT /api/vaccines/{id}; só os campos enviados mudam.
+export type AtualizarVacinaPayload = Partial<
+  Omit<CreateVaccinePayload, "pet_id" | "origem_registro" | "intervalo_reforco_dias">
+>;
+
+export async function atualizarVacina(
+  id: string,
+  dados: AtualizarVacinaPayload
+): Promise<Vaccine> {
+  const resposta = await api.put<Vaccine>(`/api/vaccines/${id}`, dados);
+  return resposta.data;
 }

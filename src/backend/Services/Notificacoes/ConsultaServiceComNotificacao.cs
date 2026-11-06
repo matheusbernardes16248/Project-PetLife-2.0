@@ -8,7 +8,9 @@ namespace PetLife.Api.Services
     /// - veterinário: quando o tutor agenda ou cancela uma consulta com ele;
     /// - tutor: quando o veterinário agenda ou registra uma consulta do pet;
     /// - a outra pessoa: quando a consulta é remarcada ou confirmada;
-    /// - tutor: quando o veterinário recusa o pedido.
+    /// - tutor: quando o veterinário confirma ou recusa o pedido.
+    /// Também guarda as regras do pedido do tutor (o vet confirma ou recusa; o tutor
+    /// segue as etapas do status), sem alterar o ConsultaService original.
     /// </summary>
     public class ConsultaServiceComNotificacao(
         ConsultaService original,
@@ -65,32 +67,52 @@ namespace PetLife.Api.Services
         {
             // Guarda os valores de antes da alteração para saber o que mudou.
             var antes = await _original.GetByIdAsync(id);
-            var statusAnterior = antes?.Status;
-            var dataAnterior = antes?.Data;
-            var horaAnterior = antes?.Hora;
+            if (antes == null) return null;
+            var statusAnterior = antes.Status;
+            var dataAnterior = antes.Data;
+            var horaAnterior = antes.Hora;
+            var vetAnterior = antes.VeterinarioId;
+
+            // Pedido do tutor feito com um veterinário do PetLife.
+            var pedidoComVet = antes.OrigemRegistro == OrigemRegistro.TUTOR
+                && !string.IsNullOrWhiteSpace(antes.VeterinarioId);
+
+            // O veterinário escolhido responde o pedido (confirma ou recusa).
+            if (pedidoComVet && string.Equals(dto.SolicitanteId, antes.VeterinarioId, StringComparison.Ordinal))
+            {
+                return await ResponderPedidoAsync(antes, dto);
+            }
+
+            // O tutor só muda o status nas etapas permitidas (o vet é quem confirma).
+            var vetDepois = dto.VeterinarioId == null
+                ? antes.VeterinarioId
+                : (string.IsNullOrWhiteSpace(dto.VeterinarioId) ? null : dto.VeterinarioId);
+            var comVetDepois = antes.OrigemRegistro == OrigemRegistro.TUTOR && !string.IsNullOrWhiteSpace(vetDepois);
+            if (comVetDepois && dto.Status.HasValue && dto.Status.Value != statusAnterior
+                && !StatusPermitidoAoTutor(statusAnterior, dto.Status.Value, dto.Data ?? antes.Data))
+            {
+                throw new UnauthorizedAccessException(statusAnterior == StatusConsulta.SOLICITADA
+                    ? "Enquanto o veterinário não confirma, você só pode cancelar a consulta."
+                    : "Essa mudança de status não é permitida para esta consulta.");
+            }
 
             var consulta = await _original.UpdateAsync(id, dto);
-            if (consulta == null || !statusAnterior.HasValue) return consulta;
+            if (consulta == null) return null;
 
-            if (consulta.Status == StatusConsulta.CANCELADA && EstaAgendada(statusAnterior.Value))
+            // Remarcou (data, hora ou vet) uma consulta confirmada: volta para Solicitada
+            // até o veterinário confirmar o novo horário.
+            if (comVetDepois && statusAnterior == StatusConsulta.CONFIRMADA
+                && consulta.Status == StatusConsulta.CONFIRMADA
+                && (consulta.Data != dataAnterior || consulta.Hora != horaAnterior || consulta.VeterinarioId != vetAnterior))
             {
-                // O veterinário recusou o pedido do tutor: avisa o tutor.
-                if (consulta.OrigemRegistro == OrigemRegistro.TUTOR
-                    && !string.IsNullOrWhiteSpace(consulta.VeterinarioId)
-                    && string.Equals(consulta.VeterinarioId, dto.SolicitanteId, StringComparison.Ordinal))
-                {
-                    var tutorId = await NotificacaoHelper.TutorDoPetAsync(_context, consulta.PetId);
-                    var petRecusado = await NotificacaoHelper.NomeDoPetAsync(_context, consulta.PetId);
-                    await NotificacaoHelper.NotificarAsync(
-                        _notificacaoService,
-                        tutorId,
-                        "Consulta recusada",
-                        $"O veterinário recusou a consulta de {petRecusado} em {DescreverData(consulta)}.",
-                        "consulta_recusada",
-                        consulta.Id);
-                }
+                consulta.Status = StatusConsulta.SOLICITADA;
+                await _context.SaveChangesAsync();
+            }
+
+            if (consulta.Status == StatusConsulta.CANCELADA && EstaAgendada(statusAnterior))
+            {
                 // O tutor cancelou: avisa o veterinário.
-                else if (FeitoPorOutraPessoa(consulta.VeterinarioId, dto.SolicitanteId))
+                if (FeitoPorOutraPessoa(consulta.VeterinarioId, dto.SolicitanteId))
                 {
                     await NotificarCancelamentoAsync(consulta);
                 }
@@ -120,6 +142,64 @@ namespace PetLife.Api.Services
             }
 
             return consulta;
+        }
+
+        // O vet só pode mudar o status de Solicitada para Confirmada ou Cancelada (recusa).
+        // O tutor é avisado. Feito aqui para não alterar o ConsultaService original.
+        private async Task<Consulta> ResponderPedidoAsync(Consulta consulta, UpdateConsultaDto dto)
+        {
+            if (dto.Status != StatusConsulta.CONFIRMADA && dto.Status != StatusConsulta.CANCELADA)
+            {
+                throw new UnauthorizedAccessException(
+                    "O veterinário só pode confirmar ou recusar a consulta pedida pelo tutor.");
+            }
+            if (consulta.Status != StatusConsulta.SOLICITADA)
+            {
+                throw new ArgumentException("Só é possível confirmar ou recusar uma consulta solicitada.", nameof(dto.Status));
+            }
+
+            consulta.Status = dto.Status.Value;
+            await _context.SaveChangesAsync();
+
+            var tutorId = await NotificacaoHelper.TutorDoPetAsync(_context, consulta.PetId);
+            var pet = await NotificacaoHelper.NomeDoPetAsync(_context, consulta.PetId);
+            var confirmou = consulta.Status == StatusConsulta.CONFIRMADA;
+            await NotificacaoHelper.NotificarAsync(
+                _notificacaoService,
+                tutorId,
+                confirmou ? "Consulta confirmada" : "Consulta recusada",
+                confirmou
+                    ? $"A consulta de {pet} em {DescreverData(consulta)} foi confirmada."
+                    : $"O veterinário recusou a consulta de {pet} em {DescreverData(consulta)}.",
+                confirmou ? "consulta_confirmada" : "consulta_recusada",
+                consulta.Id);
+
+            return consulta;
+        }
+
+        // Etapas de status que o tutor pode dar num pedido feito com um vet do PetLife:
+        // - Solicitada: só cancelar (quem confirma é o vet);
+        // - Confirmada: cancelar e, a partir do dia da consulta, Realizada ou Não compareceu.
+        private static bool StatusPermitidoAoTutor(StatusConsulta atual, StatusConsulta novo, string? data)
+        {
+            if (atual == StatusConsulta.SOLICITADA)
+            {
+                return novo == StatusConsulta.CANCELADA;
+            }
+
+            if (atual == StatusConsulta.CONFIRMADA)
+            {
+                if (novo == StatusConsulta.CANCELADA) return true;
+                if (novo == StatusConsulta.REALIZADA || novo == StatusConsulta.NAO_COMPARECEU)
+                {
+                    var hojeNoBrasil = DateTime.UtcNow.AddHours(-3).Date;
+                    return DateTime.TryParse(data, System.Globalization.CultureInfo.InvariantCulture,
+                            System.Globalization.DateTimeStyles.None, out var dia)
+                        && dia.Date <= hojeNoBrasil;
+                }
+            }
+
+            return false;
         }
 
         public async Task<bool> DeleteAsync(string id, string? solicitanteId = null)

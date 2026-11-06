@@ -438,7 +438,7 @@ export default function VetAgendaPage() {
       <Modal
         isOpen={escolhendoPaciente}
         onClose={() => setEscolhendoPaciente(false)}
-        title="Registrar consulta"
+        title="Novo Agendamento"
         size="sm"
         footer={
           <div className={styles.botoes}>

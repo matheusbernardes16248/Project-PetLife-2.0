@@ -14,11 +14,13 @@ import {
 } from "../../services/consultaService";
 import {
   createVaccine,
-  updateVaccine,
   deleteVaccine,
 } from "../../services/vaccineService";
 import { getApiErrorMessage } from "../../utils/apiError";
-import type { VeterinariosPorPet } from "../../services/agendaService";
+import {
+  atualizarVacina,
+  type VeterinariosPorPet,
+} from "../../services/agendaService";
 import type { Consulta, Pet, StatusConsulta, Vaccine } from "../../types";
 import styles from "./NewEventModal.module.css";
 
@@ -77,6 +79,13 @@ function somarDias(data: string, hora: string, dias: number) {
 function ontem() {
   const d = new Date();
   d.setDate(d.getDate() - 1);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+
+// Hoje no formato "2026-11-05" (horário local).
+function hojeTexto() {
+  const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
   return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
 }
@@ -190,11 +199,29 @@ export default function NewEventModal({
       ? [...vetsDoPet, { id: veterinarioId, nome: "Veterinário atual", crmv: null }]
       : vetsDoPet;
 
-  // Ao escolher um veterinário, a consulta volta para "Solicitada" até ele confirmar.
+  // Status que o tutor pode escolher. Com um vet do PetLife, quem confirma é ele:
+  // - pedido novo: Solicitada;
+  // - Solicitada: só cancelar;
+  // - Confirmada: cancelar e, a partir do dia da consulta, Realizada ou Não compareceu.
+  function statusPermitidos(comVet: boolean): StatusConsulta[] {
+    if (!comVet) return STATUS_DA_CONSULTA;
+    const atual = consulta?.status;
+    if (!consulta) return ["SOLICITADA"];
+    if (atual === "SOLICITADA") return ["SOLICITADA", "CANCELADA"];
+    if (atual === "CONFIRMADA") {
+      const lista: StatusConsulta[] = ["CONFIRMADA", "CANCELADA"];
+      if (data && data <= hojeTexto()) lista.push("REALIZADA", "NAO_COMPARECEU");
+      return lista;
+    }
+    return atual ? [atual] : ["SOLICITADA"];
+  }
+
+  // Ao trocar o veterinário, o status volta para um permitido (normalmente Solicitada).
   function escolherVeterinario(id: string) {
     setVeterinarioId(id);
-    if (id && statusConsulta === "CONFIRMADA" && consulta?.status !== "CONFIRMADA") {
-      setStatusConsulta("SOLICITADA");
+    const permitidos = statusPermitidos(!!id && consulta?.origem_registro !== "VETERINARIO");
+    if (!permitidos.includes(statusConsulta)) {
+      setStatusConsulta(permitidos[0]);
     }
   }
 
@@ -209,10 +236,14 @@ export default function NewEventModal({
 
   // Com um veterinário do PetLife escolhido, quem confirma é ele (o tutor é avisado).
   const vetConfirma = !!veterinarioId && consulta?.origem_registro !== "VETERINARIO";
-  const opcoesStatusConsulta = STATUS_DA_CONSULTA.filter(
-    (valor) =>
-      valor !== "CONFIRMADA" || !vetConfirma || consulta?.status === "CONFIRMADA"
-  );
+  const opcoesStatusConsulta = statusPermitidos(vetConfirma);
+  // Mudar data, hora ou vet de uma consulta confirmada pede nova confirmação.
+  const remarcandoConfirmada =
+    vetConfirma &&
+    consulta?.status === "CONFIRMADA" &&
+    (data !== consulta.data.split("T")[0] ||
+      hora !== (consulta.hora ?? "") ||
+      veterinarioId !== (consulta.veterinario_id ?? ""));
 
   const opcoesTipoConsulta = TIPOS_DE_CONSULTA.includes(tipoConsulta)
     ? TIPOS_DE_CONSULTA
@@ -264,7 +295,7 @@ export default function NewEventModal({
     };
 
     if (editandoVacina && vacina) {
-      await updateVaccine(vacina.id, dados);
+      await atualizarVacina(vacina.id, dados);
       return;
     }
 
@@ -685,8 +716,15 @@ export default function NewEventModal({
 
                   {vetConfirma && statusConsulta === "SOLICITADA" && !somenteLeitura && (
                     <p className={`${styles.aviso} ${styles.cheio}`}>
-                      O veterinário escolhido confirma a consulta. Você recebe um
-                      aviso quando ele confirmar.
+                      O veterinário escolhido confirma a consulta. Até lá, você só
+                      pode cancelar. Você recebe um aviso quando ele responder.
+                    </p>
+                  )}
+
+                  {remarcandoConfirmada && !somenteLeitura && (
+                    <p className={`${styles.aviso} ${styles.cheio}`}>
+                      Com a nova data, hora ou veterinário, a consulta volta para
+                      Solicitada até o veterinário confirmar de novo.
                     </p>
                   )}
 

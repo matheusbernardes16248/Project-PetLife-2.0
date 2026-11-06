@@ -13,18 +13,16 @@ import {
   createConsulta,
   updateConsulta,
 } from "../../services/consultaService";
-import { buscarVeterinariosDosPets } from "../../services/agendaService";
+import { atualizarVacina, buscarVeterinariosDosPets } from "../../services/agendaService";
 import {
   createVaccine,
   deleteVaccine,
   fetchVaccinesByPet,
-  updateVaccine,
 } from "../../services/vaccineService";
 
 vi.mock("../../services/vaccineService", () => ({
   fetchVaccinesByPet: vi.fn(),
   createVaccine: vi.fn(),
-  updateVaccine: vi.fn(),
   deleteVaccine: vi.fn(),
 }));
 
@@ -46,6 +44,7 @@ vi.mock("../../services/eventoRotinaService", () => ({
 
 vi.mock("../../services/agendaService", () => ({
   buscarVeterinariosDosPets: vi.fn(),
+  atualizarVacina: vi.fn(),
 }));
 
 vi.mock("../../services/consultaService", () => ({
@@ -119,7 +118,7 @@ describe("Agenda (CalendarPage)", () => {
     });
     vi.mocked(fetchVaccinesByPet).mockResolvedValue([]);
     vi.mocked(createVaccine).mockResolvedValue({} as never);
-    vi.mocked(updateVaccine).mockResolvedValue({} as never);
+    vi.mocked(atualizarVacina).mockResolvedValue({} as never);
     vi.mocked(deleteVaccine).mockResolvedValue(undefined);
   });
 
@@ -548,7 +547,7 @@ describe("Agenda (CalendarPage)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
     await waitFor(() => {
-      expect(updateVaccine).toHaveBeenCalledWith(
+      expect(atualizarVacina).toHaveBeenCalledWith(
         "vacina-1",
         expect.objectContaining({ tipo: "V10", lote: "LT-2" })
       );
@@ -594,5 +593,33 @@ describe("Agenda (CalendarPage)", () => {
 
     fireEvent.change(screen.getByLabelText("Veterinário"), { target: { value: "" } });
     expect(screen.getByRole("option", { name: "Confirmada" })).toBeInTheDocument();
+  });
+
+  it("pedido com o veterinário ainda não confirmado: o tutor só pode cancelar", async () => {
+    vi.mocked(fetchConsultasByPet).mockResolvedValue([
+      { ...consultas[0], veterinario_id: "vet-1" },
+    ] as never);
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Consulta Belinha"));
+
+    const opcoes = Array.from(
+      (screen.getByLabelText("Status") as HTMLSelectElement).options
+    ).map((o) => o.value);
+    expect(opcoes).toEqual(["SOLICITADA", "CANCELADA"]);
+  });
+
+  it("avisa que remarcar uma consulta confirmada pede nova confirmação", async () => {
+    vi.mocked(fetchConsultasByPet).mockResolvedValue([
+      { ...consultas[0], veterinario_id: "vet-1", status: "CONFIRMADA" },
+    ] as never);
+    render(<CalendarPage />);
+
+    fireEvent.click(await screen.findByText("Consulta Belinha"));
+    expect(screen.queryByText(/volta para\s+Solicitada/)).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Horário"), { target: { value: "17:00" } });
+
+    expect(screen.getByText(/volta para\s+Solicitada/)).toBeInTheDocument();
   });
 });

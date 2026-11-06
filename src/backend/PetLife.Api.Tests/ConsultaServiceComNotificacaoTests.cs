@@ -192,6 +192,94 @@ namespace PetLife.Api.Tests
             Assert.Equal("O veterinário recusou a consulta de Rex em 20/11/2026 às 14:30.", chamada.Mensagem);
         }
 
+        // ---------- Regras do pedido do tutor (vet confirma, tutor segue as etapas) ----------
+
+        private async Task<Consulta> PedidoConfirmadoAsync(string data)
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+            consulta.Status = StatusConsulta.CONFIRMADA;
+            consulta.Data = data;
+            await _context.SaveChangesAsync();
+            _notificacoes.Chamadas.Clear();
+            return consulta;
+        }
+
+        [Fact]
+        public async Task UpdateAsync_VetMudaOutroCampo_DeveLancarUnauthorized()
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "vet-1", Motivo = "outro" }));
+        }
+
+        [Fact]
+        public async Task UpdateAsync_VetMarcaRealizada_DeveLancarUnauthorized()
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "vet-1", Status = StatusConsulta.REALIZADA }));
+        }
+
+        [Fact]
+        public async Task UpdateAsync_TutorConfirmaComVetEscolhido_DeveLancarUnauthorized()
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "tutor-1", Status = StatusConsulta.CONFIRMADA }));
+        }
+
+        [Fact]
+        public async Task UpdateAsync_TutorMarcaRealizadaAntesDoVetConfirmar_DeveLancarUnauthorized()
+        {
+            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "tutor-1", Status = StatusConsulta.REALIZADA }));
+        }
+
+        [Fact]
+        public async Task UpdateAsync_TutorRemarcaConsultaConfirmada_VoltaParaSolicitadaEAvisaOVet()
+        {
+            var consulta = await PedidoConfirmadoAsync("2026-11-20");
+
+            var result = await _service.UpdateAsync(consulta.Id, new UpdateConsultaDto
+            {
+                SolicitanteId = "tutor-1",
+                Data = "2026-11-25",
+                Status = StatusConsulta.CONFIRMADA
+            });
+
+            Assert.Equal(StatusConsulta.SOLICITADA, result!.Status);
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("vet-1", chamada.UserId);
+            Assert.Equal("consulta_remarcada", chamada.Tipo);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_TutorMarcaRealizadaDepoisDaData_DevePermitir()
+        {
+            var ontem = DateTime.UtcNow.AddDays(-2).ToString("yyyy-MM-dd");
+            var consulta = await PedidoConfirmadoAsync(ontem);
+
+            var result = await _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "tutor-1", Status = StatusConsulta.REALIZADA });
+
+            Assert.Equal(StatusConsulta.REALIZADA, result!.Status);
+        }
+
+        [Fact]
+        public async Task UpdateAsync_TutorMarcaRealizadaAntesDaData_DeveLancarUnauthorized()
+        {
+            var futuro = DateTime.UtcNow.AddDays(10).ToString("yyyy-MM-dd");
+            var consulta = await PedidoConfirmadoAsync(futuro);
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
+                new UpdateConsultaDto { SolicitanteId = "tutor-1", Status = StatusConsulta.NAO_COMPARECEU }));
+        }
+
         [Fact]
         public async Task DeleteAsync_TutorExcluiConsultaAgendada_NotificaOVeterinario()
         {
