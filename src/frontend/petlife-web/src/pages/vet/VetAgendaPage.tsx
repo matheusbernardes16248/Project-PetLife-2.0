@@ -228,7 +228,7 @@ export default function VetAgendaPage() {
             onClick={abrirRegistro}
           >
             <Plus size={20} />
-            Registrar consulta
+            Novo agendamento
           </button>
         </header>
 

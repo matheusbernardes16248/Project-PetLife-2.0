@@ -165,7 +165,7 @@ describe("Agenda do veterinário", () => {
     render(<VetAgendaPage />);
     await screen.findByText("09:00 Belinha");
 
-    fireEvent.click(screen.getByRole("button", { name: /registrar consulta/i }));
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
     expect(screen.getByLabelText("Paciente")).toHaveValue("pet-1");
 
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
