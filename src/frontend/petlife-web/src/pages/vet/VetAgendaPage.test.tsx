@@ -1,8 +1,8 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import VetAgendaPage from "./VetAgendaPage";
-import { fetchConsultasByPet, updateConsulta } from "../../services/consultaService";
-import { fetchVaccinesByPet } from "../../services/vaccineService";
+import { createConsulta, fetchConsultasByPet, updateConsulta } from "../../services/consultaService";
+import { createVaccine, fetchVaccinesByPet } from "../../services/vaccineService";
 import {
   buscarPacientesDoVet,
   buscarRotinaDoPet,
@@ -23,24 +23,16 @@ vi.mock("../../components/layout/VetLayout", () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
-vi.mock("../../components/prontuario/ConsultaFormModal", () => ({
-  default: ({ isOpen, petName }: { isOpen: boolean; petName?: string }) =>
-    isOpen ? <div>Formulário de consulta para {petName}</div> : null,
-}));
-
-vi.mock("../../components/prontuario/VaccineFormModal", () => ({
-  default: ({ isOpen, petName, isVet }: { isOpen: boolean; petName?: string; isVet: boolean }) =>
-    isOpen ? <div>Formulário de vacina para {petName}{isVet ? " (vet)" : ""}</div> : null,
-}));
-
 vi.mock("../../services/vaccineService", () => ({
   fetchVaccinesByPet: vi.fn(),
+  createVaccine: vi.fn(),
 }));
 
 vi.mock("../../services/consultaService", async (original) => ({
   ...(await original<typeof import("../../services/consultaService")>()),
   fetchConsultasByPet: vi.fn(),
   updateConsulta: vi.fn(),
+  createConsulta: vi.fn(),
 }));
 
 vi.mock("../../services/vetAgendaService", () => ({
@@ -109,6 +101,8 @@ describe("Agenda do veterinário", () => {
     vi.mocked(buscarRotinaDoPet).mockResolvedValue(rotina as never);
     vi.mocked(updateConsulta).mockResolvedValue({} as never);
     vi.mocked(fetchVaccinesByPet).mockResolvedValue([]);
+    vi.mocked(createConsulta).mockResolvedValue({} as never);
+    vi.mocked(createVaccine).mockResolvedValue({} as never);
   });
 
   it("mostra o título, o mês atual e as consultas dos pacientes", async () => {
@@ -172,18 +166,44 @@ describe("Agenda do veterinário", () => {
     expect(screen.queryByRole("button", { name: "Salvar" })).not.toBeInTheDocument();
   });
 
-  it("escolhe o paciente e abre o formulário completo de consulta", async () => {
+  it("agenda uma consulta só com paciente, data e hora", async () => {
     render(<VetAgendaPage />);
     await screen.findByText("09:00 Belinha");
 
     fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
     expect(screen.getByLabelText("Paciente")).toHaveValue("pet-1");
+    expect(screen.queryByLabelText("Lote")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: textoDiaFuturo } });
+    fireEvent.change(screen.getByLabelText("Horário"), { target: { value: "10:30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => {
-      expect(screen.getByText("Formulário de consulta para Belinha")).toBeInTheDocument();
+      expect(createConsulta).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pet_id: "pet-1",
+          tutor_id: "tutor-1",
+          veterinario_id: "vet-1",
+          autor_id: "vet-1",
+          origem_registro: "VETERINARIO",
+          tipo_atendimento: "Rotina",
+          data: textoDiaFuturo,
+          hora: "10:30",
+          status: "CONFIRMADA",
+        })
+      );
     });
+  });
+
+  it("pede data e horário da consulta", async () => {
+    render(<VetAgendaPage />);
+    await screen.findByText("09:00 Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByText("Escolha a data e o horário da consulta.")).toBeInTheDocument();
+    expect(createConsulta).not.toHaveBeenCalled();
   });
 
   it("mostra as consultas de amanhã na visão do dia, em ordem de horário", async () => {
@@ -267,18 +287,32 @@ describe("Agenda do veterinário", () => {
     expect(screen.queryByText("11:00 Belinha")).not.toBeInTheDocument();
   });
 
-  it("agenda uma vacina com o formulário do prontuário", async () => {
+  it("agenda uma vacina com vacina, lote e data", async () => {
     render(<VetAgendaPage />);
     await screen.findByText("09:00 Belinha");
 
     fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
     fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "vacina" } });
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(screen.queryByLabelText("Horário")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Vacina"), { target: { value: "V10" } });
+    fireEvent.change(screen.getByLabelText("Lote"), { target: { value: "LT-1" } });
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: textoDiaFuturo } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => {
-      expect(screen.getByText("Formulário de vacina para Belinha (vet)")).toBeInTheDocument();
+      expect(createVaccine).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pet_id: "pet-1",
+          veterinario_id: "vet-1",
+          tipo: "V10",
+          lote: "LT-1",
+          data_aplicacao: textoDiaFuturo,
+          situacao: "Agendada",
+          origem_registro: "VETERINARIO",
+        })
+      );
     });
-    expect(screen.queryByText(/Formulário de consulta/)).not.toBeInTheDocument();
   });
 
   it("mostra as vacinas dos pacientes na agenda", async () => {

@@ -117,8 +117,16 @@
   color: var(--color-text);
 }
 
-.campo select {
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.campo select,
+.campo input {
   width: 100%;
+  box-sizing: border-box;
   font-family: var(--font-family);
   font-size: var(--font-size-md);
   padding: 10px 12px;
