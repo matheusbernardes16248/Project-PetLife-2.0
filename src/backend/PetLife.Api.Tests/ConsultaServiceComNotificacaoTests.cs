@@ -205,21 +205,19 @@ namespace PetLife.Api.Tests
         }
 
         [Fact]
-        public async Task UpdateAsync_VetMudaOutroCampo_DeveLancarUnauthorized()
+        public async Task UpdateAsync_VetAtendeConsultaDoTutor_DevePermitir()
         {
-            var consulta = await _service.CreateAsync(ConsultaDoTutor());
+            // Regra do Matheus: o vet designado pode atender (dados clínicos + Realizada).
+            var consulta = await PedidoConfirmadoAsync("2026-11-20");
 
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
-                new UpdateConsultaDto { SolicitanteId = "vet-1", Motivo = "outro" }));
-        }
+            var result = await _service.UpdateAsync(consulta.Id, new UpdateConsultaDto
+            {
+                SolicitanteId = "vet-1",
+                Status = StatusConsulta.REALIZADA,
+                DescricaoClinica = "Animal saudável."
+            });
 
-        [Fact]
-        public async Task UpdateAsync_VetMarcaRealizada_DeveLancarUnauthorized()
-        {
-            var consulta = await _service.CreateAsync(ConsultaDoTutor());
-
-            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _service.UpdateAsync(consulta.Id,
-                new UpdateConsultaDto { SolicitanteId = "vet-1", Status = StatusConsulta.REALIZADA }));
+            Assert.Equal(StatusConsulta.REALIZADA, result!.Status);
         }
 
         [Fact]

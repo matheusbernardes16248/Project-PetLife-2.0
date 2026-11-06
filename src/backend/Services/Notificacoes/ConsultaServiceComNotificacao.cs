@@ -9,8 +9,8 @@ namespace PetLife.Api.Services
     /// - tutor: quando o veterinário agenda ou registra uma consulta do pet;
     /// - a outra pessoa: quando a consulta é remarcada ou confirmada;
     /// - tutor: quando o veterinário confirma ou recusa o pedido.
-    /// Também guarda as regras do pedido do tutor (o vet confirma ou recusa; o tutor
-    /// segue as etapas do status), sem alterar o ConsultaService original.
+    /// Também guarda as etapas de status do tutor num pedido feito com um vet do PetLife.
+    /// Quem pode editar (autor ou vet designado) continua decidido pelo ConsultaService.
     /// </summary>
     public class ConsultaServiceComNotificacao(
         ConsultaService original,
@@ -73,22 +73,17 @@ namespace PetLife.Api.Services
             var horaAnterior = antes.Hora;
             var vetAnterior = antes.VeterinarioId;
 
-            // Pedido do tutor feito com um veterinário do PetLife.
-            var pedidoComVet = antes.OrigemRegistro == OrigemRegistro.TUTOR
-                && !string.IsNullOrWhiteSpace(antes.VeterinarioId);
-
-            // O veterinário escolhido responde o pedido (confirma ou recusa).
-            if (pedidoComVet && string.Equals(dto.SolicitanteId, antes.VeterinarioId, StringComparison.Ordinal))
-            {
-                return await ResponderPedidoAsync(antes, dto);
-            }
+            // Quem pode editar (autor ou vet designado) é decidido pelo ConsultaService.
+            // Aqui só entram as etapas de status do tutor e os avisos.
+            var feitoPeloVet = !string.IsNullOrWhiteSpace(antes.VeterinarioId)
+                && string.Equals(dto.SolicitanteId, antes.VeterinarioId, StringComparison.Ordinal);
 
             // O tutor só muda o status nas etapas permitidas (o vet é quem confirma).
             var vetDepois = dto.VeterinarioId == null
                 ? antes.VeterinarioId
                 : (string.IsNullOrWhiteSpace(dto.VeterinarioId) ? null : dto.VeterinarioId);
             var comVetDepois = antes.OrigemRegistro == OrigemRegistro.TUTOR && !string.IsNullOrWhiteSpace(vetDepois);
-            if (comVetDepois && dto.Status.HasValue && dto.Status.Value != statusAnterior
+            if (!feitoPeloVet && comVetDepois && dto.Status.HasValue && dto.Status.Value != statusAnterior
                 && !StatusPermitidoAoTutor(statusAnterior, dto.Status.Value, dto.Data ?? antes.Data))
             {
                 throw new UnauthorizedAccessException(statusAnterior == StatusConsulta.SOLICITADA
@@ -101,7 +96,7 @@ namespace PetLife.Api.Services
 
             // Remarcou (data, hora ou vet) uma consulta confirmada: volta para Solicitada
             // até o veterinário confirmar o novo horário.
-            if (comVetDepois && statusAnterior == StatusConsulta.CONFIRMADA
+            if (!feitoPeloVet && comVetDepois && statusAnterior == StatusConsulta.CONFIRMADA
                 && consulta.Status == StatusConsulta.CONFIRMADA
                 && (consulta.Data != dataAnterior || consulta.Hora != horaAnterior || consulta.VeterinarioId != vetAnterior))
             {
@@ -111,8 +106,21 @@ namespace PetLife.Api.Services
 
             if (consulta.Status == StatusConsulta.CANCELADA && EstaAgendada(statusAnterior))
             {
+                // O vet recusou o pedido do tutor: avisa o tutor.
+                if (feitoPeloVet && consulta.OrigemRegistro == OrigemRegistro.TUTOR)
+                {
+                    var tutorId = await NotificacaoHelper.TutorDoPetAsync(_context, consulta.PetId);
+                    var petRecusado = await NotificacaoHelper.NomeDoPetAsync(_context, consulta.PetId);
+                    await NotificacaoHelper.NotificarAsync(
+                        _notificacaoService,
+                        tutorId,
+                        "Consulta recusada",
+                        $"O veterinário recusou a consulta de {petRecusado} em {DescreverData(consulta)}.",
+                        "consulta_recusada",
+                        consulta.Id);
+                }
                 // O tutor cancelou: avisa o veterinário.
-                if (FeitoPorOutraPessoa(consulta.VeterinarioId, dto.SolicitanteId))
+                else if (FeitoPorOutraPessoa(consulta.VeterinarioId, dto.SolicitanteId))
                 {
                     await NotificarCancelamentoAsync(consulta);
                 }
@@ -140,39 +148,6 @@ namespace PetLife.Api.Services
                     $"A consulta de {pet} em {DescreverData(consulta)} foi confirmada.",
                     "consulta_confirmada");
             }
-
-            return consulta;
-        }
-
-        // O vet só pode mudar o status de Solicitada para Confirmada ou Cancelada (recusa).
-        // O tutor é avisado. Feito aqui para não alterar o ConsultaService original.
-        private async Task<Consulta> ResponderPedidoAsync(Consulta consulta, UpdateConsultaDto dto)
-        {
-            if (dto.Status != StatusConsulta.CONFIRMADA && dto.Status != StatusConsulta.CANCELADA)
-            {
-                throw new UnauthorizedAccessException(
-                    "O veterinário só pode confirmar ou recusar a consulta pedida pelo tutor.");
-            }
-            if (consulta.Status != StatusConsulta.SOLICITADA)
-            {
-                throw new ArgumentException("Só é possível confirmar ou recusar uma consulta solicitada.", nameof(dto.Status));
-            }
-
-            consulta.Status = dto.Status.Value;
-            await _context.SaveChangesAsync();
-
-            var tutorId = await NotificacaoHelper.TutorDoPetAsync(_context, consulta.PetId);
-            var pet = await NotificacaoHelper.NomeDoPetAsync(_context, consulta.PetId);
-            var confirmou = consulta.Status == StatusConsulta.CONFIRMADA;
-            await NotificacaoHelper.NotificarAsync(
-                _notificacaoService,
-                tutorId,
-                confirmou ? "Consulta confirmada" : "Consulta recusada",
-                confirmou
-                    ? $"A consulta de {pet} em {DescreverData(consulta)} foi confirmada."
-                    : $"O veterinário recusou a consulta de {pet} em {DescreverData(consulta)}.",
-                confirmou ? "consulta_confirmada" : "consulta_recusada",
-                consulta.Id);
 
             return consulta;
         }
