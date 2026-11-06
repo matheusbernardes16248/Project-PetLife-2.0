@@ -83,6 +83,10 @@ namespace PetLife.Api.Controllers
 
                 return Ok(updated);
             }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { Message = ex.Message });
+            }
             catch (ArgumentException ex)
             {
                 return BadRequest(new { Message = ex.Message });
@@ -118,6 +122,54 @@ namespace PetLife.Api.Controllers
             catch (Exception ex)
             {
                 return StatusCode(500, new { Message = $"Erro ao registrar reforço: {ex.Message}" });
+            }
+        }
+
+        [HttpPost("{id}/confirmar")]
+        public async Task<IActionResult> Confirmar(string id)
+        {
+            try
+            {
+                var updated = await _vaccineService.ConfirmarAsync(id);
+                if (updated == null)
+                {
+                    return NotFound(new { Message = "Vacina não encontrada." });
+                }
+                return Ok(updated);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Erro ao confirmar vacina: {ex.Message}" });
+            }
+        }
+
+        [HttpPost("{id}/aplicar")]
+        public async Task<IActionResult> Aplicar(string id, [FromBody] AplicarVacinaDto model)
+        {
+            try
+            {
+                var updated = await _vaccineService.AplicarAsync(id, model);
+                if (updated == null)
+                {
+                    return NotFound(new { Message = "Vacina não encontrada." });
+                }
+                return Ok(updated);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { Message = ex.Message });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { Message = $"Erro ao aplicar vacina: {ex.Message}" });
             }
         }
 
