@@ -4,6 +4,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import ProntuarioLayout from "../../components/layout/ProntuarioLayout";
 import VaccineCard from "../../components/prontuario/VaccineCard";
 import VaccineFormModal from "../../components/prontuario/VaccineFormModal";
+import VaccineDetailsModal from "../../components/prontuario/VaccineDetailsModal";
 import SiteFooter from "../../components/layout/SiteFooter";
 import { getPet } from "../../services/petService";
 import { deleteVaccine, fetchVaccinesByPet } from "../../services/vaccineService";
@@ -27,6 +28,7 @@ export default function VaccinesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedVaccine, setSelectedVaccine] = useState<Vaccine | null>(null);
 
   const isVet =
     location.pathname.startsWith("/vet") || user?.role === "Veterinário";
@@ -76,6 +78,14 @@ export default function VaccinesPage() {
     }
   };
 
+  // Após registrar um reforço, atualiza a vacina na lista e no modal aberto.
+  const handleReforcoAdded = (vaccine: Vaccine) => {
+    setVaccines((current) =>
+      current.map((item) => (item.id === vaccine.id ? vaccine : item)),
+    );
+    setSelectedVaccine(vaccine);
+  };
+
   return (
     <ProntuarioLayout
       title="Vacinas"
@@ -110,6 +120,7 @@ export default function VaccinesPage() {
             <VaccineCard
               key={vaccine.id}
               vaccine={vaccine}
+              onView={setSelectedVaccine}
               onDelete={handleDelete}
             />
           ))}
@@ -128,6 +139,15 @@ export default function VaccinesPage() {
         petName={petName}
         isVet={isVet}
         vetId={user?.id}
+      />
+
+      <VaccineDetailsModal
+        isOpen={selectedVaccine !== null}
+        onClose={() => setSelectedVaccine(null)}
+        vaccine={selectedVaccine}
+        podeRegistrarReforco={isVet}
+        aplicadoPorPadrao={user?.name ?? ""}
+        onReforcoAdded={handleReforcoAdded}
       />
     </ProntuarioLayout>
   );

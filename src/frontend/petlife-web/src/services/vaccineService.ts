@@ -1,6 +1,13 @@
 import api from "../api/client";
 import type { OrigemRegistro, Vaccine } from "../types";
 
+export interface CreateReforcoPayload {
+  data_aplicacao: string;
+  lote?: string | null;
+  aplicado_por?: string | null;
+  observacoes?: string | null;
+}
+
 export interface CreateVaccinePayload {
   pet_id: string;
   veterinario_id?: string | null;
@@ -65,4 +72,13 @@ export async function createVaccine(
 
 export async function deleteVaccine(id: string): Promise<void> {
   await api.delete(`/api/vaccines/${id}`);
+}
+
+/** Registra um reforço na vacina existente; devolve a vacina atualizada. */
+export async function addReforco(
+  id: string,
+  payload: CreateReforcoPayload,
+): Promise<Vaccine> {
+  const response = await api.post<Vaccine>(`/api/vaccines/${id}/reforcos`, payload);
+  return response.data;
 }

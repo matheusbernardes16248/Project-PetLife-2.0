@@ -8,18 +8,20 @@ import styles from "./VaccineCard.module.css";
 
 interface VaccineCardProps {
   vaccine: Vaccine;
+  onView?: (vaccine: Vaccine) => void;
   onEdit?: (vaccine: Vaccine) => void;
   onDelete?: (vaccine: Vaccine) => void;
 }
 
 export default function VaccineCard({
   vaccine,
+  onView,
   onEdit,
   onDelete,
 }: VaccineCardProps) {
   const details = formatVaccineDetails(vaccine);
   const application = formatVaccineApplication(vaccine);
-  const showActions = Boolean(onEdit || onDelete);
+  const showActions = Boolean(onView || onEdit || onDelete);
 
   return (
     <article className={styles.card}>
@@ -61,6 +63,15 @@ export default function VaccineCard({
 
       {showActions && (
         <div className={styles.actionsRow}>
+          {onView && (
+            <button
+              type="button"
+              className={styles.viewBtn}
+              onClick={() => onView(vaccine)}
+            >
+              Ver detalhes
+            </button>
+          )}
           {onEdit && (
             <button
               type="button"

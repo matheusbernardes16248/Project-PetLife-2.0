@@ -96,6 +96,7 @@
   gap: var(--space-md);
 }
 
+.viewBtn,
 .editBtn,
 .deleteBtn {
   flex: 1;
@@ -110,10 +111,12 @@
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+.viewBtn,
 .editBtn {
   color: var(--color-purple-medium);
 }
 
+.viewBtn:hover,
 .editBtn:hover {
   background-color: #faf5ff;
 }

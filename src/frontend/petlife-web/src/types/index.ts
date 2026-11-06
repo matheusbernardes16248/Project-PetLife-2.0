@@ -75,6 +75,14 @@ export interface Consulta {
   criado_em?: string;
 }
 
+export interface ReforcoVacina {
+  data_aplicacao: string;
+  lote?: string | null;
+  aplicado_por?: string | null;
+  observacoes?: string | null;
+  registrado_em?: string;
+}
+
 export interface Vaccine {
   id: string;
   pet_id: string;
@@ -93,6 +101,7 @@ export interface Vaccine {
   origem_registro: OrigemRegistro;
   alerta_reforco: boolean;
   observacoes?: string | null;
+  reforcos?: ReforcoVacina[];
   criado_at?: string;
 }
 
