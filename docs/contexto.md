@@ -907,7 +907,7 @@ Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `POST /api/users/login`, `POST /api/users/register`, `POST /api/users/registerrole`.
 
-![Tela de login, cadastro e escolha de perfil](<img/telas/01-acesso-login-cadastro.png>)
+<p align="center"><img src="img/telas/01-acesso-login-cadastro.png" alt="Tela de login, cadastro e escolha de perfil" width="100%"></p>
 
 Figura 1 – Telas de login, criação de conta e escolha do perfil
 
@@ -919,7 +919,7 @@ Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `POST /api/users/changeprofile`.
 
-![Complete seu perfil – tutor e veterinário](<img/telas/02-acesso-complete-perfil.png>)
+<p align="center"><img src="img/telas/02-acesso-complete-perfil.png" alt="Complete seu perfil – tutor e veterinário" width="100%"></p>
 
 Figura 2 – Complemento de perfil do tutor e do veterinário
 
@@ -931,7 +931,7 @@ Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `POST /api/users/forgotpassword`, `POST /api/users/resetpassword`, `POST /api/users/changepassword`.
 
-![Recuperar, definir e alterar senha](<img/telas/03-senha.png>)
+<p align="center"><img src="img/telas/03-senha.png" alt="Recuperar, definir e alterar senha" width="100%"></p>
 
 Figura 3 – Recuperar senha, definir nova senha e alterar senha
 
@@ -943,7 +943,7 @@ Requisitos associados: RF-02, RF-03, RF-04, RF-07 e RF-10.
 
 APIs consumidas: `GET /api/users/me`, `GET /api/pets`, `GET /api/vaccines`, `GET /api/treatments/pet/{id}`, `GET /api/consultas`, `GET /api/documents`, `GET /api/EventosRotina/usuario/{id}`, `GET /api/Notificacoes`.
 
-![Início do tutor](<img/telas/04-inicio-tutor.png>)
+<p align="center"><img src="img/telas/04-inicio-tutor.png" alt="Início do tutor" width="50%"></p>
 
 Figura 4 – Tela inicial do tutor
 
@@ -955,7 +955,7 @@ Requisitos associados: RF-02: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `GET /api/pets`, `POST /api/pets`, `PUT /api/pets/{id}`, `DELETE /api/pets/{id}`, `POST /api/pets/{id}/photo` (envio da foto, guardada no Cloudinary).
 
-![Meus Pets, adicionar e editar pet](<img/telas/05-meus-pets.png>)
+<p align="center"><img src="img/telas/05-meus-pets.png" alt="Meus Pets, adicionar e editar pet" width="100%"></p>
 
 Figura 5 – Meus Pets, cadastro e edição de pet
 
@@ -967,7 +967,7 @@ Requisitos associados: RF-06: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `GET /api/consultas?pet_id={id}`, `POST /api/consultas`, `PUT /api/consultas/{id}`, `DELETE /api/consultas/{id}`.
 
-![Prontuário – consultas e nova consulta](<img/telas/06-prontuario-consultas.png>)
+<p align="center"><img src="img/telas/06-prontuario-consultas.png" alt="Prontuário – consultas e nova consulta" width="100%"></p>
 
 Figura 6 – Prontuário: aba Consulta e formulário de nova consulta
 
@@ -979,7 +979,7 @@ Requisitos associados: RF-03: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `GET /api/vaccines?pet_id={id}`, `POST /api/vaccines`, `PUT /api/vaccines/{id}`, `DELETE /api/vaccines/{id}`.
 
-![Prontuário – vacinas e nova vacina](<img/telas/07-prontuario-vacinas.png>)
+<p align="center"><img src="img/telas/07-prontuario-vacinas.png" alt="Prontuário – vacinas e nova vacina" width="100%"></p>
 
 Figura 7 – Prontuário: aba Vacinas e formulário de nova vacina
 
@@ -991,7 +991,7 @@ Requisitos associados: RF-04: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `GET /api/treatments/pet/{id}`, `POST /api/treatments`, `PUT /api/treatments/{id}`, `DELETE /api/treatments/{id}`.
 
-![Prontuário – tratamentos e novo tratamento](<img/telas/08-prontuario-tratamentos.png>)
+<p align="center"><img src="img/telas/08-prontuario-tratamentos.png" alt="Prontuário – tratamentos e novo tratamento" width="100%"></p>
 
 Figura 8 – Prontuário: aba Tratamentos e formulário de novo tratamento
 
@@ -1003,7 +1003,7 @@ Requisitos associados: RF-08: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `GET /api/pet-diary?pet_id={id}`, `POST /api/pet-diary`.
 
-![Prontuário – diário e novo registro](<img/telas/09-prontuario-diario.png>)
+<p align="center"><img src="img/telas/09-prontuario-diario.png" alt="Prontuário – diário e novo registro" width="100%"></p>
 
 Figura 9 – Prontuário: aba Diário e novo registro
 
@@ -1015,7 +1015,7 @@ Requisitos associados: RF-05: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `GET /api/documents?pet_id={id}`, `POST /api/documents/upload` (envio do arquivo para o Cloudinary), `POST /api/documents`, `DELETE /api/documents/{id}`.
 
-![Prontuário – documentos e novo documento](<img/telas/10-prontuario-documentos.png>)
+<p align="center"><img src="img/telas/10-prontuario-documentos.png" alt="Prontuário – documentos e novo documento" width="100%"></p>
 
 Figura 10 – Prontuário: aba Documentos e formulário de novo documento
 
@@ -1029,7 +1029,7 @@ Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `POST /api/shares/createsharecode` (gerar o código), `POST /api/shares/createshare` (compartilhar com um veterinário), `GET /api/shares/getshares` (listar), `DELETE /api/shares/{id}` (desfazer).
 
-![Compartilhar perfil do pet](<img/telas/11-compartilhar.png>)
+<p align="center"><img src="img/telas/11-compartilhar.png" alt="Compartilhar perfil do pet" width="50%"></p>
 
 Figura 11 – Compartilhamento do prontuário por código
 
@@ -1043,7 +1043,7 @@ Requisitos associados: RF-07: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `GET /api/EventosRotina/usuario/{id}`, `POST /api/EventosRotina`, `PUT /api/EventosRotina/{id}`, `DELETE /api/EventosRotina/{id}`, além de `GET /api/consultas` e `GET /api/vaccines` na Agenda.
 
-![Calendário e novo evento](<img/telas/12-calendario.png>)
+<p align="center"><img src="img/telas/12-calendario.png" alt="Calendário e novo evento" width="100%"></p>
 
 Figura 12 – Calendário mensal e formulário de novo evento
 
@@ -1057,7 +1057,7 @@ Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `GET /api/users/vets?search={texto}`, `POST /api/shares/createshare`.
 
-![Buscar](<img/telas/13-buscar.png>)
+<p align="center"><img src="img/telas/13-buscar.png" alt="Buscar" width="50%"></p>
 
 Figura 13 – Tela de busca
 
@@ -1069,7 +1069,7 @@ Requisitos associados: RF-10: O sistema deve permitir a configuração e o dispa
 
 APIs consumidas: `GET /api/Notificacoes`, `PATCH /api/Notificacoes/{id}/lida`, `DELETE /api/Notificacoes/{id}`, `GET`/`PUT /api/Notificacoes/config`.
 
-![Notificações](<img/telas/14-notificacoes.png>)
+<p align="center"><img src="img/telas/14-notificacoes.png" alt="Notificações" width="50%"></p>
 
 Figura 14 – Tela de notificações
 
@@ -1081,7 +1081,7 @@ Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `GET /api/users/me`, `POST /api/users/changeprofile`.
 
-![Perfil do tutor e do veterinário](<img/telas/15-perfil.png>)
+<p align="center"><img src="img/telas/15-perfil.png" alt="Perfil do tutor e do veterinário" width="100%"></p>
 
 Figura 15 – Perfil do tutor e do veterinário
 
@@ -1093,7 +1093,7 @@ Requisitos associados: RF-02 e RF-09.
 
 APIs consumidas: `GET /api/users/me`, `GET /api/pets/shared`, `GET /api/Notificacoes`.
 
-![Início do veterinário](<img/telas/16-inicio-vet.png>)
+<p align="center"><img src="img/telas/16-inicio-vet.png" alt="Início do veterinário" width="50%"></p>
 
 Figura 16 – Tela inicial do veterinário
 
@@ -1105,7 +1105,7 @@ Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `GET /api/pets/shared`, `GET /api/consultas`, `POST /api/shares/redeemsharecode` (validar o código e vincular o pet).
 
-![Pacientes e adicionar paciente](<img/telas/17-pacientes.png>)
+<p align="center"><img src="img/telas/17-pacientes.png" alt="Pacientes e adicionar paciente" width="100%"></p>
 
 Figura 17 – Pacientes do veterinário e vínculo por código
 
@@ -1117,7 +1117,7 @@ Requisitos associados: RF-07: O sistema deve permitir o gerenciamento completo d
 
 APIs consumidas: `GET /api/pets/shared`, `GET /api/consultas`, `GET /api/vaccines`, `GET /api/EventosRotina/pet/{id}`, `POST /api/consultas`, `PUT /api/consultas/{id}` (confirmar ou recusar), `POST /api/vaccines`.
 
-![Agenda do veterinário, novo agendamento e pedido do tutor](<img/telas/18-agenda-vet.png>)
+<p align="center"><img src="img/telas/18-agenda-vet.png" alt="Agenda do veterinário, novo agendamento e pedido do tutor" width="100%"></p>
 
 Figura 18 – Agenda do veterinário, novo agendamento e confirmação de pedido do tutor
 
