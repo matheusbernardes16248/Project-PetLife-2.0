@@ -180,4 +180,18 @@ describe("ConsultasPage", () => {
 
     expect(screen.getByText("Retorno")).toBeInTheDocument();
   });
+
+  it("na visão do tutor não mostra o botão de nova consulta nem o status", async () => {
+    mockedFetch.mockResolvedValue(consultas);
+    renderPage("/tutor/pets/pet-1/consultas", tutorUser);
+
+    await waitFor(() => {
+      expect(screen.getByText("Consulta de rotina")).toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByRole("button", { name: "+ Nova consulta" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Realizada")).not.toBeInTheDocument();
+  });
 });

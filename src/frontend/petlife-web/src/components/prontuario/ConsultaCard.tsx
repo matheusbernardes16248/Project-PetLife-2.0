@@ -10,6 +10,16 @@ interface ConsultaCardProps {
   consulta: Consulta;
   onView?: (consulta: Consulta) => void;
   onDelete?: (consulta: Consulta) => void;
+  /** Veterinário aceita a consulta solicitada (SOLICITADA → CONFIRMADA). */
+  onAccept?: (consulta: Consulta) => void;
+  /** Veterinário recusa a consulta solicitada (SOLICITADA → CANCELADA). */
+  onReject?: (consulta: Consulta) => void;
+  /** Veterinário inicia o atendimento de uma consulta confirmada. */
+  onStart?: (consulta: Consulta) => void;
+  /** Exibe o selo de status da consulta. Padrão: true. */
+  showStatus?: boolean;
+  /** Sobrescreve o texto do selo de status (ex.: "Aguardando confirmação"). */
+  statusLabel?: string;
 }
 
 const STATUS_CLASS: Record<string, string> = {
@@ -24,12 +34,31 @@ export default function ConsultaCard({
   consulta,
   onView,
   onDelete,
+  onAccept,
+  onReject,
+  onStart,
+  showStatus = true,
+  statusLabel,
 }: ConsultaCardProps) {
   const dataHora = [formatConsultaDate(consulta.data), consulta.hora]
     .filter((part): part is string => Boolean(part?.trim()))
     .join(" • ");
   const valor = formatConsultaValor(consulta.valor);
   const statusClass = STATUS_CLASS[consulta.status] ?? "statusSolicitada";
+
+  // Ações de transição só fazem sentido em determinados status.
+  const podeAceitarRecusar = consulta.status === "SOLICITADA";
+  const podeIniciar = consulta.status === "CONFIRMADA";
+  const showAccept = Boolean(onAccept) && podeAceitarRecusar;
+  const showReject = Boolean(onReject) && podeAceitarRecusar;
+  const showStart = Boolean(onStart) && podeIniciar;
+
+  const hasActions =
+    Boolean(onView) ||
+    Boolean(onDelete) ||
+    showAccept ||
+    showReject ||
+    showStart;
 
   return (
     <article className={styles.card}>
@@ -43,9 +72,11 @@ export default function ConsultaCard({
             <span className={styles.consultaMeta}>{consulta.clinica}</span>
           )}
         </div>
-        <span className={`${styles.statusBadge} ${styles[statusClass]}`}>
-          {STATUS_CONSULTA_LABEL[consulta.status]}
-        </span>
+        {showStatus && (
+          <span className={`${styles.statusBadge} ${styles[statusClass]}`}>
+            {statusLabel ?? STATUS_CONSULTA_LABEL[consulta.status]}
+          </span>
+        )}
       </div>
 
       <dl className={styles.infoRow}>
@@ -59,12 +90,37 @@ export default function ConsultaCard({
         </div>
       </dl>
 
-      {consulta.motivo && (
-        <p className={styles.motivo}>{consulta.motivo}</p>
-      )}
+      {consulta.motivo && <p className={styles.motivo}>{consulta.motivo}</p>}
 
-      {(onView || onDelete) && (
+      {hasActions && (
         <div className={styles.actionsRow}>
+          {showAccept && (
+            <button
+              type="button"
+              className={styles.acceptBtn}
+              onClick={() => onAccept?.(consulta)}
+            >
+              Aceitar
+            </button>
+          )}
+          {showReject && (
+            <button
+              type="button"
+              className={styles.rejectBtn}
+              onClick={() => onReject?.(consulta)}
+            >
+              Recusar
+            </button>
+          )}
+          {showStart && (
+            <button
+              type="button"
+              className={styles.startBtn}
+              onClick={() => onStart?.(consulta)}
+            >
+              Iniciar
+            </button>
+          )}
           {onView && (
             <button
               type="button"

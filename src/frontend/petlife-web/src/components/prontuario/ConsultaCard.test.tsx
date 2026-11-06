@@ -42,4 +42,11 @@ describe("ConsultaCard", () => {
     render(<ConsultaCard consulta={consulta} />);
     expect(screen.queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
   });
+
+  it("oculta o selo de status quando showStatus é false", () => {
+    render(<ConsultaCard consulta={consulta} showStatus={false} />);
+    expect(screen.queryByText("Realizada")).not.toBeInTheDocument();
+    // o restante do card continua visível
+    expect(screen.getByText("Consulta de rotina")).toBeInTheDocument();
+  });
 });

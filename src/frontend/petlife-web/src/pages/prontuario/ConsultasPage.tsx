@@ -11,9 +11,16 @@ import { getPet } from "../../services/petService";
 import {
   deleteConsulta,
   fetchConsultasByPet,
+  updateConsulta,
 } from "../../services/consultaService";
 import { fetchDocumentsByPet } from "../../services/documentService";
-import type { Consulta, Document, Pet } from "../../types";
+import type { Consulta, Document, Pet, StatusConsulta } from "../../types";
+
+// Status que o tutor pode ver como selo no card. Os demais ficam ocultos para ele.
+const STATUS_VISIVEL_TUTOR: Partial<Record<StatusConsulta, string>> = {
+  SOLICITADA: "Aguardando confirmação",
+  CONFIRMADA: "Confirmada",
+};
 import styles from "./ConsultasPage.module.css";
 
 function formatPetSummary(pet: Pet): string {
@@ -35,6 +42,8 @@ export default function ConsultasPage() {
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isTreatmentModalOpen, setIsTreatmentModalOpen] = useState(false);
+  const [consultaParaIniciar, setConsultaParaIniciar] =
+    useState<Consulta | null>(null);
   const [selectedConsulta, setSelectedConsulta] = useState<Consulta | null>(
     null,
   );
@@ -98,6 +107,49 @@ export default function ConsultasPage() {
     }
   };
 
+  // O veterinário muda o status da consulta (aceitar -> CONFIRMADA, recusar -> CANCELADA).
+  const mudarStatus = async (consulta: Consulta, status: StatusConsulta) => {
+    try {
+      const atualizada = await updateConsulta(consulta.id, {
+        solicitante_id: user?.id ?? null,
+        status,
+      });
+      setConsultas((current) =>
+        current.map((item) => (item.id === consulta.id ? atualizada : item)),
+      );
+    } catch {
+      setError("Não foi possível atualizar a consulta. Tente novamente.");
+    }
+  };
+
+  const handleAccept = (consulta: Consulta) => mudarStatus(consulta, "CONFIRMADA");
+  const handleReject = (consulta: Consulta) => mudarStatus(consulta, "CANCELADA");
+
+  // Vet inicia o atendimento: abre o modal de preenchimento da consulta confirmada.
+  const handleStart = (consulta: Consulta) => {
+    setConsultaParaIniciar(consulta);
+    setIsModalOpen(true);
+  };
+
+  // Consulta concluída (modo iniciar): atualiza a lista e, se pedido, abre tratamento.
+  const handleUpdated = (consulta: Consulta, abrirTratamento?: boolean) => {
+    setConsultas((current) =>
+      current.map((item) => (item.id === consulta.id ? consulta : item)),
+    );
+    setConsultaParaIniciar(null);
+    if (abrirTratamento) {
+      setIsTreatmentModalOpen(true);
+    }
+  };
+
+  // Decide o selo de status por consulta: o vet vê todos; o tutor só vê
+  // "Aguardando confirmação" (SOLICITADA) e "Confirmada" (CONFIRMADA).
+  const statusDoCard = (consulta: Consulta) => {
+    if (isVet) return { show: true, label: undefined as string | undefined };
+    const label = STATUS_VISIVEL_TUTOR[consulta.status];
+    return { show: Boolean(label), label };
+  };
+
   return (
     <ProntuarioLayout
       title="Consultas"
@@ -109,13 +161,15 @@ export default function ConsultasPage() {
     >
       <div className={styles.sectionHeader}>
         <h2 className={styles.sectionTitle}>Consultas</h2>
-        <button
-          type="button"
-          className={styles.newConsultaBtn}
-          onClick={() => setIsModalOpen(true)}
-        >
-          + Nova consulta
-        </button>
+        {isVet && (
+          <button
+            type="button"
+            className={styles.newConsultaBtn}
+            onClick={() => setIsModalOpen(true)}
+          >
+            + Nova consulta
+          </button>
+        )}
       </div>
 
       {loading && <p className={styles.statusMessage}>Carregando...</p>}
@@ -128,14 +182,33 @@ export default function ConsultasPage() {
 
       {!loading && !error && consultas.length > 0 && (
         <div className={styles.consultasGrid}>
-          {consultas.map((consulta) => (
-            <ConsultaCard
-              key={consulta.id}
-              consulta={consulta}
-              onView={setSelectedConsulta}
-              onDelete={handleDelete}
-            />
-          ))}
+          {consultas.map((consulta) => {
+            const selo = statusDoCard(consulta);
+            return (
+              <ConsultaCard
+                key={consulta.id}
+                consulta={consulta}
+                onView={
+                  consulta.status === "SOLICITADA" ||
+                  consulta.status === "CONFIRMADA"
+                    ? undefined
+                    : setSelectedConsulta
+                }
+                onDelete={
+                  isVet &&
+                  consulta.status !== "SOLICITADA" &&
+                  consulta.status !== "REALIZADA"
+                    ? handleDelete
+                    : undefined
+                }
+                onAccept={isVet ? handleAccept : undefined}
+                onReject={isVet ? handleReject : undefined}
+                onStart={isVet ? handleStart : undefined}
+                showStatus={selo.show}
+                statusLabel={selo.label}
+              />
+            );
+          })}
         </div>
       )}
 
@@ -143,15 +216,22 @@ export default function ConsultasPage() {
         <SiteFooter showBrand={false} />
       </div>
 
-      <ConsultaFormModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onCreated={handleCreated}
-        petId={petId}
-        petName={petName}
-        isVet={isVet}
-        userId={user?.id}
-      />
+      {isVet && (
+        <ConsultaFormModal
+          isOpen={isModalOpen}
+          onClose={() => {
+            setIsModalOpen(false);
+            setConsultaParaIniciar(null);
+          }}
+          onCreated={handleCreated}
+          onUpdated={handleUpdated}
+          consultaParaIniciar={consultaParaIniciar}
+          petId={petId}
+          petName={petName}
+          isVet={isVet}
+          userId={user?.id}
+        />
+      )}
 
       <ConsultaDetailsModal
         isOpen={selectedConsulta !== null}
