@@ -85,6 +85,9 @@ const eventos = [
 
 const p2 = (n: number) => String(n).padStart(2, "0");
 const dia10 = `${hoje.getFullYear()}-${p2(hoje.getMonth() + 1)}-10`;
+// O tutor só registra vacina já aplicada: a data de aplicação vai até ontem.
+const ontem = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1);
+const textoOntem = `${ontem.getFullYear()}-${p2(ontem.getMonth() + 1)}-${p2(ontem.getDate())}`;
 
 const consultas = [
   {
@@ -497,7 +500,7 @@ describe("Agenda (CalendarPage)", () => {
     expect(screen.getByLabelText("Emitir alerta de reforço")).toBeChecked();
 
     fireEvent.change(screen.getByLabelText("Vacina"), { target: { value: "V10" } });
-    fireEvent.change(screen.getByLabelText("Data de aplicação"), { target: { value: dia10 } });
+    fireEvent.change(screen.getByLabelText("Data de aplicação"), { target: { value: textoOntem } });
     fireEvent.change(screen.getByLabelText("Lote"), { target: { value: "LT-1" } });
     fireEvent.change(screen.getByLabelText("Intervalo de reforço (dias)"), {
       target: { value: "365" },
@@ -509,7 +512,7 @@ describe("Agenda (CalendarPage)", () => {
         expect.objectContaining({
           pet_id: "pet-1",
           tipo: "V10",
-          data_aplicacao: dia10,
+          data_aplicacao: textoOntem,
           lote: "LT-1",
           intervalo_reforco_dias: 365,
           origem_registro: "TUTOR",
@@ -535,9 +538,16 @@ describe("Agenda (CalendarPage)", () => {
   });
 
   it("edita a vacina registrada pelo tutor", async () => {
-    vi.mocked(fetchVaccinesByPet).mockResolvedValue([vacinaDoTutor] as never);
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([
+      { ...vacinaDoTutor, data_aplicacao: textoOntem, data_proxima_dose: null },
+    ] as never);
     render(<CalendarPage />);
+    await screen.findByText("Consulta Belinha");
 
+    // Se hoje é dia 1, ontem fica no mês anterior.
+    if (ontem.getMonth() !== hoje.getMonth()) {
+      fireEvent.click(screen.getByLabelText("Mês anterior"));
+    }
     fireEvent.click(await screen.findByText("Vacina V10 Belinha"));
 
     expect(screen.getByRole("heading", { name: "Editar agendamento" })).toBeInTheDocument();
