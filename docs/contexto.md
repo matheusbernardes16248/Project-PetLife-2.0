@@ -895,149 +895,239 @@ _(Esta seção atende diretamente à rubrica **H36a**)_
 
 _(Esta seção atende diretamente à rubrica **H37a**)_
 
-[Aqui o grupo deve descrever as interações que o usuário do canal Web executará de forma responsiva.]
-
-O canal Web do **Prontuário Pet Inteligente** foi projetado como uma Single Page Application (SPA) responsiva, voltada principalmente à produtividade do **Médico Veterinário** (telas densas de prontuário, consultas e relatórios) e ao acompanhamento cotidiano do **Tutor**. A navegação é desacoplada por perfil: após a autenticação via JWT, a aplicação direciona o usuário ao painel correspondente (`/tutor` ou `/vet`), protegendo as rotas privadas por guardiões de rota (*route guards*). As interações descritas a seguir consomem de forma assíncrona as APIs RESTful definidas na [Seção 5](#-especificacao-de-contratos-de-apis), preservando as regras de permissão por papel (RBAC) estabelecidas no projeto.
+O frontend web do PetLife é uma aplicação React (Vite) com dois perfis de uso: **Tutor**, com identidade visual em degradê laranja/rosa/azul, e **Veterinário**, em degradê verde-água/azul. As telas abaixo foram projetadas no Figma (protótipo *Pet Life 2.0*) e organizadas pelos fluxos de navegação de cada perfil. Em cada tela estão indicados os requisitos atendidos e as chamadas assíncronas à API REST (.NET) feitas pelo cliente HTTP (`axios`), sempre com o token JWT no cabeçalho `Authorization`.
 
 ### 6.1. Relação de Telas do Sistema Web:
 
-A aplicação web é organizada em torno de um ponto de entrada comum (autenticação) e dois fluxos distintos por perfil. A seguir, as telas-chave:
+#### Tela de Login e Cadastro
 
-- **Tela 1: Login e Cadastro (`/login`, `/register`, `/register-role`)**: Ponto de entrada comum. O usuário autentica-se com e-mail e senha (consumindo `POST /api/users/login`) ou cria uma nova conta e, em seguida, escolhe seu perfil (Tutor ou Veterinário). O token JWT emitido define o direcionamento e as permissões subsequentes.
+Tela onde o usuário acessa o sistema ou cria sua conta. O cadastro tem três passos: dados básicos (nome, e-mail e senha), escolha do perfil (**Sou tutor** ou **Sou veterinário**) e, em seguida, o preenchimento dos dados do perfil escolhido.
 
-- **Tela 2: Dashboard do Tutor (`/tutor`)**: Painel inicial do tutor, que centraliza as informações prioritárias de saúde dos pets sob sua responsabilidade — card de "Pet em destaque", lista de alertas e lembretes (próximas vacinas e doses) e feed de atualizações clínicas recentes registradas pelo veterinário. Disponibiliza acesso às notificações e ao encerramento de sessão.
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
 
-- **Tela 3: Meus Pets e Cadastro do Pet (`/tutor/pets`, `/tutor/pets/novo`, `/tutor/pets/:petId/editar`)**: Permite ao tutor o gerenciamento completo (criar, visualizar, editar e excluir) do cadastro de seus pets — nome, foto, espécie, raça, idade, peso e microchip —, bem como a abertura do prontuário e o compartilhamento do perfil do animal com um veterinário.
+APIs consumidas: `POST /api/users/login`, `POST /api/users/register`, `POST /api/users/registerrole`.
 
-- **Tela 4: Prontuário do Pet / Paciente (abas: Tratamentos, Vacinas, Consultas, Documentos e Diário)**: Tela compartilhada pelos dois perfis (`/tutor/pets/:petId/...` e `/vet/pacientes/:petId/...`), com comportamento ajustado por papel. O Veterinário realiza o gerenciamento completo de vacinas, tratamentos, consultas e documentos; o Tutor visualiza essas informações, confirma a administração de doses e é o único autorizado a criar registros no Diário.
+![Tela de login, cadastro e escolha de perfil](<img/telas/01-acesso-login-cadastro.png>)
 
-- **Tela 5: Busca de Veterinários e Compartilhamento (`/tutor/buscar`)**: O tutor pesquisa profissionais por nome, endereço ou CRMV e, ao selecionar um veterinário, concede o acesso ao perfil do pet por meio de código/token de compartilhamento temporário (consumindo as rotas de `shares`).
+Figura 1 – Telas de login, criação de conta e escolha do perfil
 
-- **Tela 6: Agenda do Tutor (`/tutor/agenda`)**: Visualização mensal de eventos de rotina e cuidados recorrentes (vacina, vermífugo, antipulgas, consulta, tosa), com criação e edição de eventos.
+#### Tela de Complemento de Perfil
 
-- **Tela 7: Dashboard do Veterinário (`/vet`)**: Painel operacional do veterinário, com indicador do total de pacientes ativos sob seus cuidados, busca preditiva por nome do pet, tutor, espécie ou raça, e grade de cards com acesso direto ao prontuário de cada paciente.
+Segundo passo do cadastro. O tutor informa nome, CPF, telefone e endereço; o veterinário informa nome, CRMV, telefone e clínica/local de atuação.
 
-- **Tela 8: Gestão de Pacientes (`/vet/pacientes`, `/vet/pacientes/novo`)**: Painel administrativo com a listagem de todos os pacientes vinculados ao veterinário (foto, espécie, raça, tutor e data da última consulta) e vinculação de novos pacientes por meio do resgate do código de compartilhamento gerado pelo tutor.
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
 
-- **Tela 9: Relatórios (`/vet/relatorios`)**: Módulo exclusivo do veterinário para a geração e exportação de relatórios consolidados, com criação, edição e exclusão de modelos (templates) e emissão em PDF a partir dos dados registrados no sistema.
+APIs consumidas: `POST /api/users/changeprofile`.
 
-#### Fluxograma de Navegação
+![Complete seu perfil – tutor e veterinário](<img/telas/02-acesso-complete-perfil.png>)
 
-O fluxograma a seguir representa a navegabilidade da aplicação web, segmentada em três blocos: **Login e Cadastro** (comum), **Fluxo do Tutor** e **Fluxo do Veterinário**. Os diagramas estão em [Mermaid](https://mermaid.js.org/) e são renderizados automaticamente pelo GitHub.
+Figura 2 – Complemento de perfil do tutor e do veterinário
 
-**Bloco 1 — Login e Cadastro**
+#### Telas de Recuperação e Alteração de Senha
 
-```mermaid
-flowchart TD
-    inicio(["INÍCIO"]) --> entra["Usuário entra no<br/>aplicativo (/ Home)"]
-    entra --> cadastrado{"Está<br/>cadastrado?"}
+O usuário que esqueceu a senha recebe um link por e-mail e define uma nova senha. Já logado, ele pode alterar a senha a partir do seu perfil.
 
-    cadastrado -->|Não| fazCad["Fazer cadastro<br/>(/register)"]
-    cadastrado -->|Sim| credenciais["Usuário insere<br/>credenciais (/login)"]
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
 
-    fazCad --> escolhePerfil["Escolhe o perfil<br/>(/register-role)"]
-    credenciais --> jaEscolheu{"Já escolheu<br/>o perfil?"}
-    jaEscolheu -->|Não| escolhePerfil
-    jaEscolheu -->|Sim| ehVet{"Perfil do<br/>usuário?"}
-    escolhePerfil --> ehVet
+APIs consumidas: `POST /api/users/forgotpassword`, `POST /api/users/resetpassword`, `POST /api/users/changepassword`.
 
-    ehVet -->|Tutor| logaTutor["Usuário loga<br/>como tutor<br/>(/tutor)"]
-    ehVet -->|Veterinário| logaVet["Usuário loga<br/>como veterinário<br/>(/vet)"]
+![Recuperar, definir e alterar senha](<img/telas/03-senha.png>)
 
-    classDef topo fill:#dbeafe,stroke:#60a5fa,color:#1e3a8a;
-    classDef decisao fill:#eff6ff,stroke:#60a5fa,color:#1e3a8a;
-    classDef inicioFim fill:#60a5fa,stroke:#2563eb,color:#ffffff;
-    classDef logT fill:#ede9fe,stroke:#a78bfa,color:#4c1d95;
-    classDef logV fill:#ffedd5,stroke:#fb923c,color:#7c2d12;
-    class entra,fazCad,credenciais,escolhePerfil topo;
-    class cadastrado,jaEscolheu,ehVet decisao;
-    class inicio inicioFim;
-    class logaTutor logT;
-    class logaVet logV;
-```
+Figura 3 – Recuperar senha, definir nova senha e alterar senha
 
-**Bloco 2 — Fluxo do Tutor**
+#### Tela Inicial do Tutor
 
-```mermaid
-flowchart LR
-    logaTutor["Usuário loga<br/>como tutor"] --> inicioT["Página inicial<br/>(/tutor)"]
+Painel que reúne o **Pet do Dia** (dados, próxima vacina e medicação), os **Alertas e Lembretes** (vacinas a vencer, consultas próximas) e as **Atualizações do Veterinário** (laudos e vacinas registrados). O sino mostra as notificações não lidas.
 
-    inicioT --> dash1["Visualiza 'Pet em destaque',<br/>alertas e atualizações clínicas"]
-    inicioT --> notifT["Acessa notificações"]
+Requisitos associados: RF-02, RF-03, RF-04, RF-07 e RF-10.
 
-    inicioT --> pets["Acessa 'Meus Pets'<br/>(/tutor/pets)"]
-    pets --> novoPet["Cadastra novo pet<br/>(/tutor/pets/novo)"]
-    pets --> editaPet["Visualiza / edita / exclui<br/>perfil do pet"]
-    pets --> prontT["Abre o prontuário do pet"]
+APIs consumidas: `GET /api/users/me`, `GET /api/pets`, `GET /api/vaccines`, `GET /api/treatments/pet/{id}`, `GET /api/consultas`, `GET /api/documents`, `GET /api/EventosRotina/usuario/{id}`, `GET /api/Notificacoes`.
 
-    prontT --> trT["Tratamentos: visualiza e dá check<br/>na administração do medicamento"]
-    prontT --> vacT["Vacinas: visualiza o histórico<br/>vacinal do pet"]
-    prontT --> consT["Consultas: visualiza consultas<br/>e diagnósticos"]
-    prontT --> docT["Documentos: anexa e visualiza<br/>exames e laudos"]
-    prontT --> diaT["Diário: adiciona, edita e exclui<br/>registros de sintomas e rotina"]
+![Início do tutor](<img/telas/04-inicio-tutor.png>)
 
-    inicioT --> buscar["Busca veterinários<br/>(/tutor/buscar)"]
-    buscar --> compart["Compartilha o perfil do pet<br/>com o veterinário"]
+Figura 4 – Tela inicial do tutor
 
-    inicioT --> calT["Acessa calendário<br/>(/tutor/agenda)"]
-    calT --> evento["Cria / edita eventos de rotina"]
+#### Tela Meus Pets e Cadastro de Pet
 
-    inicioT --> perfilT["Acessa perfil pessoal"]
-    perfilT --> dadosT["Altera dados pessoais"]
-    inicioT --> deslogaT["Desloga da conta"]
-    deslogaT --> fimT(["FIM"])
+O tutor visualiza todos os seus pets e acessa o prontuário de cada um. Pelo botão **+ Adicionar pet** ele cadastra um novo animal (foto, nome, espécie, raça, peso, data de nascimento e microchip) e, pelo perfil do pet, edita esses dados.
 
-    classDef tutor fill:#ede9fe,stroke:#a78bfa,color:#4c1d95;
-    classDef acaoT fill:#f5f3ff,stroke:#c4b5fd,color:#4c1d95;
-    classDef logT fill:#ddd6fe,stroke:#8b5cf6,color:#4c1d95;
-    classDef inicioFimT fill:#a78bfa,stroke:#7c3aed,color:#ffffff;
-    class inicioT,pets,prontT,buscar,calT,perfilT,notifT tutor;
-    class dash1,novoPet,editaPet,trT,vacT,consT,docT,diaT,compart,evento,dadosT,deslogaT acaoT;
-    class logaTutor logT;
-    class fimT inicioFimT;
-```
+Requisitos associados: RF-02: O sistema deve permitir o gerenciamento completo do cadastro de animais, armazenando informações fixas e variáveis.
 
-**Bloco 3 — Fluxo do Veterinário**
+APIs consumidas: `GET /api/pets`, `POST /api/pets`, `PUT /api/pets/{id}`, `DELETE /api/pets/{id}` (a foto é enviada ao Cloudinary pelo backend).
 
-```mermaid
-flowchart LR
-    logaVet["Usuário loga<br/>como veterinário"] --> inicioV["Página inicial<br/>(/vet)"]
+![Meus Pets, adicionar e editar pet](<img/telas/05-meus-pets.png>)
 
-    inicioV --> dashV["Visualiza total de pacientes<br/>e busca por nome/tutor/espécie"]
-    inicioV --> notifV["Acessa notificações"]
+Figura 5 – Meus Pets, cadastro e edição de pet
 
-    inicioV --> pacientes["Acessa 'Pacientes'<br/>(/vet/pacientes)"]
-    pacientes --> novoPac["Vincula novo paciente via<br/>código de compartilhamento"]
-    pacientes --> abrirPront["Abre o prontuário do paciente"]
+#### Prontuário do Pet – Consultas
 
-    abrirPront --> consV["Consultas: adiciona, edita e<br/>exclui consultas e diagnósticos"]
-    abrirPront --> vacV["Vacinas: adiciona, edita e<br/>exclui vacinas do paciente"]
-    abrirPront --> trV["Tratamentos: adiciona, edita e<br/>exclui medicações do paciente"]
-    abrirPront --> docV["Documentos: adiciona, edita e<br/>exclui exames e laudos"]
-    abrirPront --> diaV["Diário: visualiza registros<br/>do tutor (somente leitura)"]
+O prontuário reúne o histórico clínico do pet em abas (**Consulta, Vacinas, Tratamentos, Diário e Documentos**). Na aba Consulta são listadas as consultas com data, veterinário e status, e o formulário **Nova Consulta** registra tipo de atendimento, data, hora, clínica, status, valor, motivo e descrição clínica (esta última preenchida pelo veterinário).
 
-    inicioV --> relV["Acessa relatórios<br/>(/vet/relatorios)"]
-    relV --> relTpl["Cria, edita e exclui<br/>modelos de relatório"]
-    relV --> relPdf["Gera e baixa relatório<br/>em PDF"]
+Requisitos associados: RF-06: O sistema deve permitir o gerenciamento completo de registros de consultas clínicas e evoluções diárias conforme normas do CFMV.
 
-    inicioV --> perfilV["Acessa perfil pessoal"]
-    perfilV --> dadosV["Altera dados pessoais"]
-    inicioV --> deslogaV["Desloga da conta"]
-    deslogaV --> fimV(["FIM"])
+APIs consumidas: `GET /api/consultas?pet_id={id}`, `POST /api/consultas`, `PUT /api/consultas/{id}`, `DELETE /api/consultas/{id}`.
 
-    classDef vet fill:#ffedd5,stroke:#fb923c,color:#7c2d12;
-    classDef acaoV fill:#fff7ed,stroke:#fdba74,color:#7c2d12;
-    classDef logV fill:#fed7aa,stroke:#f97316,color:#7c2d12;
-    classDef inicioFimV fill:#fb923c,stroke:#ea580c,color:#ffffff;
-    class inicioV,pacientes,abrirPront,relV,perfilV,notifV vet;
-    class dashV,novoPac,consV,vacV,trV,docV,diaV,relTpl,relPdf,dadosV,deslogaV acaoV;
-    class logaVet logV;
-    class fimV inicioFimV;
-```
+![Prontuário – consultas e nova consulta](<img/telas/06-prontuario-consultas.png>)
+
+Figura 6 – Prontuário: aba Consulta e formulário de nova consulta
+
+#### Prontuário do Pet – Vacinas
+
+Lista as vacinas aplicadas com fabricante, lote, data de aplicação e próxima dose. O formulário **Nova Vacina** registra tipo, datas, intervalo de reforço, comprovante, origem do registro e a opção de emitir alerta de reforço.
+
+Requisitos associados: RF-03: O sistema deve permitir o gerenciamento completo do histórico de vacinação, incluindo registro de doses e upload de comprovantes digitais.
+
+APIs consumidas: `GET /api/vaccines?pet_id={id}`, `POST /api/vaccines`, `PUT /api/vaccines/{id}`, `DELETE /api/vaccines/{id}`.
+
+![Prontuário – vacinas e nova vacina](<img/telas/07-prontuario-vacinas.png>)
+
+Figura 7 – Prontuário: aba Vacinas e formulário de nova vacina
+
+#### Prontuário do Pet – Tratamentos
+
+Mostra os tratamentos com dose, frequência, data de início e status (Ativo ou Concluído). O formulário **Novo Tratamento** registra medicamento, dose, frequência em horas, datas de início e fim, status e observações.
+
+Requisitos associados: RF-04: O sistema deve permitir o gerenciamento completo de tratamentos temporários, crônicos e recorrentes, incluindo a atualização do status de administração.
+
+APIs consumidas: `GET /api/treatments/pet/{id}`, `POST /api/treatments`, `PUT /api/treatments/{id}`.
+
+![Prontuário – tratamentos e novo tratamento](<img/telas/08-prontuario-tratamentos.png>)
+
+Figura 8 – Prontuário: aba Tratamentos e formulário de novo tratamento
+
+#### Prontuário do Pet – Diário
+
+O tutor registra observações do dia a dia do pet com data, texto, tags e uma suspeita opcional (ex.: possível reação vacinal). O veterinário visualiza o diário somente para leitura.
+
+Requisitos associados: RF-08: O sistema deve permitir o gerenciamento completo de um diário para o registro de ocorrências e observações rotineiras do animal.
+
+APIs consumidas: `GET /api/pet-diary?pet_id={id}`, `POST /api/pet-diary`.
+
+![Prontuário – diário e novo registro](<img/telas/09-prontuario-diario.png>)
+
+Figura 9 – Prontuário: aba Diário e novo registro
+
+#### Prontuário do Pet – Documentos
+
+Repositório de exames, laudos e carteirinhas. Cada documento mostra tipo, autor, data de envio e se está vinculado a uma consulta. O formulário **Novo Documento** permite enviar o arquivo (PDF, JPG ou PNG), informar título, tipo, consulta vinculada e perfil do autor.
+
+Requisitos associados: RF-05: O sistema deve permitir o gerenciamento completo de um repositório digital para armazenamento de exames, cirurgias, diagnósticos e documentos médicos.
+
+APIs consumidas: `GET /api/documents?pet_id={id}`, `POST /api/documents` (upload do arquivo para o Cloudinary), `DELETE /api/documents/{id}`.
+
+![Prontuário – documentos e novo documento](<img/telas/10-prontuario-documentos.png>)
+
+Figura 10 – Prontuário: aba Documentos e formulário de novo documento
+
+#### Tela de Compartilhamento de Prontuário
+
+O tutor gera um **código de compartilhamento** com validade de 24 horas e o envia ao veterinário. A tela mostra as permissões que o código concede: visualizar o prontuário e registrar informações.
+
+Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis via tokens temporários.
+
+APIs consumidas: rotas de compartilhamento (`/api/shares`) para gerar o código e listar os compartilhamentos do pet.
+
+![Compartilhar perfil do pet](<img/telas/11-compartilhar.png>)
+
+Figura 11 – Compartilhamento do prontuário por código
+
+#### Tela de Calendário
+
+Calendário mensal com os eventos dos pets (vacinas, vermífugos, consultas). O formulário **Novo Evento** registra título, pet, tipo, data, hora, recorrência e observações.
+
+> No sistema implementado, esta tela evoluiu para a **Agenda**: além dos eventos de rotina, ela mostra as consultas e vacinas do prontuário, tem visões Mês, Semana e Dia, e o tipo escolhido no formulário (Consulta, Vacina, Vermífugo, Antipulgas ou Tosa) define os campos exibidos.
+
+Requisitos associados: RF-07: O sistema deve permitir o gerenciamento completo de agendamentos no calendário, incluindo consultas e rotinas com suporte a recorrência automática.
+
+APIs consumidas: `GET /api/EventosRotina/usuario/{id}`, `POST /api/EventosRotina`, `PUT /api/EventosRotina/{id}`, `DELETE /api/EventosRotina/{id}`, além de `GET /api/consultas` e `GET /api/vaccines` na Agenda.
+
+![Calendário e novo evento](<img/telas/12-calendario.png>)
+
+Figura 12 – Calendário mensal e formulário de novo evento
+
+#### Tela de Busca
+
+Busca unificada por pets, consultas, vacinas e documentos, com filtros por categoria.
+
+Requisitos associados: RF-02, RF-03, RF-05 e RF-06.
+
+APIs consumidas: `GET /api/pets`, `GET /api/consultas`, `GET /api/vaccines`, `GET /api/documents`.
+
+![Buscar](<img/telas/13-buscar.png>)
+
+Figura 13 – Tela de busca
+
+#### Tela de Notificações
+
+Lista os avisos do usuário (vacina próxima do vencimento, consulta agendada, novo documento, vacina registrada), destacando os não lidos.
+
+Requisitos associados: RF-10: O sistema deve permitir a configuração e o disparo automático de notificações por e-mail e push sobre eventos importantes (doses e reforços).
+
+APIs consumidas: `GET /api/Notificacoes`, `PATCH /api/Notificacoes/{id}/lida`, `DELETE /api/Notificacoes/{id}`, `GET`/`PUT /api/Notificacoes/config`.
+
+![Notificações](<img/telas/14-notificacoes.png>)
+
+Figura 14 – Tela de notificações
+
+#### Tela de Perfil
+
+O tutor e o veterinário visualizam e editam seus dados pessoais (o veterinário também o CRMV) e acessam a alteração de senha.
+
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
+
+APIs consumidas: `GET /api/users/me`, `POST /api/users/changeprofile`.
+
+![Perfil do tutor e do veterinário](<img/telas/15-perfil.png>)
+
+Figura 15 – Perfil do tutor e do veterinário
+
+#### Tela Inicial do Veterinário
+
+Painel com o total de pacientes sob os cuidados do veterinário, busca de pacientes, atalhos para **Novo Paciente** e **Calendário** e a lista dos pacientes com espécie, idade, peso e tutor.
+
+Requisitos associados: RF-02 e RF-09.
+
+APIs consumidas: `GET /api/users/me`, `GET /api/pets/shared`, `GET /api/Notificacoes`.
+
+![Início do veterinário](<img/telas/16-inicio-vet.png>)
+
+Figura 16 – Tela inicial do veterinário
+
+#### Tela de Pacientes e Vínculo de Novo Paciente
+
+Tabela com os pacientes compartilhados (espécie/raça, tutor e última consulta) e acesso ao prontuário. Em **Adicionar Paciente**, o veterinário digita o código de compartilhamento gerado pelo tutor para vincular o pet.
+
+Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis via tokens temporários.
+
+APIs consumidas: `GET /api/pets/shared`, rotas de compartilhamento (`/api/shares`) para validar o código.
+
+![Pacientes e adicionar paciente](<img/telas/17-pacientes.png>)
+
+Figura 17 – Pacientes do veterinário e vínculo por código
+
+> **A incluir:** telas de **Relatórios** (RF-11) e **Agenda do Veterinário** (RF-07).
 
 ### 6.2. Wireframes Web:
 
-[Insira aqui os esboços que demonstram visualmente os layouts desktop, explicando onde haverá consumo assíncrono das APIs mapeadas]
+Os fluxogramas abaixo mostram a navegação entre as telas. Todas as telas carregam seus dados de forma assíncrona assim que abrem (as chamadas listadas em cada tela da seção 6.1) e mostram mensagens de carregamento e de erro enquanto aguardam a API.
+
+**Entrada no sistema:** o usuário entra pelo login ou pelo cadastro; quem ainda não escolheu o perfil passa pela escolha de perfil e é direcionado para a área do tutor (`/tutor`) ou do veterinário (`/vet`).
+
+![Fluxo de entrada e login](<img/telas/fluxo-entrada-login.png>)
+
+Figura 18 – Fluxo de entrada, cadastro e escolha de perfil
+
+**Fluxo do Tutor:** a partir da página inicial, o tutor acessa notificações, seus pets e o prontuário de cada um (tratamentos, vacinas, consultas, documentos e diário), busca e compartilha o prontuário com um veterinário, usa o calendário e edita seu perfil.
+
+![Fluxo do tutor](<img/telas/fluxo-tutor.png>)
+
+Figura 19 – Fluxo de navegação do tutor
+
+**Fluxo do Veterinário:** a partir da página inicial, o veterinário vê o total de pacientes, vincula novos pacientes pelo código, abre o prontuário (consultas, vacinas, tratamentos e documentos, com o diário do tutor somente para leitura), gera relatórios em PDF, usa o calendário e edita seu perfil.
+
+![Fluxo do veterinário](<img/telas/fluxo-veterinario.png>)
+
+Figura 20 – Fluxo de navegação do veterinário
 
 ---
 
