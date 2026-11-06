@@ -16,10 +16,9 @@ dist-ssr
 .env
 
 # Artefatos de teste (Playwright e Vitest)
-/test-results/
-/playwright-report/
 /playwright/.cache/
 /coverage/
+/test-results/
 
 # Editor directories and files
 .vscode/*
