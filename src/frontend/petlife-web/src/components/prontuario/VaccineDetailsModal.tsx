@@ -15,10 +15,23 @@ interface VaccineDetailsModalProps {
   vaccine: Vaccine | null;
   /** Permite registrar reforço (ex.: visão do veterinário). */
   podeRegistrarReforco?: boolean;
+  /** Abre já no formulário de reforço (ex.: botão "Reforço" do card). */
+  abrirFormReforco?: boolean;
   /** Nome de quem está registrando (pré-preenche "aplicado por"). */
   aplicadoPorPadrao?: string;
   /** Chamado com a vacina atualizada após registrar um reforço. */
   onReforcoAdded?: (vaccine: Vaccine) => void;
+  /** Abre a edição da vacina (só disponível na janela de 24h após o registro). */
+  onEditar?: (vaccine: Vaccine) => void;
+}
+
+// A vacina só pode ser editada até 24h após o registro (criado_at).
+function dentroDaJanelaDeEdicao(criadoAt?: string): boolean {
+  if (!criadoAt) return false;
+  const criado = new Date(criadoAt);
+  if (Number.isNaN(criado.getTime())) return false;
+  const horas = (Date.now() - criado.getTime()) / (1000 * 60 * 60);
+  return horas >= 0 && horas < 24;
 }
 
 function todayInputValue(): string {
@@ -30,14 +43,18 @@ export default function VaccineDetailsModal({
   onClose,
   vaccine,
   podeRegistrarReforco = false,
+  abrirFormReforco = false,
   aplicadoPorPadrao = "",
   onReforcoAdded,
+  onEditar,
 }: VaccineDetailsModalProps) {
   const [mostrarForm, setMostrarForm] = useState(false);
   const [data, setData] = useState(todayInputValue());
   const [lote, setLote] = useState("");
   const [aplicadoPor, setAplicadoPor] = useState("");
   const [observacoes, setObservacoes] = useState("");
+  const [teraProximo, setTeraProximo] = useState(false);
+  const [proximaDose, setProximaDose] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -53,13 +70,15 @@ export default function VaccineDetailsModal({
   // Reseta o formulário sempre que o modal abre ou troca de vacina.
   useEffect(() => {
     if (!isOpen) return;
-    setMostrarForm(false);
+    setMostrarForm(podeRegistrarReforco && abrirFormReforco);
     setData(todayInputValue());
     setLote("");
     setAplicadoPor(aplicadoPorPadrao);
     setObservacoes("");
+    setTeraProximo(false);
+    setProximaDose("");
     setError(null);
-  }, [isOpen, vaccine, aplicadoPorPadrao]);
+  }, [isOpen, vaccine, aplicadoPorPadrao, abrirFormReforco, podeRegistrarReforco]);
 
   if (!isOpen || !vaccine) return null;
 
@@ -85,6 +104,10 @@ export default function VaccineDetailsModal({
       setError("Informe a data de aplicação do reforço.");
       return;
     }
+    if (teraProximo && !proximaDose) {
+      setError("Informe a data do próximo reforço.");
+      return;
+    }
     setError(null);
     setIsSubmitting(true);
     try {
@@ -93,11 +116,15 @@ export default function VaccineDetailsModal({
         lote: lote.trim() || null,
         aplicado_por: aplicadoPor.trim() || null,
         observacoes: observacoes.trim() || null,
+        tera_proximo_reforco: teraProximo,
+        proxima_dose: teraProximo ? proximaDose : null,
       });
       onReforcoAdded?.(atualizada);
       setMostrarForm(false);
       setLote("");
       setObservacoes("");
+      setTeraProximo(false);
+      setProximaDose("");
     } catch (err) {
       setError(
         getApiErrorMessage(
@@ -160,6 +187,9 @@ export default function VaccineDetailsModal({
                       ? `Aplicado por ${reforco.aplicado_por}`
                       : null,
                     reforco.observacoes,
+                    reforco.proxima_dose
+                      ? `Próximo reforço: ${formatVaccineDate(reforco.proxima_dose)}`
+                      : null,
                   ].filter((p): p is string => Boolean(p?.trim()));
                   return (
                     <li key={index} className={base.docItem}>
@@ -219,6 +249,26 @@ export default function VaccineDetailsModal({
                   />
                 </label>
 
+                <label className={styles.reforcoCheck}>
+                  <input
+                    type="checkbox"
+                    checked={teraProximo}
+                    onChange={(e) => setTeraProximo(e.target.checked)}
+                  />
+                  <span>Haverá outro reforço</span>
+                </label>
+
+                {teraProximo && (
+                  <label className={styles.reforcoField}>
+                    <span>Data do próximo reforço</span>
+                    <input
+                      type="date"
+                      value={proximaDose}
+                      onChange={(e) => setProximaDose(e.target.value)}
+                    />
+                  </label>
+                )}
+
                 {error && <p className={styles.reforcoError}>{error}</p>}
 
                 <div className={styles.reforcoActions}>
@@ -243,6 +293,15 @@ export default function VaccineDetailsModal({
         </div>
 
         <footer className={base.footer}>
+          {onEditar && dentroDaJanelaDeEdicao(vaccine.criado_at) && (
+            <button
+              type="button"
+              className={styles.editarBtn}
+              onClick={() => onEditar(vaccine)}
+            >
+              Editar
+            </button>
+          )}
           <button type="button" className={base.closeActionBtn} onClick={onClose}>
             Fechar
           </button>

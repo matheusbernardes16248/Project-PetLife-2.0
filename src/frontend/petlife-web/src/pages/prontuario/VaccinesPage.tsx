@@ -7,7 +7,10 @@ import VaccineFormModal from "../../components/prontuario/VaccineFormModal";
 import VaccineDetailsModal from "../../components/prontuario/VaccineDetailsModal";
 import SiteFooter from "../../components/layout/SiteFooter";
 import { getPet } from "../../services/petService";
-import { deleteVaccine, fetchVaccinesByPet } from "../../services/vaccineService";
+import {
+  fetchVaccinesByPet,
+  confirmarVacina,
+} from "../../services/vaccineService";
 import type { Pet, Vaccine } from "../../types";
 import styles from "./VaccinesPage.module.css";
 
@@ -29,6 +32,14 @@ export default function VaccinesPage() {
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedVaccine, setSelectedVaccine] = useState<Vaccine | null>(null);
+  const [vaccineParaEditar, setVaccineParaEditar] = useState<Vaccine | null>(
+    null,
+  );
+  const [vaccineParaAplicar, setVaccineParaAplicar] = useState<Vaccine | null>(
+    null,
+  );
+  // Abre o modal de detalhes já no formulário de reforço (botão "Reforço" do card).
+  const [abrirReforco, setAbrirReforco] = useState(false);
 
   const isVet =
     location.pathname.startsWith("/vet") || user?.role === "Veterinário";
@@ -69,21 +80,64 @@ export default function VaccinesPage() {
     setVaccines((current) => [vaccine, ...current]);
   };
 
-  const handleDelete = async (vaccine: Vaccine) => {
-    try {
-      await deleteVaccine(vaccine.id);
-      setVaccines((current) => current.filter((item) => item.id !== vaccine.id));
-    } catch {
-      setError("Não foi possível excluir a vacina. Tente novamente.");
-    }
-  };
-
   // Após registrar um reforço, atualiza a vacina na lista e no modal aberto.
   const handleReforcoAdded = (vaccine: Vaccine) => {
     setVaccines((current) =>
       current.map((item) => (item.id === vaccine.id ? vaccine : item)),
     );
     setSelectedVaccine(vaccine);
+  };
+
+  // Botão "Reforço" do card: abre o modal de detalhes já no formulário.
+  const handleReforco = (vaccine: Vaccine) => {
+    setSelectedVaccine(vaccine);
+    setAbrirReforco(true);
+  };
+
+  // "Editar" no modal de detalhes: fecha detalhes e abre o formulário em edição.
+  const handleEditar = (vaccine: Vaccine) => {
+    setSelectedVaccine(null);
+    setVaccineParaEditar(vaccine);
+    setIsModalOpen(true);
+  };
+
+  // Após editar/aplicar, atualiza a vacina na lista.
+  const handleUpdated = (vaccine: Vaccine) => {
+    setVaccines((current) =>
+      current.map((item) => (item.id === vaccine.id ? vaccine : item)),
+    );
+  };
+
+  // Vet confirma o agendamento (AGENDADA -> CONFIRMADA).
+  const handleConfirmar = async (vaccine: Vaccine) => {
+    try {
+      const atualizada = await confirmarVacina(vaccine.id);
+      handleUpdated(atualizada);
+    } catch {
+      setError("Não foi possível confirmar a vacina. Tente novamente.");
+    }
+  };
+
+  // Vet inicia o atendimento: abre o form de registro clínico da vacina agendada.
+  const handleIniciar = (vaccine: Vaccine) => {
+    setVaccineParaAplicar(vaccine);
+    setIsModalOpen(true);
+  };
+
+  const handleAplicada = (vaccine: Vaccine) => {
+    handleUpdated(vaccine);
+    setVaccineParaAplicar(null);
+  };
+
+  const fecharForm = () => {
+    setIsModalOpen(false);
+    setVaccineParaEditar(null);
+    setVaccineParaAplicar(null);
+  };
+
+  const fecharDetalhes = () => {
+    setSelectedVaccine(null);
+    setAbrirReforco(false);
   };
 
   return (
@@ -121,7 +175,9 @@ export default function VaccinesPage() {
               key={vaccine.id}
               vaccine={vaccine}
               onView={setSelectedVaccine}
-              onDelete={handleDelete}
+              onReforco={isVet ? handleReforco : undefined}
+              onConfirmar={isVet ? handleConfirmar : undefined}
+              onIniciar={isVet ? handleIniciar : undefined}
             />
           ))}
         </div>
@@ -133,8 +189,12 @@ export default function VaccinesPage() {
 
       <VaccineFormModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={fecharForm}
         onCreated={handleCreated}
+        onUpdated={handleUpdated}
+        vaccineParaEditar={vaccineParaEditar}
+        vaccineParaAplicar={vaccineParaAplicar}
+        onAplicada={handleAplicada}
         petId={petId}
         petName={petName}
         isVet={isVet}
@@ -143,11 +203,13 @@ export default function VaccinesPage() {
 
       <VaccineDetailsModal
         isOpen={selectedVaccine !== null}
-        onClose={() => setSelectedVaccine(null)}
+        onClose={fecharDetalhes}
         vaccine={selectedVaccine}
         podeRegistrarReforco={isVet}
+        abrirFormReforco={abrirReforco}
         aplicadoPorPadrao={user?.name ?? ""}
         onReforcoAdded={handleReforcoAdded}
+        onEditar={handleEditar}
       />
     </ProntuarioLayout>
   );
