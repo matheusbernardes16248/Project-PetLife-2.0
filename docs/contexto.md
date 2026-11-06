@@ -1105,7 +1105,21 @@ APIs consumidas: `GET /api/pets/shared`, rotas de compartilhamento (`/api/shares
 
 Figura 17 – Pacientes do veterinário e vínculo por código
 
-> **A incluir:** telas de **Relatórios** (RF-11) e **Agenda do Veterinário** (RF-07).
+#### Agenda do Veterinário
+
+Calendário com as consultas e vacinas dos pacientes do veterinário, nas visões Mês, Semana e Dia, com legenda de cores por status (Solicitada, Confirmada, Realizada, Não compareceu e Vacina) e a opção de mostrar a rotina registrada pelos tutores. Pelo botão **Novo agendamento**, o veterinário agenda uma **consulta** (paciente, data e horário; ela já fica confirmada) ou uma **vacina** (paciente, vacina, data e horário). Ao abrir uma consulta **solicitada** pelo tutor, ele pode **confirmar** ou **recusar** o pedido, e o tutor é avisado. Consultas canceladas saem da agenda.
+
+> Esta tela não foi prototipada no Figma; a figura foi produzida seguindo o mesmo padrão visual das demais telas do veterinário.
+
+Requisitos associados: RF-07: O sistema deve permitir o gerenciamento completo de agendamentos no calendário, incluindo consultas e rotinas com suporte a recorrência automática.
+
+APIs consumidas: `GET /api/pets/shared`, `GET /api/consultas`, `GET /api/vaccines`, `GET /api/EventosRotina/pet/{id}`, `POST /api/consultas`, `PUT /api/consultas/{id}` (confirmar ou recusar), `POST /api/vaccines`.
+
+![Agenda do veterinário, novo agendamento e pedido do tutor](<img/telas/18-agenda-vet.png>)
+
+Figura 18 – Agenda do veterinário, novo agendamento e confirmação de pedido do tutor
+
+> **A incluir:** tela de **Relatórios** (RF-11).
 
 ### 6.2. Wireframes Web:
 
