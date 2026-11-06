@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarDays, PawPrint, Plus, Stethoscope } from "lucide-react";
+import { CalendarDays, PawPrint, Plus, Stethoscope, Syringe } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import VetLayout from "../../components/layout/VetLayout";
 import { Modal } from "../../components/Modal";
+import { fetchVaccinesByPet } from "../../services/vaccineService";
+import { criarVacinaComHora, type VacinaComHora } from "../../services/agendaService";
 import ConsultaFormModal from "../../components/prontuario/ConsultaFormModal";
 import AgendaGrade, {
   formatarData,
@@ -14,13 +16,16 @@ import {
   fetchConsultasByPet,
   formatConsultaDate,
   formatConsultaValor,
+  updateConsulta,
+  createConsulta,
 } from "../../services/consultaService";
+import { getApiErrorMessage } from "../../utils/apiError";
 import {
   buscarPacientesDoVet,
   buscarRotinaDoPet,
 } from "../../services/vetAgendaService";
 import type { EventoRotina } from "../../services/eventoRotinaService";
-import type { Consulta, SharedPet, StatusConsulta } from "../../types";
+import type { Consulta, SharedPet, StatusConsulta, Vaccine } from "../../types";
 import calendario from "../tutor/CalendarPage.module.css";
 import styles from "./VetAgendaPage.module.css";
 
@@ -66,16 +71,29 @@ export default function VetAgendaPage() {
 
   const [pacientes, setPacientes] = useState<SharedPet[]>([]);
   const [consultas, setConsultas] = useState<Consulta[]>([]);
+  const [vacinas, setVacinas] = useState<Vaccine[]>([]);
   const [rotina, setRotina] = useState<RotinaDoPaciente[]>([]);
   const [mostrarRotina, setMostrarRotina] = useState(false);
   const [erro, setErro] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  // Consulta confirmada que o vet vai atender (mesmo formulário do prontuário).
+  const [consultaParaAtender, setConsultaParaAtender] = useState<Consulta | null>(null);
   const [versao, setVersao] = useState(0);
 
   const [consultaAberta, setConsultaAberta] = useState<Consulta | null>(null);
   const [rotinaAberta, setRotinaAberta] = useState<RotinaDoPaciente | null>(null);
   const [escolhendoPaciente, setEscolhendoPaciente] = useState(false);
   const [pacienteEscolhido, setPacienteEscolhido] = useState("");
-  const [formularioAberto, setFormularioAberto] = useState(false);
+  // Novo agendamento do vet: consulta (pet, data, hora) ou vacina (vacina, data, hora).
+  const [tipoNovo, setTipoNovo] = useState<"consulta" | "vacina">("consulta");
+  const [dataNova, setDataNova] = useState("");
+  const [horaNova, setHoraNova] = useState("");
+  const [nomeVacina, setNomeVacina] = useState("");
+  const [salvandoNovo, setSalvandoNovo] = useState(false);
+  const [erroNovo, setErroNovo] = useState("");
+  const [respondendo, setRespondendo] = useState(false);
+  const [perguntandoRecusa, setPerguntandoRecusa] = useState(false);
+  const [erroConfirmar, setErroConfirmar] = useState("");
 
   // Pacientes + consultas de cada um.
   useEffect(() => {
@@ -83,16 +101,22 @@ export default function VetAgendaPage() {
       const lista = await buscarPacientesDoVet();
       setPacientes(lista);
 
-      const respostas = await Promise.allSettled(
-        lista.map((pet) => fetchConsultasByPet(pet.id))
-      );
+      const [respostas, respostasVacinas] = await Promise.all([
+        Promise.allSettled(lista.map((pet) => fetchConsultasByPet(pet.id))),
+        Promise.allSettled(lista.map((pet) => fetchVaccinesByPet(pet.id))),
+      ]);
       setConsultas(
         respostas.flatMap((r) => (r.status === "fulfilled" ? r.value : []))
+      );
+      setVacinas(
+        respostasVacinas.flatMap((r) => (r.status === "fulfilled" ? r.value : []))
       );
       setErro(false);
     }
 
-    carregar().catch(() => setErro(true));
+    carregar()
+      .catch(() => setErro(true))
+      .finally(() => setCarregando(false));
   }, [versao]);
 
   // Rotina dos pacientes: só é buscada quando o filtro está ligado.
@@ -115,16 +139,46 @@ export default function VetAgendaPage() {
 
   const paciente = (petId: string) => pacientes.find((p) => p.id === petId);
 
+  // Consultas canceladas (inclusive pedidos recusados) saem da agenda do vet.
+  const consultasAtivas = consultas.filter((c) => c.status !== "CANCELADA");
+
   const itens: ItemDaGrade[] = [
-    ...consultas.map((c): ItemDaGrade => ({
+    ...consultasAtivas.map((c): ItemDaGrade => ({
       chave: "consulta-" + c.id,
       data: (c.data ?? "").split("T")[0],
       hora: c.hora ?? "",
       titulo: paciente(c.pet_id)?.nome ?? "Paciente",
       classeCor: corDoStatus[c.status] ?? styles.chipConfirmada,
       icone: <Stethoscope size={12} />,
-      aoClicar: () => setConsultaAberta(c),
+      aoClicar: () => abrirConsulta(c),
     })),
+    // Vacinas dos pacientes: no dia da aplicação e, se tiver, no dia do reforço.
+    ...vacinas.flatMap((v): ItemDaGrade[] => {
+      const nome = paciente(v.pet_id)?.nome ?? "Paciente";
+      const abrir = () => navigate(`/vet/pacientes/${v.pet_id}/vacinas`);
+      const lista: ItemDaGrade[] = [
+        {
+          chave: "vacina-" + v.id,
+          data: (v.data_aplicacao ?? "").split("T")[0],
+          hora: (v as VacinaComHora).hora ?? "",
+          titulo: `Vacina ${v.tipo} ${nome}`,
+          classeCor: styles.chipVacina,
+          icone: <Syringe size={12} />,
+          aoClicar: abrir,
+        },
+      ];
+      if (v.data_proxima_dose) {
+        lista.push({
+          chave: "reforco-" + v.id,
+          data: v.data_proxima_dose.split("T")[0],
+          titulo: `Reforço ${v.tipo} ${nome}`,
+          classeCor: styles.chipVacina,
+          icone: <Syringe size={12} />,
+          aoClicar: abrir,
+        });
+      }
+      return lista;
+    }),
     ...rotina.map((r): ItemDaGrade => {
       const nomeTipo = nomesTipos[r.tipo.toLowerCase()] ?? r.tipo;
       const nome = paciente(r.petId)?.nome;
@@ -146,20 +200,118 @@ export default function VetAgendaPage() {
 
   function abrirRegistro() {
     setPacienteEscolhido(pacientes.length > 0 ? pacientes[0].id : "");
+    setTipoNovo("consulta");
+    setDataNova("");
+    setHoraNova("");
+    setNomeVacina("");
+    setErroNovo("");
     setEscolhendoPaciente(true);
   }
 
-  function continuarRegistro() {
-    if (!pacienteEscolhido) return;
-    setEscolhendoPaciente(false);
-    setFormularioAberto(true);
+  async function salvarNovo() {
+    const pet = paciente(pacienteEscolhido);
+    if (!pet || !user?.id) return;
+
+    if (tipoNovo === "consulta" && (!dataNova || !horaNova)) {
+      setErroNovo("Escolha a data e o horário da consulta.");
+      return;
+    }
+    if (tipoNovo === "vacina" && (!nomeVacina.trim() || !dataNova || !horaNova)) {
+      setErroNovo("Preencha a vacina, a data e o horário.");
+      return;
+    }
+
+    setSalvandoNovo(true);
+    setErroNovo("");
+    try {
+      if (tipoNovo === "consulta") {
+        // Marcada pelo próprio vet: já fica confirmada; o tutor é avisado.
+        await createConsulta({
+          pet_id: pet.id,
+          tutor_id: pet.tutor_id ?? null,
+          veterinario_id: user.id,
+          autor_id: user.id,
+          origem_registro: "VETERINARIO",
+          tipo_atendimento: "Rotina",
+          data: dataNova,
+          hora: horaNova,
+          status: "CONFIRMADA",
+        });
+      } else {
+        // Data e hora ainda não chegaram: "Agendada". Já passaram: "Concluída".
+        const aindaVai = new Date(`${dataNova}T${horaNova}:00`).getTime() > Date.now();
+        await criarVacinaComHora({
+          pet_id: pet.id,
+          veterinario_id: user.id,
+          tipo: nomeVacina.trim(),
+          data_aplicacao: dataNova,
+          hora: horaNova,
+          situacao: aindaVai ? "Agendada" : "Concluída",
+          origem_registro: "VETERINARIO",
+          alerta_reforco: true,
+        });
+      }
+      setEscolhendoPaciente(false);
+      setVersao((v) => v + 1);
+    } catch (err) {
+      setErroNovo(getApiErrorMessage(err, "Não foi possível salvar. Tente novamente."));
+    } finally {
+      setSalvandoNovo(false);
+    }
+  }
+
+  // Consulta confirmada com este vet: ele pode iniciar o atendimento por aqui.
+  const podeAtender =
+    !!consultaAberta &&
+    consultaAberta.status === "CONFIRMADA" &&
+    !!user?.id &&
+    consultaAberta.veterinario_id === user.id;
+
+  function atenderConsulta() {
+    if (!consultaAberta) return;
+    setConsultaParaAtender(consultaAberta);
+    abrirConsulta(null);
+  }
+
+  // O vet confirma ou recusa o pedido do tutor feito com ele; o tutor é avisado.
+  const podeConfirmar =
+    !!consultaAberta &&
+    consultaAberta.status === "SOLICITADA" &&
+    consultaAberta.origem_registro === "TUTOR" &&
+    !!user?.id &&
+    consultaAberta.veterinario_id === user.id;
+
+  function abrirConsulta(c: Consulta | null) {
+    setErroConfirmar("");
+    setPerguntandoRecusa(false);
+    setConsultaAberta(c);
+  }
+
+  async function responderPedido(status: "CONFIRMADA" | "CANCELADA") {
+    if (!consultaAberta || !user?.id) return;
+    setRespondendo(true);
+    setErroConfirmar("");
+    try {
+      await updateConsulta(consultaAberta.id, {
+        status,
+        solicitante_id: user.id,
+      });
+      abrirConsulta(null);
+      setVersao((v) => v + 1);
+    } catch (err) {
+      setPerguntandoRecusa(false);
+      setErroConfirmar(
+        getApiErrorMessage(err, "Não foi possível responder o pedido. Tente novamente.")
+      );
+    } finally {
+      setRespondendo(false);
+    }
   }
 
   function abrirProntuario(petId: string) {
     navigate(`/vet/pacientes/${petId}/consultas`);
   }
 
-  const petDoFormulario = paciente(pacienteEscolhido);
   const petDaConsulta = consultaAberta ? paciente(consultaAberta.pet_id) : undefined;
   const petDaRotina = rotinaAberta ? paciente(rotinaAberta.petId) : undefined;
 
@@ -174,7 +326,7 @@ export default function VetAgendaPage() {
             <div>
               <h1 className={calendario.title}>Agenda</h1>
               <p className={calendario.subtitle}>
-                Consultas agendadas dos seus pacientes.
+                Consultas e vacinas dos seus pacientes.
               </p>
             </div>
           </div>
@@ -185,15 +337,17 @@ export default function VetAgendaPage() {
             onClick={abrirRegistro}
           >
             <Plus size={20} />
-            Registrar consulta
+            Novo agendamento
           </button>
         </header>
 
         {erro && (
           <p className={calendario.erro}>
-            Não foi possível carregar a agenda. Confira se o backend está rodando.
+            Não foi possível carregar a agenda. Tente novamente em instantes.
           </p>
         )}
+
+        {carregando && <p className={styles.nota}>Carregando agenda...</p>}
 
         {pedidosPendentes > 0 && (
           <p className={styles.aviso}>
@@ -223,7 +377,8 @@ export default function VetAgendaPage() {
               <span><i className={styles.chipSolicitada} /> Solicitada</span>
               <span><i className={styles.chipConfirmada} /> Confirmada</span>
               <span><i className={styles.chipRealizada} /> Realizada</span>
-              <span><i className={styles.chipCancelada} /> Cancelada / faltou</span>
+              <span><i className={styles.chipCancelada} /> Não compareceu</span>
+              <span><i className={styles.chipVacina} /> Vacina</span>
               {mostrarRotina && <span><i className={styles.chipRotina} /> Rotina do tutor</span>}
             </div>
           }
@@ -233,26 +388,77 @@ export default function VetAgendaPage() {
       {/* Detalhes da consulta */}
       <Modal
         isOpen={consultaAberta !== null}
-        onClose={() => setConsultaAberta(null)}
+        onClose={() => abrirConsulta(null)}
         title="Detalhes da consulta"
         size="sm"
         footer={
-          consultaAberta && (
+          consultaAberta && perguntandoRecusa ? (
             <div className={styles.botoes}>
               <button
                 type="button"
                 className={styles.btnSecundario}
-                onClick={() => setConsultaAberta(null)}
+                onClick={() => setPerguntandoRecusa(false)}
+                disabled={respondendo}
               >
-                Fechar
+                Voltar
               </button>
               <button
                 type="button"
-                className={styles.btnPrincipal}
+                className={styles.btnRecusar}
+                onClick={() => responderPedido("CANCELADA")}
+                disabled={respondendo}
+              >
+                {respondendo ? "Recusando..." : "Sim, recusar"}
+              </button>
+            </div>
+          ) : consultaAberta && (
+            <div className={styles.botoes}>
+              {/* Com Confirmar/Recusar, o X do topo fecha; assim os botões cabem numa linha. */}
+              {!podeConfirmar && (
+                <button
+                  type="button"
+                  className={styles.btnSecundario}
+                  onClick={() => abrirConsulta(null)}
+                >
+                  Fechar
+                </button>
+              )}
+              <button
+                type="button"
+                className={podeConfirmar || podeAtender ? styles.btnSecundario : styles.btnPrincipal}
                 onClick={() => abrirProntuario(consultaAberta.pet_id)}
               >
                 Abrir prontuário
               </button>
+              {podeAtender && (
+                <button
+                  type="button"
+                  className={styles.btnPrincipal}
+                  onClick={atenderConsulta}
+                >
+                  Iniciar atendimento
+                </button>
+              )}
+              {podeConfirmar && (
+                <button
+                  type="button"
+                  className={styles.btnRecusar}
+                  onClick={() => setPerguntandoRecusa(true)}
+                  disabled={respondendo}
+                >
+                  Recusar
+                </button>
+              )}
+              {podeConfirmar && (
+                <button
+                  type="button"
+                  className={styles.btnPrincipal}
+                  onClick={() => responderPedido("CONFIRMADA")}
+                  disabled={respondendo}
+                >
+                  {respondendo ? "Confirmando..." : "Confirmar consulta"}
+                </button>
+              )}
             </div>
           )
         }
@@ -286,6 +492,18 @@ export default function VetAgendaPage() {
                   : "Outro veterinário"}
             </dd>
           </dl>
+        )}
+        {podeConfirmar && !erroConfirmar && (
+          <p className={styles.nota}>
+            {perguntandoRecusa
+              ? "Recusar este pedido? A consulta fica cancelada e o tutor é avisado."
+              : "Pedido feito pelo tutor com você. Ao confirmar ou recusar, o tutor é avisado."}
+          </p>
+        )}
+        {erroConfirmar && (
+          <p className={styles.nota} role="alert">
+            {erroConfirmar}
+          </p>
         )}
       </Modal>
 
@@ -337,11 +555,11 @@ export default function VetAgendaPage() {
         )}
       </Modal>
 
-      {/* Passo 1 do registro: escolher o paciente */}
+      {/* Novo agendamento: consulta (pet, data, hora) ou vacina (vacina, data, hora) */}
       <Modal
         isOpen={escolhendoPaciente}
         onClose={() => setEscolhendoPaciente(false)}
-        title="Registrar consulta"
+        title="Novo Agendamento"
         size="sm"
         footer={
           <div className={styles.botoes}>
@@ -349,16 +567,17 @@ export default function VetAgendaPage() {
               type="button"
               className={styles.btnSecundario}
               onClick={() => setEscolhendoPaciente(false)}
+              disabled={salvandoNovo}
             >
               Cancelar
             </button>
             <button
               type="button"
               className={styles.btnPrincipal}
-              onClick={continuarRegistro}
-              disabled={!pacienteEscolhido}
+              onClick={salvarNovo}
+              disabled={!pacienteEscolhido || salvandoNovo}
             >
-              Continuar
+              {salvandoNovo ? "Salvando..." : "Salvar"}
             </button>
           </div>
         }
@@ -368,36 +587,91 @@ export default function VetAgendaPage() {
             Você ainda não tem pacientes. Peça ao tutor o código de compartilhamento.
           </p>
         ) : (
-          <label className={styles.campo}>
-            Paciente
-            <select
-              value={pacienteEscolhido}
-              onChange={(e) => setPacienteEscolhido(e.target.value)}
-            >
-              {pacientes.map((pet) => (
-                <option key={pet.id} value={pet.id}>
-                  {pet.nome}
-                  {pet.tutor_nome ? ` (tutor: ${pet.tutor_nome})` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className={styles.formulario}>
+            <label className={styles.campo}>
+              Tipo
+              <select
+                value={tipoNovo}
+                onChange={(e) => setTipoNovo(e.target.value as "consulta" | "vacina")}
+              >
+                <option value="consulta">Consulta</option>
+                <option value="vacina">Vacina</option>
+              </select>
+            </label>
+
+            <label className={styles.campo}>
+              Paciente
+              <select
+                value={pacienteEscolhido}
+                onChange={(e) => setPacienteEscolhido(e.target.value)}
+              >
+                {pacientes.map((pet) => (
+                  <option key={pet.id} value={pet.id}>
+                    {pet.nome}
+                    {pet.tutor_nome ? ` (tutor: ${pet.tutor_nome})` : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {tipoNovo === "vacina" && (
+              <label className={styles.campo}>
+                Vacina
+                <input
+                  type="text"
+                  value={nomeVacina}
+                  onChange={(e) => setNomeVacina(e.target.value)}
+                  placeholder="Ex: V10 (Polivalente)"
+                />
+              </label>
+            )}
+
+            <label className={styles.campo}>
+              Data
+              <input
+                type="date"
+                value={dataNova}
+                onChange={(e) => setDataNova(e.target.value)}
+              />
+            </label>
+
+            <label className={styles.campo}>
+              Horário
+              <input
+                type="time"
+                value={horaNova}
+                onChange={(e) => setHoraNova(e.target.value)}
+              />
+            </label>
+
+            <p className={styles.nota}>
+              {tipoNovo === "consulta"
+                ? "A consulta já fica confirmada e aparece no prontuário e na agenda do tutor, que é avisado."
+                : "A vacina aparece no prontuário e na agenda do tutor, que é avisado."}
+            </p>
+
+            {erroNovo && (
+              <p className={styles.nota} role="alert">
+                {erroNovo}
+              </p>
+            )}
+          </div>
         )}
       </Modal>
 
-      {/* Passo 2: o mesmo formulário completo do prontuário */}
-      {petDoFormulario && (
+      {/* Atender a consulta confirmada: o mesmo formulário do prontuário (modo iniciar) */}
+      {consultaParaAtender && (
         <ConsultaFormModal
-          isOpen={formularioAberto}
-          onClose={() => setFormularioAberto(false)}
-          onCreated={(_consulta, abrirTratamento) => {
+          isOpen={consultaParaAtender !== null}
+          onClose={() => setConsultaParaAtender(null)}
+          onCreated={() => setVersao((v) => v + 1)}
+          onUpdated={() => {
+            setConsultaParaAtender(null);
             setVersao((v) => v + 1);
-            if (abrirTratamento) {
-              navigate(`/vet/pacientes/${petDoFormulario.id}/tratamentos`);
-            }
           }}
-          petId={petDoFormulario.id}
-          petName={petDoFormulario.nome}
+          consultaParaIniciar={consultaParaAtender}
+          petId={consultaParaAtender.pet_id}
+          petName={paciente(consultaParaAtender.pet_id)?.nome}
           isVet={true}
           userId={user?.id}
         />

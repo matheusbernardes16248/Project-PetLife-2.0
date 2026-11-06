@@ -116,7 +116,10 @@
 }
 
 .viewBtn,
-.deleteBtn {
+.deleteBtn,
+.acceptBtn,
+.rejectBtn,
+.startBtn {
   flex: 1;
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
@@ -127,6 +130,26 @@
   font-weight: var(--font-weight-primary);
   cursor: pointer;
   transition: background-color 0.15s ease;
+}
+
+.acceptBtn,
+.startBtn {
+  background-color: var(--color-purple-medium, #7c3aed);
+  border-color: transparent;
+  color: var(--color-white);
+}
+
+.acceptBtn:hover,
+.startBtn:hover {
+  filter: brightness(0.95);
+}
+
+.rejectBtn {
+  color: var(--color-danger);
+}
+
+.rejectBtn:hover {
+  background-color: #fef2f2;
 }
 
 .viewBtn {

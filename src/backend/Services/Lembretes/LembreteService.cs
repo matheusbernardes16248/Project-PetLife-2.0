@@ -1,12 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using PetLife.Api.Data;
+using PetLife.Api.Models;
 
 namespace PetLife.Api.Services
 {
     // Lembretes automáticos (RF-10):
     // - vacina com a próxima dose nos próximos 7 dias -> avisa o tutor
     // - evento de rotina nas próximas 24 horas -> avisa o dono do evento
-    // Cada vacina ou evento só gera um lembrete.
+    // - consulta confirmada: no dia -> avisa o tutor; na hora anterior -> avisa o vet
+    // Cada lembrete (por tipo + referência) só é criado uma vez.
     public class LembreteService(ApplicationDbContext context, INotificacaoService notificacaoService)
     {
         private readonly ApplicationDbContext _context = context;
@@ -90,6 +92,68 @@ namespace PetLife.Api.Services
                     "lembrete_evento",
                     evento.Id);
                 criados++;
+            }
+
+            // ---------- Consultas confirmadas ----------
+            // A consulta guarda Data ("2026-11-20") e Hora ("14:30") em horário
+            // local (America/Sao_Paulo). Avisamos o tutor no dia da consulta e o
+            // veterinário na hora que antecede o atendimento. Como o job roda de
+            // hora em hora, o "1h antes" cai na janela de execução (aproximado).
+            var agoraLocal = TimeZoneInfo.ConvertTimeFromUtc(agoraUtc, fusoBrasil);
+            var consultas = await _context.Consultas
+                .Where(c => c.Status == StatusConsulta.CONFIRMADA)
+                .Select(c => new { c.Id, c.PetId, c.VeterinarioId, c.Data, c.Hora, c.TipoAtendimento })
+                .ToListAsync();
+
+            foreach (var consulta in consultas)
+            {
+                var dataParte = (consulta.Data ?? string.Empty).Split('T')[0];
+                if (!DateTime.TryParse(dataParte, out var dataConsulta))
+                    continue;
+
+                var pet = await NotificacaoHelper.NomeDoPetAsync(_context, consulta.PetId);
+
+                // Tutor: lembrete no dia da consulta.
+                if (dataConsulta.Date == hoje)
+                {
+                    var tutorId = await NotificacaoHelper.TutorDoPetAsync(_context, consulta.PetId);
+                    if (!string.IsNullOrEmpty(tutorId)
+                        && !await JaFoiAvisado(tutorId, "lembrete_consulta_dia", consulta.Id))
+                    {
+                        var horaTexto = string.IsNullOrWhiteSpace(consulta.Hora) ? "" : " às " + consulta.Hora;
+                        await NotificacaoHelper.NotificarAsync(
+                            _notificacaoService,
+                            tutorId,
+                            "Consulta hoje",
+                            "A consulta de " + pet + " é hoje" + horaTexto + ".",
+                            "lembrete_consulta_dia",
+                            consulta.Id);
+                        criados++;
+                    }
+                }
+
+                // Veterinário: lembrete na hora que antecede a consulta.
+                if (!string.IsNullOrWhiteSpace(consulta.VeterinarioId)
+                    && !string.IsNullOrWhiteSpace(consulta.Hora)
+                    && TimeSpan.TryParse(consulta.Hora, out var horaConsulta))
+                {
+                    var inicioConsulta = dataConsulta.Date + horaConsulta;
+                    var minutosAte = (inicioConsulta - agoraLocal).TotalMinutes;
+
+                    // Janela: falta no máximo 60 min e a consulta ainda não começou.
+                    if (minutosAte > 0 && minutosAte <= 60
+                        && !await JaFoiAvisado(consulta.VeterinarioId, "lembrete_consulta_hora", consulta.Id))
+                    {
+                        await NotificacaoHelper.NotificarAsync(
+                            _notificacaoService,
+                            consulta.VeterinarioId,
+                            "Consulta em breve",
+                            "Você tem uma consulta de " + pet + " às " + consulta.Hora + ".",
+                            "lembrete_consulta_hora",
+                            consulta.Id);
+                        criados++;
+                    }
+                }
             }
 
             return criados;

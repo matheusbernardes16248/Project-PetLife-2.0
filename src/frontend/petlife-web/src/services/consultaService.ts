@@ -73,6 +73,12 @@ export interface UpdateConsultaPayload {
   tipo_atendimento?: string | null;
   motivo?: string | null;
   status?: StatusConsulta;
+  descricao_clinica?: string | null;
+  peso_kg?: number | null;
+  temperatura_c?: number | null;
+  diagnostico?: string | null;
+  conduta?: string | null;
+  retorno_previsto?: string | null;
   observacoes?: string | null;
   valor?: number | null;
 }

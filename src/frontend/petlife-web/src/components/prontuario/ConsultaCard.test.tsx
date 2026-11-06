@@ -42,4 +42,66 @@ describe("ConsultaCard", () => {
     render(<ConsultaCard consulta={consulta} />);
     expect(screen.queryByRole("button", { name: "Excluir" })).not.toBeInTheDocument();
   });
+
+  it("oculta o selo de status quando showStatus é false", () => {
+    render(<ConsultaCard consulta={consulta} showStatus={false} />);
+    expect(screen.queryByText("Realizada")).not.toBeInTheDocument();
+    // o restante do card continua visível
+    expect(screen.getByText("Consulta de rotina")).toBeInTheDocument();
+  });
+
+  it("sobrescreve o texto do selo com statusLabel", () => {
+    const solicitada: Consulta = { ...consulta, status: "SOLICITADA" };
+    render(
+      <ConsultaCard
+        consulta={solicitada}
+        statusLabel="Aguardando confirmação"
+      />,
+    );
+    expect(screen.getByText("Aguardando confirmação")).toBeInTheDocument();
+    expect(screen.queryByText("Solicitada")).not.toBeInTheDocument();
+  });
+
+  it("mostra aceitar/recusar apenas em consulta SOLICITADA e dispara os callbacks", async () => {
+    const user = userEvent.setup();
+    const onAccept = vi.fn();
+    const onReject = vi.fn();
+    const solicitada: Consulta = { ...consulta, status: "SOLICITADA" };
+    render(
+      <ConsultaCard
+        consulta={solicitada}
+        onAccept={onAccept}
+        onReject={onReject}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Aceitar" }));
+    expect(onAccept).toHaveBeenCalledWith(solicitada);
+
+    await user.click(screen.getByRole("button", { name: "Recusar" }));
+    expect(onReject).toHaveBeenCalledWith(solicitada);
+  });
+
+  it("não mostra aceitar/recusar fora do status SOLICITADA", () => {
+    // a consulta base é REALIZADA
+    render(
+      <ConsultaCard consulta={consulta} onAccept={vi.fn()} onReject={vi.fn()} />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Aceitar" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Recusar" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("mostra iniciar apenas em consulta CONFIRMADA e dispara o callback", async () => {
+    const user = userEvent.setup();
+    const onStart = vi.fn();
+    const confirmada: Consulta = { ...consulta, status: "CONFIRMADA" };
+    render(<ConsultaCard consulta={confirmada} onStart={onStart} />);
+
+    await user.click(screen.getByRole("button", { name: "Iniciar" }));
+    expect(onStart).toHaveBeenCalledWith(confirmada);
+  });
 });

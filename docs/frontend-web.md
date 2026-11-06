@@ -102,7 +102,11 @@ Abaixo estão detalhadas as telas chaves desenvolvidas para os dois perfis da ap
 
 ## 2.2. Rotas e Estado de Autenticação
 
-[Descreva como o aplicativo lida com autenticação. Explique se há um contexto de autenticação global para guardar o JWT gerado no backend, como o guardião de rotas (Route Guards) protege as páginas privadas de usuários sem login e como os dados são retidos no navegador (ex: localStorage, sessionStorage).]
+A autenticação é centralizada no `AuthContext`, disponibilizado globalmente pelo `AuthProvider`. Após o login, o context mantém os dados do usuário e salva o JWT retornado pelo backend em `localStorage`, na chave `petlife_token`. Assim, o token permanece disponível após a atualização ou reabertura da página.
+
+O componente `AuthHandler`, que envolve as rotas, verifica a sessão na inicialização. Sem token, permite acesso às páginas públicas (início, cadastro, login e recuperação de senha) e redireciona as demais para `/login`. Com token, consulta `/api/users/me` para validar a sessão e recuperar o usuário; se a validação falhar, encerra a sessão removendo o token e redireciona para o login quando a página for privada. Também direciona usuários para a área correspondente ao perfil (tutor ou veterinário) e impede que acessem a área do outro perfil.
+
+O client Axios lê `petlife_token` do `localStorage` e o envia no cabeçalho `Authorization` das requisições. Ao sair, o contexto limpa o estado do usuário e remove o token.
 
 ---
 
@@ -180,7 +184,7 @@ export default api;
 
 ### 2. Camada de Serviços por Domínio (`src/services/`)
 
-Para desacoplar as telas e componentes visuais das regras de transporte e contratos da API, o projeto organiza as chamadas em módulos de serviços dedicados (`petService.ts`, `vetPatientsService.ts`, `tutorHomeService.ts`, `vetHomeService.ts`, `consultaService.ts`, etc.). 
+Para desacoplar as telas e componentes visuais das regras de transporte e contratos da API, o projeto organiza as chamadas em módulos de serviços dedicados (`petService.ts`, `vetPatientsService.ts`, `tutorHomeService.ts`, `vetHomeService.ts`, `consultaService.ts`, etc.).
 
 Exemplo prático de serviço assíncrono consumindo o cliente centralizado (`src/services/vetPatientsService.ts`):
 
@@ -204,7 +208,9 @@ export interface VetPatientItem {
 export async function fetchVetPatients(): Promise<VetPatientItem[]> {
   const [petsRes, consultasRes] = await Promise.all([
     api.get<SharedPet[]>("/api/pets/shared"),
-    api.get<Consulta[]>("/api/consultas").catch(() => ({ data: [] as Consulta[] })),
+    api
+      .get<Consulta[]>("/api/consultas")
+      .catch(() => ({ data: [] as Consulta[] })),
   ]);
 
   const sharedPets = petsRes.data ?? [];
@@ -253,6 +259,11 @@ _(Esta seção atende diretamente à rubrica **H37c**)_
 
 | Componente Web / Página        | Tipo de Teste         | Cenário de Teste Validado                                                                                                                                      |   Status da Suíte    |
 | :----------------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------: |
+| **`RegisterPage`**             | Integração            | Cadastra usuário e segue para seleção de perfil                                                                                                                | ✔️ Passou (1 teste)  |
+| **`LoginPage`**                | Integração            | Faz login e direciona usuário sem perfil selecionado                                                                                                           | ✔️ Passou (1 teste)  |
+| **`RegisterRole`**             | Integração            | Seleciona Tutor e abre a área do tutor                                                                                                                         | ✔️ Passou (1 teste)  |
+| **`SearchPage` (Tutor)**       | Integração            | Pesquisa veterinários e atualiza os resultados                                                                                                                 | ✔️ Passou (1 teste)  |
+| **`ProfilePage`**              | Integração            | Salva dados do perfil do tutor                                                                                                                                 | ✔️ Passou (1 teste)  |
 | **`TutorHomePage`**            | Unitário / Integração | Renderização de sidebar, saudação personalizada, badge de notificações, card de destaque do pet e feeds de alertas e atualizações                              | ✔️ Passou (6 testes) |
 | **`VetHomePage`**              | Unitário / Integração | Exibição de cabeçalho com CRMV, estatística total de pacientes sob cuidados, barra de busca com filtragem dinâmica e listagem de pacientes                     | ✔️ Passou (7 testes) |
 | **`VetPatientsPage`**          | Unitário / Integração | Tabela de pacientes com busca por nome/espécie/tutor, link para prontuário, abertura e validação de modal com código de compartilhamento e tratamento de erros | ✔️ Passou (7 testes) |

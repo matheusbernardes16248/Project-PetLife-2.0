@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, PawPrint, Plus, Stethoscope } from "lucide-react";
+import { CalendarDays, PawPrint, Plus, Stethoscope, Syringe } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import TutorLayout from "../../components/layout/TutorLayout";
 import NewEventModal, {
@@ -15,16 +15,18 @@ import {
   type EventoRotina,
 } from "../../services/eventoRotinaService";
 import { fetchConsultasByPet } from "../../services/consultaService";
+import { fetchVaccinesByPet } from "../../services/vaccineService";
 import {
   buscarVeterinariosDosPets,
+  type VacinaComHora,
   type VeterinariosPorPet,
 } from "../../services/agendaService";
-import type { Consulta, Pet } from "../../types";
+import type { Consulta, Pet, Vaccine } from "../../types";
 import styles from "./CalendarPage.module.css";
 
 // Página da Agenda do tutor: mostra os agendamentos de rotina
-// (vacina, vermífugo, tosa...) e as consultas dos pets no mesmo lugar,
-// nas visões Mês, Semana e Dia.
+// (vermífugo, tosa...), as consultas e as vacinas dos pets no mesmo lugar,
+// nas visões Mês, Semana e Dia. Consultas e vacinas são as mesmas do prontuário.
 
 const nomesTipos: Record<string, string> = {
   vacina: "Vacina",
@@ -52,6 +54,15 @@ type ItemDaAgenda =
       tipo: string;
       origem: "consulta";
       consulta: Consulta;
+    }
+  | {
+      chave: string;
+      data: string;
+      hora: string;
+      titulo: string;
+      tipo: string;
+      origem: "vacina";
+      vacina: Vaccine;
     };
 
 function formatarHora(data: Date) {
@@ -70,13 +81,36 @@ function corDoItem(tipo: string) {
   if (t === "vacina") return styles.eventVacina;
   if (t === "vermifugo") return styles.eventVermifugo;
   if (t === "antipulgas") return styles.eventAntipulgas;
+  if (t === "tosa") return styles.eventTosa;
   return styles.eventConsulta;
 }
+
+// Agendamento cancelado (consulta ou rotina) fica apagado e riscado na grade.
+function classeDoItem(item: ItemDaAgenda) {
+  const cancelado =
+    (item.origem === "consulta" &&
+      (item.consulta.status === "CANCELADA" || item.consulta.status === "NAO_COMPARECEU")) ||
+    (item.origem === "rotina" && item.original.status === "cancelado");
+  return corDoItem(item.tipo) + (cancelado ? " " + styles.eventCancelado : "");
+}
+
+const legenda = [
+  { classe: styles.eventConsulta, nome: "Consulta" },
+  { classe: styles.eventVacina, nome: "Vacina" },
+  { classe: styles.eventVermifugo, nome: "Vermífugo" },
+  { classe: styles.eventAntipulgas, nome: "Antipulgas" },
+  { classe: styles.eventTosa, nome: "Tosa" },
+];
 
 // A consulta guarda a data ("2026-11-03") e a hora ("14:30") separadas e já
 // no horário local, então basta pegar a parte da data — sem conversão de fuso.
 function dataDaConsulta(consulta: Consulta) {
   return (consulta.data ?? "").split("T")[0];
+}
+
+// Vacinas também guardam só a data ("2026-11-03"), sem hora.
+function soData(texto?: string | null) {
+  return (texto ?? "").split("T")[0];
 }
 
 export default function CalendarPage() {
@@ -85,9 +119,11 @@ export default function CalendarPage() {
   const [pets, setPets] = useState<Pet[]>([]);
   const [veterinarios, setVeterinarios] = useState<VeterinariosPorPet>({});
   const [erro, setErro] = useState(false);
+  const [carregando, setCarregando] = useState(true);
   const [modalAberto, setModalAberto] = useState(false);
   const [eventoEditando, setEventoEditando] = useState<EventoParaEditar | undefined>(undefined);
   const [consultaEditando, setConsultaEditando] = useState<Consulta | undefined>(undefined);
+  const [vacinaEditando, setVacinaEditando] = useState<Vaccine | undefined>(undefined);
   const [versao, setVersao] = useState(0);
 
   useEffect(() => {
@@ -111,11 +147,15 @@ export default function CalendarPage() {
       const listaPets = resPets.status === "fulfilled" ? resPets.value : [];
       setPets(listaPets);
 
-      // Consultas de cada pet (as mesmas que aparecem no prontuário).
-      const resConsultas = await Promise.allSettled(
-        listaPets.map((pet) => fetchConsultasByPet(pet.id))
-      );
+      // Consultas e vacinas de cada pet (as mesmas que aparecem no prontuário).
+      const [resConsultas, resVacinas] = await Promise.all([
+        Promise.allSettled(listaPets.map((pet) => fetchConsultasByPet(pet.id))),
+        Promise.allSettled(listaPets.map((pet) => fetchVaccinesByPet(pet.id))),
+      ]);
       const consultas = resConsultas.flatMap((r) =>
+        r.status === "fulfilled" ? r.value : []
+      );
+      const vacinas = resVacinas.flatMap((r) =>
         r.status === "fulfilled" ? r.value : []
       );
 
@@ -150,22 +190,63 @@ export default function CalendarPage() {
         };
       });
 
-      setItens([...daRotina, ...dasConsultas]);
+      // Cada vacina aparece no dia da aplicação e, se tiver, no dia do reforço.
+      const dasVacinas: ItemDaAgenda[] = vacinas.flatMap((v) => {
+        const pet = nomeDoPet(v.pet_id);
+        const comPet = (texto: string) => (pet ? texto + " " + pet : texto);
+        const lista: ItemDaAgenda[] = [
+          {
+            chave: "vacina-" + v.id,
+            data: soData(v.data_aplicacao),
+            hora: (v as VacinaComHora).hora ?? "",
+            titulo: comPet("Vacina " + v.tipo),
+            tipo: "vacina",
+            origem: "vacina",
+            vacina: v,
+          },
+        ];
+        if (v.data_proxima_dose) {
+          lista.push({
+            chave: "reforco-" + v.id,
+            data: soData(v.data_proxima_dose),
+            hora: "",
+            titulo: comPet("Reforço " + v.tipo),
+            tipo: "vacina",
+            origem: "vacina",
+            vacina: v,
+          });
+        }
+        return lista;
+      });
+
+      setItens([...daRotina, ...dasConsultas, ...dasVacinas]);
       setErro(false);
     }
 
-    carregar(user.id).catch(() => setErro(true));
+    carregar(user.id)
+      .catch(() => setErro(true))
+      .finally(() => setCarregando(false));
   }, [user?.id, versao]);
 
   function abrirNovo() {
     setEventoEditando(undefined);
     setConsultaEditando(undefined);
+    setVacinaEditando(undefined);
     setModalAberto(true);
   }
 
   function abrirItem(item: ItemDaAgenda) {
+    if (item.origem === "vacina") {
+      setEventoEditando(undefined);
+      setConsultaEditando(undefined);
+      setVacinaEditando(item.vacina);
+      setModalAberto(true);
+      return;
+    }
+
     if (item.origem === "consulta") {
       setEventoEditando(undefined);
+      setVacinaEditando(undefined);
       setConsultaEditando(item.consulta);
       setModalAberto(true);
       return;
@@ -175,6 +256,7 @@ export default function CalendarPage() {
     const quando = lerDataHora(o.dataHora);
 
     setConsultaEditando(undefined);
+    setVacinaEditando(undefined);
     setEventoEditando({
       id: o.id,
       petId: o.petId,
@@ -191,6 +273,7 @@ export default function CalendarPage() {
     setModalAberto(false);
     setEventoEditando(undefined);
     setConsultaEditando(undefined);
+    setVacinaEditando(undefined);
   }
 
   function depoisDeSalvar() {
@@ -203,9 +286,15 @@ export default function CalendarPage() {
     data: item.data,
     hora: item.hora,
     titulo: item.titulo,
-    classeCor: corDoItem(item.tipo),
+    classeCor: classeDoItem(item),
     icone:
-      item.origem === "consulta" ? <Stethoscope size={12} /> : <PawPrint size={12} />,
+      item.origem === "consulta" ? (
+        <Stethoscope size={12} />
+      ) : item.origem === "vacina" ? (
+        <Syringe size={12} />
+      ) : (
+        <PawPrint size={12} />
+      ),
     aoClicar: () => abrirItem(item),
   }));
 
@@ -220,7 +309,7 @@ export default function CalendarPage() {
             <div>
               <h1 className={styles.title}>Agenda</h1>
               <p className={styles.subtitle}>
-                Acompanhe os agendamentos e as consultas dos seus pets.
+                Acompanhe os agendamentos, as consultas e as vacinas dos seus pets.
               </p>
             </div>
           </div>
@@ -237,11 +326,27 @@ export default function CalendarPage() {
 
         {erro && (
           <p className={styles.erro}>
-            Não foi possível carregar a agenda. Confira se o backend está rodando.
+            Não foi possível carregar a agenda. Tente novamente em instantes.
           </p>
         )}
 
-        <AgendaGrade itens={itensDaGrade} />
+        {carregando && <p className={styles.carregando}>Carregando agenda...</p>}
+
+        <AgendaGrade
+          itens={itensDaGrade}
+          abaixoDaBarra={
+            <div className={styles.legenda} aria-label="Legenda">
+              {legenda.map((l) => (
+                <span key={l.nome}>
+                  <i className={l.classe} /> {l.nome}
+                </span>
+              ))}
+              <span>
+                <i className={`${styles.eventConsulta} ${styles.eventCancelado}`} /> Cancelado
+              </span>
+            </div>
+          }
+        />
       </div>
 
       {modalAberto && (
@@ -249,6 +354,7 @@ export default function CalendarPage() {
           pets={pets}
           evento={eventoEditando}
           consulta={consultaEditando}
+          vacina={vacinaEditando}
           veterinarios={veterinarios}
           aoFechar={fecharModal}
           aoSalvar={depoisDeSalvar}
