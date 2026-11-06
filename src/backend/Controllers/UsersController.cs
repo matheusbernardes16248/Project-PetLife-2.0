@@ -169,7 +169,7 @@ namespace PetLife.Api.Controllers
                 return Ok(new { Message = "Um link de redefinição foi enviado." });
             }
             string token = await _userManager.GeneratePasswordResetTokenAsync(user);
-            var callbackUrl = $"https://localhost:5173/resetpassword?user={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(user.Email))}&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
+            var callbackUrl = $"localhost:5173/reset-password?user={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(user.Email))}&token={WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token))}";
             await _mailService.SendEmailAsync(
                 toEmail: user.Email,
                 subject: "Pet Life - Redefinição de senha",
