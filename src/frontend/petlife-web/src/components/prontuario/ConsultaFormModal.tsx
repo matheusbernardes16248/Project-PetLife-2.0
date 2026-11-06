@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X, Paperclip } from "lucide-react";
 import FormSection from "./FormSection";
 import Popup from "../common/Popup";
-import { createConsulta } from "../../services/consultaService";
+import { createConsulta, updateConsulta } from "../../services/consultaService";
 import {
   createDocument,
   uploadDocumentFile,
@@ -24,6 +24,14 @@ interface ConsultaFormModalProps {
   petName?: string;
   isVet: boolean;
   userId?: string | null;
+  /**
+   * Quando informado, o modal entra em "modo iniciar": pré-preenche os dados
+   * da consulta existente e, ao salvar, atualiza-a (status -> REALIZADA) em vez
+   * de criar uma nova.
+   */
+  consultaParaIniciar?: Consulta | null;
+  /** Chamado após a consulta existente ser atualizada (modo iniciar). */
+  onUpdated?: (consulta: Consulta, abrirTratamento?: boolean) => void;
 }
 
 const STATUS_OPTIONS: { value: StatusConsulta; label: string }[] = [
@@ -48,7 +56,11 @@ export default function ConsultaFormModal({
   petName,
   isVet,
   userId,
+  consultaParaIniciar = null,
+  onUpdated,
 }: ConsultaFormModalProps) {
+  // Modo "iniciar atendimento": preencher uma consulta já confirmada.
+  const modoIniciar = Boolean(consultaParaIniciar);
   const [tipoAtendimento, setTipoAtendimento] = useState(
     isVet ? "Rotina" : "",
   );
@@ -91,7 +103,28 @@ export default function ConsultaFormModal({
   }, [isOpen, onClose]);
 
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return;
+
+    if (consultaParaIniciar) {
+      // Pré-preenche os dados já agendados; o vet completa os campos clínicos.
+      const toStr = (v?: number | null) =>
+        v === null || v === undefined ? "" : String(v);
+      setTipoAtendimento(consultaParaIniciar.tipo_atendimento ?? "");
+      setClinica(consultaParaIniciar.clinica ?? "");
+      setData((consultaParaIniciar.data ?? todayInputValue()).split("T")[0]);
+      setHora(consultaParaIniciar.hora ?? "");
+      setStatus("REALIZADA");
+      setValor(toStr(consultaParaIniciar.valor));
+      setMotivo(consultaParaIniciar.motivo ?? "");
+      setPesoKg(toStr(consultaParaIniciar.peso_kg));
+      setTemperaturaC(toStr(consultaParaIniciar.temperatura_c));
+      setDescricaoClinica(consultaParaIniciar.descricao_clinica ?? "");
+      setDiagnostico(consultaParaIniciar.diagnostico ?? "");
+      setConduta(consultaParaIniciar.conduta ?? "");
+      setRetornoPrevisto(
+        (consultaParaIniciar.retorno_previsto ?? "").split("T")[0],
+      );
+    } else {
       setTipoAtendimento(isVet ? "Rotina" : "");
       setClinica("");
       setData(todayInputValue());
@@ -105,15 +138,16 @@ export default function ConsultaFormModal({
       setDiagnostico("");
       setConduta("");
       setRetornoPrevisto("");
-      setDocTitulo("");
-      setDocTipo("Exame");
-      setDocArquivoUrl("");
-      setDocFileName("");
-      setIsUploading(false);
-      setIncluirTratamento(false);
-      setError(null);
     }
-  }, [isOpen, isVet]);
+
+    setDocTitulo("");
+    setDocTipo("Exame");
+    setDocArquivoUrl("");
+    setDocFileName("");
+    setIsUploading(false);
+    setIncluirTratamento(false);
+    setError(null);
+  }, [isOpen, isVet, consultaParaIniciar]);
 
   const handleFileSelected = async (file: File | undefined) => {
     if (!file) return;
@@ -159,26 +193,46 @@ export default function ConsultaFormModal({
     setIsSubmitting(true);
 
     try {
-      const created = await createConsulta({
-        pet_id: petId,
-        autor_id: userId ?? "",
-        tutor_id: isVet ? null : userId ?? null,
-        veterinario_id: isVet ? userId ?? null : null,
-        clinica: clinica.trim() || null,
-        data,
-        hora: hora || null,
-        tipo_atendimento: tipoAtendimento.trim(),
-        motivo: motivo.trim() || null,
-        status,
-        origem_registro: isVet ? "VETERINARIO" : "TUTOR",
-        descricao_clinica: isVet ? descricaoClinica.trim() || null : null,
-        peso_kg: isVet && pesoKg ? Number(pesoKg) : null,
-        temperatura_c: isVet && temperaturaC ? Number(temperaturaC) : null,
-        diagnostico: isVet ? diagnostico.trim() || null : null,
-        conduta: isVet ? conduta.trim() || null : null,
-        retorno_previsto: isVet ? retornoPrevisto || null : null,
-        valor: valor ? Number(valor) : null,
-      });
+      // No modo iniciar, a consulta já existe: atualizamos os dados clínicos e
+      // marcamos como REALIZADA, em vez de criar uma nova.
+      const consulta =
+        modoIniciar && consultaParaIniciar
+          ? await updateConsulta(consultaParaIniciar.id, {
+              solicitante_id: userId ?? null,
+              status: "REALIZADA",
+              clinica: clinica.trim() || null,
+              data,
+              hora: hora || null,
+              tipo_atendimento: tipoAtendimento.trim(),
+              motivo: motivo.trim() || null,
+              descricao_clinica: descricaoClinica.trim() || null,
+              peso_kg: pesoKg ? Number(pesoKg) : null,
+              temperatura_c: temperaturaC ? Number(temperaturaC) : null,
+              diagnostico: diagnostico.trim() || null,
+              conduta: conduta.trim() || null,
+              retorno_previsto: retornoPrevisto || null,
+              valor: valor ? Number(valor) : null,
+            })
+          : await createConsulta({
+              pet_id: petId,
+              autor_id: userId ?? "",
+              tutor_id: isVet ? null : userId ?? null,
+              veterinario_id: isVet ? userId ?? null : null,
+              clinica: clinica.trim() || null,
+              data,
+              hora: hora || null,
+              tipo_atendimento: tipoAtendimento.trim(),
+              motivo: motivo.trim() || null,
+              status,
+              origem_registro: isVet ? "VETERINARIO" : "TUTOR",
+              descricao_clinica: isVet ? descricaoClinica.trim() || null : null,
+              peso_kg: isVet && pesoKg ? Number(pesoKg) : null,
+              temperatura_c: isVet && temperaturaC ? Number(temperaturaC) : null,
+              diagnostico: isVet ? diagnostico.trim() || null : null,
+              conduta: isVet ? conduta.trim() || null : null,
+              retorno_previsto: isVet ? retornoPrevisto || null : null,
+              valor: valor ? Number(valor) : null,
+            });
 
       // Documento anexado (opcional): salvo automaticamente ligado à consulta.
       // Título = nome do arquivo (preenchido no upload); tipo padrão "Exame".
@@ -187,16 +241,20 @@ export default function ConsultaFormModal({
           pet_id: petId,
           usuario_id: userId ?? "",
           perfil_autor: "Veterinário",
-          consulta_id: created.id,
+          consulta_id: consulta.id,
           titulo: docTitulo.trim() || docFileName || "Documento da consulta",
           tipo_doc: docTipo.trim() || "Exame",
           arquivo_url: docArquivoUrl.trim(),
         });
       }
 
-      // Consulta já salva. Se o vet pediu tratamento, sinaliza para a página
+      // Consulta salva. Se o vet pediu tratamento, sinaliza para a página
       // abrir o modal de tratamento em seguida.
-      onCreated(created, isVet && incluirTratamento);
+      if (modoIniciar) {
+        onUpdated?.(consulta, isVet && incluirTratamento);
+      } else {
+        onCreated(consulta, isVet && incluirTratamento);
+      }
       onClose();
     } catch (err) {
       console.error("Erro ao salvar consulta:", err);
@@ -224,7 +282,11 @@ export default function ConsultaFormModal({
           <header className={styles.header}>
             <div>
               <h2 id="consulta-modal-title" className={styles.title}>
-                {isVet ? "Registrar consulta" : "Nova Consulta"}
+                {modoIniciar
+                  ? "Atendimento da consulta"
+                  : isVet
+                    ? "Registrar consulta"
+                    : "Nova Consulta"}
               </h2>
               {petName && <p className={styles.subtitle}>Pet: {petName}</p>}
             </div>
@@ -582,7 +644,9 @@ export default function ConsultaFormModal({
                   ? "Salvando..."
                   : isVet && incluirTratamento
                     ? "Salvar e adicionar tratamento"
-                    : "Salvar consulta"}
+                    : modoIniciar
+                      ? "Concluir atendimento"
+                      : "Salvar consulta"}
               </button>
             </footer>
           </form>

@@ -88,6 +88,7 @@ namespace PetLife.Api.Services
                 VeterinarioId = origem == OrigemRegistro.TUTOR || string.IsNullOrWhiteSpace(dto.VeterinarioId) ? null : dto.VeterinarioId,
                 Tipo = dto.Tipo.Trim(),
                 DataAplicacao = dto.DataAplicacao,
+                Hora = string.IsNullOrWhiteSpace(dto.Hora) ? null : dto.Hora.Trim(),
                 DataProximaDose = proximaDose,
                 ComprovanteUrl = dto.ComprovanteUrl,
                 Lote = string.IsNullOrWhiteSpace(dto.Lote) ? null : dto.Lote.Trim(),
@@ -149,6 +150,11 @@ namespace PetLife.Api.Services
                     throw new ArgumentException("A data de aplicação não pode ser vazia.", nameof(dto.DataAplicacao));
                 }
                 vaccine.DataAplicacao = dto.DataAplicacao;
+            }
+
+            if (dto.Hora != null)
+            {
+                vaccine.Hora = string.IsNullOrWhiteSpace(dto.Hora) ? null : dto.Hora.Trim();
             }
 
             if (dto.VeterinarioId != null)
