@@ -913,7 +913,7 @@ Figura 1 – Telas de login, criação de conta e escolha do perfil
 
 #### Tela de Complemento de Perfil
 
-Segundo passo do cadastro. O tutor informa nome, CPF, telefone e endereço; o veterinário informa nome, CRMV, telefone e clínica/local de atuação.
+Último passo do cadastro. O tutor informa nome, CPF, telefone e endereço; o veterinário informa nome, CRMV, telefone e clínica/local de atuação.
 
 Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
 
@@ -937,7 +937,7 @@ Figura 3 – Recuperar senha, definir nova senha e alterar senha
 
 #### Tela Inicial do Tutor
 
-Painel que reúne o **Pet do Dia** (dados, próxima vacina e medicação), os **Alertas e Lembretes** (vacinas a vencer, consultas próximas) e as **Atualizações do Veterinário** (laudos e vacinas registrados). O sino mostra as notificações não lidas.
+Painel que reúne o **Pet em destaque** (dados, próxima vacina e medicação), os **Alertas e Lembretes** (vacinas a vencer, consultas próximas) e as **Atualizações do Veterinário** (laudos e vacinas registrados). O sino mostra as notificações não lidas.
 
 Requisitos associados: RF-02, RF-03, RF-04, RF-07 e RF-10.
 
@@ -953,7 +953,7 @@ O tutor visualiza todos os seus pets e acessa o prontuário de cada um. Pelo bot
 
 Requisitos associados: RF-02: O sistema deve permitir o gerenciamento completo do cadastro de animais, armazenando informações fixas e variáveis.
 
-APIs consumidas: `GET /api/pets`, `POST /api/pets`, `PUT /api/pets/{id}`, `DELETE /api/pets/{id}` (a foto é enviada ao Cloudinary pelo backend).
+APIs consumidas: `GET /api/pets`, `POST /api/pets`, `PUT /api/pets/{id}`, `DELETE /api/pets/{id}`, `POST /api/pets/{id}/photo` (envio da foto, guardada no Cloudinary).
 
 ![Meus Pets, adicionar e editar pet](<img/telas/05-meus-pets.png>)
 
@@ -989,7 +989,7 @@ Mostra os tratamentos com dose, frequência, data de início e status (Ativo ou 
 
 Requisitos associados: RF-04: O sistema deve permitir o gerenciamento completo de tratamentos temporários, crônicos e recorrentes, incluindo a atualização do status de administração.
 
-APIs consumidas: `GET /api/treatments/pet/{id}`, `POST /api/treatments`, `PUT /api/treatments/{id}`.
+APIs consumidas: `GET /api/treatments/pet/{id}`, `POST /api/treatments`, `PUT /api/treatments/{id}`, `DELETE /api/treatments/{id}`.
 
 ![Prontuário – tratamentos e novo tratamento](<img/telas/08-prontuario-tratamentos.png>)
 
@@ -1013,7 +1013,7 @@ Repositório de exames, laudos e carteirinhas. Cada documento mostra tipo, autor
 
 Requisitos associados: RF-05: O sistema deve permitir o gerenciamento completo de um repositório digital para armazenamento de exames, cirurgias, diagnósticos e documentos médicos.
 
-APIs consumidas: `GET /api/documents?pet_id={id}`, `POST /api/documents` (upload do arquivo para o Cloudinary), `DELETE /api/documents/{id}`.
+APIs consumidas: `GET /api/documents?pet_id={id}`, `POST /api/documents/upload` (envio do arquivo para o Cloudinary), `POST /api/documents`, `DELETE /api/documents/{id}`.
 
 ![Prontuário – documentos e novo documento](<img/telas/10-prontuario-documentos.png>)
 
@@ -1023,9 +1023,11 @@ Figura 10 – Prontuário: aba Documentos e formulário de novo documento
 
 O tutor gera um **código de compartilhamento** com validade de 24 horas e o envia ao veterinário. A tela mostra as permissões que o código concede: visualizar o prontuário e registrar informações.
 
+> No sistema implementado, o tutor também pode compartilhar o pet direto com um veterinário encontrado na **Busca**, e pode desfazer o compartilhamento.
+
 Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis via tokens temporários.
 
-APIs consumidas: rotas de compartilhamento (`/api/shares`) para gerar o código e listar os compartilhamentos do pet.
+APIs consumidas: `POST /api/shares/createsharecode` (gerar o código), `POST /api/shares/createshare` (compartilhar com um veterinário), `GET /api/shares/getshares` (listar), `DELETE /api/shares/{id}` (desfazer).
 
 ![Compartilhar perfil do pet](<img/telas/11-compartilhar.png>)
 
@@ -1049,9 +1051,11 @@ Figura 12 – Calendário mensal e formulário de novo evento
 
 Busca unificada por pets, consultas, vacinas e documentos, com filtros por categoria.
 
-Requisitos associados: RF-02, RF-03, RF-05 e RF-06.
+> No sistema implementado, a Busca do tutor procura **veterinários** por nome, endereço ou CRMV. Ao escolher um, o tutor compartilha o prontuário do pet com ele.
 
-APIs consumidas: `GET /api/pets`, `GET /api/consultas`, `GET /api/vaccines`, `GET /api/documents`.
+Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis via tokens temporários.
+
+APIs consumidas: `GET /api/users/vets?search={texto}`, `POST /api/shares/createshare`.
 
 ![Buscar](<img/telas/13-buscar.png>)
 
@@ -1099,7 +1103,7 @@ Tabela com os pacientes compartilhados (espécie/raça, tutor e última consulta
 
 Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis via tokens temporários.
 
-APIs consumidas: `GET /api/pets/shared`, rotas de compartilhamento (`/api/shares`) para validar o código.
+APIs consumidas: `GET /api/pets/shared`, `GET /api/consultas`, `POST /api/shares/redeemsharecode` (validar o código e vincular o pet).
 
 ![Pacientes e adicionar paciente](<img/telas/17-pacientes.png>)
 
@@ -1107,9 +1111,7 @@ Figura 17 – Pacientes do veterinário e vínculo por código
 
 #### Agenda do Veterinário
 
-Calendário com as consultas e vacinas dos pacientes do veterinário, nas visões Mês, Semana e Dia, com legenda de cores por status (Solicitada, Confirmada, Realizada, Não compareceu e Vacina) e a opção de mostrar a rotina registrada pelos tutores. Pelo botão **Novo agendamento**, o veterinário agenda uma **consulta** (paciente, data e horário; ela já fica confirmada) ou uma **vacina** (paciente, vacina, data e horário). Ao abrir uma consulta **solicitada** pelo tutor, ele pode **confirmar** ou **recusar** o pedido, e o tutor é avisado. Consultas canceladas saem da agenda.
-
-> Esta tela não foi prototipada no Figma; a figura foi produzida seguindo o mesmo padrão visual das demais telas do veterinário.
+Calendário com as consultas e vacinas dos pacientes, com cores para cada status. Pelo botão **Novo agendamento**, o veterinário agenda uma consulta ou uma vacina. Quando o tutor pede uma consulta, o veterinário pode **confirmar** ou **recusar**, e o tutor recebe um aviso.
 
 Requisitos associados: RF-07: O sistema deve permitir o gerenciamento completo de agendamentos no calendário, incluindo consultas e rotinas com suporte a recorrência automática.
 
@@ -1141,6 +1143,8 @@ flowchart TD
 
     fazCad --> escolhePerfil["Escolhe o perfil<br/>(/register-role)"]
     credenciais --> jaEscolheu{"Já escolheu<br/>o perfil?"}
+    credenciais -.->|Esqueceu a senha| esqueci["Recupera a senha<br/>por e-mail<br/>(/forgot-password)"]
+    esqueci --> credenciais
     jaEscolheu -->|Não| escolhePerfil
     jaEscolheu -->|Sim| ehVet{"Perfil do<br/>usuário?"}
     escolhePerfil --> ehVet
@@ -1153,7 +1157,7 @@ flowchart TD
     classDef inicioFim fill:#60a5fa,stroke:#2563eb,color:#ffffff;
     classDef logT fill:#ede9fe,stroke:#a78bfa,color:#4c1d95;
     classDef logV fill:#ffedd5,stroke:#fb923c,color:#7c2d12;
-    class entra,fazCad,credenciais,escolhePerfil topo;
+    class entra,fazCad,credenciais,escolhePerfil,esqueci topo;
     class cadastrado,jaEscolheu,ehVet decisao;
     class inicio inicioFim;
     class logaTutor logT;
@@ -1175,16 +1179,16 @@ flowchart LR
     pets --> prontT["Abre o prontuário do pet"]
 
     prontT --> trT["Tratamentos: visualiza e dá check<br/>na administração do medicamento"]
-    prontT --> vacT["Vacinas: visualiza o histórico<br/>vacinal do pet"]
-    prontT --> consT["Consultas: visualiza consultas<br/>e diagnósticos"]
+    prontT --> vacT["Vacinas: visualiza o histórico<br/>e registra vacinas já aplicadas"]
+    prontT --> consT["Consultas: visualiza consultas<br/>e pede novas consultas"]
     prontT --> docT["Documentos: anexa e visualiza<br/>exames e laudos"]
-    prontT --> diaT["Diário: adiciona, edita e exclui<br/>registros de sintomas e rotina"]
+    prontT --> diaT["Diário: adiciona e visualiza<br/>registros de sintomas e rotina"]
 
     inicioT --> buscar["Busca veterinários<br/>(/tutor/buscar)"]
     buscar --> compart["Compartilha o perfil do pet<br/>com o veterinário"]
 
-    inicioT --> calT["Acessa calendário<br/>(/tutor/agenda)"]
-    calT --> evento["Cria / edita eventos de rotina"]
+    inicioT --> calT["Acessa a agenda<br/>(/tutor/agenda)"]
+    calT --> evento["Cria eventos de rotina, pede<br/>consultas e registra vacinas"]
 
     inicioT --> perfilT["Acessa perfil pessoal"]
     perfilT --> dadosT["Altera dados pessoais"]
@@ -1217,12 +1221,16 @@ flowchart LR
     abrirPront --> consV["Consultas: adiciona, edita e<br/>exclui consultas e diagnósticos"]
     abrirPront --> vacV["Vacinas: adiciona, edita e<br/>exclui vacinas do paciente"]
     abrirPront --> trV["Tratamentos: adiciona, edita e<br/>exclui medicações do paciente"]
-    abrirPront --> docV["Documentos: adiciona, edita e<br/>exclui exames e laudos"]
+    abrirPront --> docV["Documentos: adiciona e<br/>exclui exames e laudos"]
     abrirPront --> diaV["Diário: visualiza registros<br/>do tutor (somente leitura)"]
 
     inicioV --> relV["Acessa relatórios<br/>(/vet/relatorios)"]
     relV --> relTpl["Cria, edita e exclui<br/>modelos de relatório"]
     relV --> relPdf["Gera e baixa relatório<br/>em PDF"]
+
+    inicioV --> agV["Acessa a agenda<br/>(/vet/agenda)"]
+    agV --> agNovo["Agenda consultas<br/>e vacinas"]
+    agV --> agPedido["Confirma ou recusa<br/>consultas pedidas pelo tutor"]
 
     inicioV --> perfilV["Acessa perfil pessoal"]
     perfilV --> dadosV["Altera dados pessoais"]
@@ -1233,8 +1241,8 @@ flowchart LR
     classDef acaoV fill:#fff7ed,stroke:#fdba74,color:#7c2d12;
     classDef logV fill:#fed7aa,stroke:#f97316,color:#7c2d12;
     classDef inicioFimV fill:#fb923c,stroke:#ea580c,color:#ffffff;
-    class inicioV,pacientes,abrirPront,relV,perfilV,notifV vet;
-    class dashV,novoPac,consV,vacV,trV,docV,diaV,relTpl,relPdf,dadosV,deslogaV acaoV;
+    class inicioV,pacientes,abrirPront,relV,perfilV,notifV,agV vet;
+    class dashV,novoPac,consV,vacV,trV,docV,diaV,relTpl,relPdf,dadosV,deslogaV,agNovo,agPedido acaoV;
     class logaVet logV;
     class fimV inicioFimV;
 ```
