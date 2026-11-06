@@ -9,6 +9,7 @@ import {
   fetchConsultasByPet,
   deleteConsulta,
   createConsulta,
+  updateConsulta,
 } from "../../services/consultaService";
 import { fetchDocumentsByPet } from "../../services/documentService";
 import { getPet } from "../../services/petService";
@@ -22,6 +23,7 @@ vi.mock("../../services/consultaService", async () => {
     fetchConsultasByPet: vi.fn(),
     deleteConsulta: vi.fn(),
     createConsulta: vi.fn(),
+    updateConsulta: vi.fn(),
   };
 });
 
@@ -36,6 +38,7 @@ vi.mock("../../services/petService", () => ({
 const mockedFetch = vi.mocked(fetchConsultasByPet);
 const mockedDelete = vi.mocked(deleteConsulta);
 const mockedCreate = vi.mocked(createConsulta);
+const mockedUpdate = vi.mocked(updateConsulta);
 const mockedGetPet = vi.mocked(getPet);
 const mockedFetchDocs = vi.mocked(fetchDocumentsByPet);
 
@@ -76,6 +79,19 @@ const consultas: Consulta[] = [
   },
 ];
 
+// Consulta agendada pelo tutor, aguardando o veterinário aceitar.
+const consultaSolicitada: Consulta = {
+  id: "consulta-sol",
+  pet_id: "pet-1",
+  data: "2026-12-01",
+  hora: "10:00",
+  tipo_atendimento: "Rotina",
+  status: "SOLICITADA",
+  origem_registro: "TUTOR",
+  autor_id: "tutor-1",
+  veterinario_id: "vet-1",
+};
+
 function renderPage(path = "/tutor/pets/pet-1/consultas", user: User = tutorUser) {
   return render(
     <AuthContext.Provider
@@ -96,6 +112,7 @@ describe("ConsultasPage", () => {
     mockedFetch.mockReset();
     mockedDelete.mockReset();
     mockedCreate.mockReset();
+    mockedUpdate.mockReset();
     mockedGetPet.mockReset();
     mockedGetPet.mockResolvedValue(pet);
     mockedFetchDocs.mockReset();
@@ -181,7 +198,7 @@ describe("ConsultasPage", () => {
     expect(screen.getByText("Retorno")).toBeInTheDocument();
   });
 
-  it("na visão do tutor não mostra o botão de nova consulta nem o status", async () => {
+  it("na visão do tutor não mostra o botão de nova consulta nem o status realizada", async () => {
     mockedFetch.mockResolvedValue(consultas);
     renderPage("/tutor/pets/pet-1/consultas", tutorUser);
 
@@ -192,6 +209,82 @@ describe("ConsultasPage", () => {
     expect(
       screen.queryByRole("button", { name: "+ Nova consulta" }),
     ).not.toBeInTheDocument();
+    // REALIZADA não é um status visível para o tutor
     expect(screen.queryByText("Realizada")).not.toBeInTheDocument();
+  });
+
+  it("mostra 'Aguardando confirmação' para o tutor em consulta solicitada", async () => {
+    mockedFetch.mockResolvedValue([consultaSolicitada]);
+    renderPage("/tutor/pets/pet-1/consultas", tutorUser);
+
+    await waitFor(() => {
+      expect(screen.getByText("Aguardando confirmação")).toBeInTheDocument();
+    });
+
+    // o tutor não tem ações de transição
+    expect(
+      screen.queryByRole("button", { name: "Aceitar" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Recusar" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("o veterinário aceita a consulta solicitada (status -> CONFIRMADA)", async () => {
+    mockedFetch.mockResolvedValue([consultaSolicitada]);
+    mockedUpdate.mockResolvedValue({
+      ...consultaSolicitada,
+      status: "CONFIRMADA",
+    });
+    const user = userEvent.setup();
+    renderPage("/vet/pacientes/pet-1/consultas", vetUser);
+
+    await waitFor(() => {
+      expect(screen.getByText("Rotina")).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole("button", { name: "Aceitar" }));
+
+    await waitFor(() => {
+      expect(mockedUpdate).toHaveBeenCalledWith(
+        "consulta-sol",
+        expect.objectContaining({
+          solicitante_id: "vet-1",
+          status: "CONFIRMADA",
+        }),
+      );
+    });
+  });
+
+  it("na visão do vet, consulta solicitada não oferece excluir nem ver detalhes", async () => {
+    mockedFetch.mockResolvedValue([consultaSolicitada]);
+    renderPage("/vet/pacientes/pet-1/consultas", vetUser);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Aceitar" })).toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByRole("button", { name: "Excluir" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Ver detalhes" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("na visão do vet, consulta realizada não oferece excluir", async () => {
+    mockedFetch.mockResolvedValue(consultas);
+    renderPage("/vet/pacientes/pet-1/consultas", vetUser);
+
+    await waitFor(() => {
+      expect(screen.getByText("Consulta de rotina")).toBeInTheDocument();
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Ver detalhes" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Excluir" }),
+    ).not.toBeInTheDocument();
   });
 });
