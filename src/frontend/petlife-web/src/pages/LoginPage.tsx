@@ -97,6 +97,10 @@ const LoginPage = () => {
           </form>
 
           <p className={styles.footerText}>
+            <Link className={styles.footerLink} to="/forgot-password">
+              Esqueceu sua senha?
+            </Link>
+            <br />
             <Link className={styles.footerLink} to="/register">
               Não tem conta? Criar conta
             </Link>

@@ -15,6 +15,8 @@ import VetHomePage from "../pages/vet/VetHomePage";
 import VetPatientsPage from "../pages/vet/VetPatientsPage";
 import CalendarPage from "../pages/tutor/CalendarPage";
 import LoginPage from "../pages/LoginPage";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage";
+import ResetPasswordPage from "../pages/ResetPasswordPage";
 import AuthHandler from "../components/AuthHandler";
 import TreatmentsPage from "../pages/prontuario/TreatmentsPage";
 import DiaryPage from "../pages/prontuario/DiaryPage";
@@ -42,6 +44,8 @@ export default function AppRouter() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/register-role" element={<RegisterRole />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route
             path="/tutor/pets/:petId/tratamentos"
             element={<TreatmentsPage />}
