@@ -622,4 +622,42 @@ describe("Agenda (CalendarPage)", () => {
 
     expect(screen.getByText(/volta para\s+Solicitada/)).toBeInTheDocument();
   });
+
+  it("mostra a legenda de cores e a hora da vacina", async () => {
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([
+      {
+        id: "vacina-9",
+        pet_id: "pet-1",
+        tipo: "V8",
+        data_aplicacao: dia10,
+        hora: "09:30",
+        origem_registro: "VETERINARIO",
+        alerta_reforco: true,
+      },
+    ] as never);
+    render(<CalendarPage />);
+
+    expect(await screen.findByText("Vacina V8 Belinha")).toBeInTheDocument();
+    expect(screen.getByLabelText("Legenda")).toHaveTextContent("Tosa");
+
+    const mesTexto = nomesMeses[hoje.getMonth()].toLowerCase();
+    fireEvent.click(screen.getByRole("button", { name: `Ver o dia 10 de ${mesTexto}` }));
+    expect(screen.getByText("09:30")).toBeInTheDocument();
+  });
+
+  it("envia o horário da rotina em UTC", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: dia10 } });
+    fireEvent.change(screen.getByLabelText("Horário"), { target: { value: "08:00" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => {
+      expect(criarEvento).toHaveBeenCalledWith(
+        expect.objectContaining({ dataHora: new Date(`${dia10}T08:00:00`).toISOString() })
+      );
+    });
+  });
 });

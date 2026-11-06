@@ -65,14 +65,12 @@ const STATUS_DA_ROTINA: { valor: string; rotulo: string }[] = [
   { valor: "cancelado", rotulo: "Cancelado" },
 ];
 
-function somarDias(data: string, hora: string, dias: number) {
+// Data e hora escolhidas (horário do navegador) convertidas para UTC com "Z",
+// para o horário não mudar quando a API roda num servidor em outro fuso.
+function paraUtc(data: string, hora: string, dias = 0) {
   const d = new Date(`${data}T${hora}:00`);
   d.setDate(d.getDate() + dias);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return (
-    d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
-    "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + ":00"
-  );
+  return d.toISOString();
 }
 
 // O tutor só registra vacinas já aplicadas: a data máxima é ontem.
@@ -314,7 +312,7 @@ export default function NewEventModal({
         userId: user?.id ?? "",
         petId: petId,
         tipo: tipo,
-        dataHora: `${data}T${hora}:00`,
+        dataHora: paraUtc(data, hora),
         recorrente: false,
         intervaloDias: null,
         observacoes: observacoes,
@@ -331,7 +329,7 @@ export default function NewEventModal({
         userId: user?.id ?? "",
         petId: petId,
         tipo: tipo,
-        dataHora: i === 0 ? `${data}T${hora}:00` : somarDias(data, hora, intervalo * i),
+        dataHora: paraUtc(data, hora, intervalo * i),
         recorrente: false,
         intervaloDias: null,
         observacoes: observacoes,

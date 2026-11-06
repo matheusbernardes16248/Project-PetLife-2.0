@@ -54,3 +54,14 @@ export async function atualizarVacina(
   const resposta = await api.put<Vaccine>(`/api/vaccines/${id}`, dados);
   return resposta.data;
 }
+
+// A vacina ganhou o campo "hora" no backend. Os tipos do vaccineService ainda não
+// têm esse campo, então a Agenda usa estes, sem mexer no arquivo de vacinas.
+export type VacinaComHora = Vaccine & { hora?: string | null };
+
+export async function criarVacinaComHora(
+  dados: CreateVaccinePayload & { hora?: string | null }
+): Promise<VacinaComHora> {
+  const resposta = await api.post<VacinaComHora>("/api/vaccines", dados);
+  return resposta.data;
+}

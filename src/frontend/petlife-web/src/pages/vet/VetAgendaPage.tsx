@@ -4,7 +4,9 @@ import { CalendarDays, PawPrint, Plus, Stethoscope, Syringe } from "lucide-react
 import { useAuth } from "../../contexts/AuthContext";
 import VetLayout from "../../components/layout/VetLayout";
 import { Modal } from "../../components/Modal";
-import { createVaccine, fetchVaccinesByPet } from "../../services/vaccineService";
+import { fetchVaccinesByPet } from "../../services/vaccineService";
+import { criarVacinaComHora, type VacinaComHora } from "../../services/agendaService";
+import ConsultaFormModal from "../../components/prontuario/ConsultaFormModal";
 import AgendaGrade, {
   formatarData,
   type ItemDaGrade,
@@ -73,18 +75,20 @@ export default function VetAgendaPage() {
   const [rotina, setRotina] = useState<RotinaDoPaciente[]>([]);
   const [mostrarRotina, setMostrarRotina] = useState(false);
   const [erro, setErro] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  // Consulta confirmada que o vet vai atender (mesmo formulário do prontuário).
+  const [consultaParaAtender, setConsultaParaAtender] = useState<Consulta | null>(null);
   const [versao, setVersao] = useState(0);
 
   const [consultaAberta, setConsultaAberta] = useState<Consulta | null>(null);
   const [rotinaAberta, setRotinaAberta] = useState<RotinaDoPaciente | null>(null);
   const [escolhendoPaciente, setEscolhendoPaciente] = useState(false);
   const [pacienteEscolhido, setPacienteEscolhido] = useState("");
-  // Novo agendamento do vet: consulta (pet, data, hora) ou vacina (vacina, lote, data).
+  // Novo agendamento do vet: consulta (pet, data, hora) ou vacina (vacina, data, hora).
   const [tipoNovo, setTipoNovo] = useState<"consulta" | "vacina">("consulta");
   const [dataNova, setDataNova] = useState("");
   const [horaNova, setHoraNova] = useState("");
   const [nomeVacina, setNomeVacina] = useState("");
-  const [loteVacina, setLoteVacina] = useState("");
   const [salvandoNovo, setSalvandoNovo] = useState(false);
   const [erroNovo, setErroNovo] = useState("");
   const [respondendo, setRespondendo] = useState(false);
@@ -110,7 +114,9 @@ export default function VetAgendaPage() {
       setErro(false);
     }
 
-    carregar().catch(() => setErro(true));
+    carregar()
+      .catch(() => setErro(true))
+      .finally(() => setCarregando(false));
   }, [versao]);
 
   // Rotina dos pacientes: só é buscada quando o filtro está ligado.
@@ -154,6 +160,7 @@ export default function VetAgendaPage() {
         {
           chave: "vacina-" + v.id,
           data: (v.data_aplicacao ?? "").split("T")[0],
+          hora: (v as VacinaComHora).hora ?? "",
           titulo: `Vacina ${v.tipo} ${nome}`,
           classeCor: styles.chipVacina,
           icone: <Syringe size={12} />,
@@ -197,7 +204,6 @@ export default function VetAgendaPage() {
     setDataNova("");
     setHoraNova("");
     setNomeVacina("");
-    setLoteVacina("");
     setErroNovo("");
     setEscolhendoPaciente(true);
   }
@@ -210,8 +216,8 @@ export default function VetAgendaPage() {
       setErroNovo("Escolha a data e o horário da consulta.");
       return;
     }
-    if (tipoNovo === "vacina" && (!nomeVacina.trim() || !dataNova)) {
-      setErroNovo("Preencha a vacina e a data.");
+    if (tipoNovo === "vacina" && (!nomeVacina.trim() || !dataNova || !horaNova)) {
+      setErroNovo("Preencha a vacina, a data e o horário.");
       return;
     }
 
@@ -232,14 +238,15 @@ export default function VetAgendaPage() {
           status: "CONFIRMADA",
         });
       } else {
-        // Vacina com data futura fica "Agendada"; com data de hoje ou passada, "Concluída".
-        await createVaccine({
+        // Data e hora ainda não chegaram: "Agendada". Já passaram: "Concluída".
+        const aindaVai = new Date(`${dataNova}T${horaNova}:00`).getTime() > Date.now();
+        await criarVacinaComHora({
           pet_id: pet.id,
           veterinario_id: user.id,
           tipo: nomeVacina.trim(),
           data_aplicacao: dataNova,
-          lote: loteVacina.trim() || null,
-          situacao: dataNova > textoDeHoje ? "Agendada" : "Concluída",
+          hora: horaNova,
+          situacao: aindaVai ? "Agendada" : "Concluída",
           origem_registro: "VETERINARIO",
           alerta_reforco: true,
         });
@@ -251,6 +258,19 @@ export default function VetAgendaPage() {
     } finally {
       setSalvandoNovo(false);
     }
+  }
+
+  // Consulta confirmada com este vet: ele pode iniciar o atendimento por aqui.
+  const podeAtender =
+    !!consultaAberta &&
+    consultaAberta.status === "CONFIRMADA" &&
+    !!user?.id &&
+    consultaAberta.veterinario_id === user.id;
+
+  function atenderConsulta() {
+    if (!consultaAberta) return;
+    setConsultaParaAtender(consultaAberta);
+    abrirConsulta(null);
   }
 
   // O vet confirma ou recusa o pedido do tutor feito com ele; o tutor é avisado.
@@ -323,9 +343,11 @@ export default function VetAgendaPage() {
 
         {erro && (
           <p className={calendario.erro}>
-            Não foi possível carregar a agenda. Confira se o backend está rodando.
+            Não foi possível carregar a agenda. Tente novamente em instantes.
           </p>
         )}
+
+        {carregando && <p className={styles.nota}>Carregando agenda...</p>}
 
         {pedidosPendentes > 0 && (
           <p className={styles.aviso}>
@@ -403,11 +425,20 @@ export default function VetAgendaPage() {
               )}
               <button
                 type="button"
-                className={podeConfirmar ? styles.btnSecundario : styles.btnPrincipal}
+                className={podeConfirmar || podeAtender ? styles.btnSecundario : styles.btnPrincipal}
                 onClick={() => abrirProntuario(consultaAberta.pet_id)}
               >
                 Abrir prontuário
               </button>
+              {podeAtender && (
+                <button
+                  type="button"
+                  className={styles.btnPrincipal}
+                  onClick={atenderConsulta}
+                >
+                  Iniciar atendimento
+                </button>
+              )}
               {podeConfirmar && (
                 <button
                   type="button"
@@ -524,7 +555,7 @@ export default function VetAgendaPage() {
         )}
       </Modal>
 
-      {/* Novo agendamento: consulta (pet, data, hora) ou vacina (vacina, lote, data) */}
+      {/* Novo agendamento: consulta (pet, data, hora) ou vacina (vacina, data, hora) */}
       <Modal
         isOpen={escolhendoPaciente}
         onClose={() => setEscolhendoPaciente(false)}
@@ -584,26 +615,15 @@ export default function VetAgendaPage() {
             </label>
 
             {tipoNovo === "vacina" && (
-              <>
-                <label className={styles.campo}>
-                  Vacina
-                  <input
-                    type="text"
-                    value={nomeVacina}
-                    onChange={(e) => setNomeVacina(e.target.value)}
-                    placeholder="Ex: V10 (Polivalente)"
-                  />
-                </label>
-                <label className={styles.campo}>
-                  Lote
-                  <input
-                    type="text"
-                    value={loteVacina}
-                    onChange={(e) => setLoteVacina(e.target.value)}
-                    placeholder="Ex: LT-2026-0987"
-                  />
-                </label>
-              </>
+              <label className={styles.campo}>
+                Vacina
+                <input
+                  type="text"
+                  value={nomeVacina}
+                  onChange={(e) => setNomeVacina(e.target.value)}
+                  placeholder="Ex: V10 (Polivalente)"
+                />
+              </label>
             )}
 
             <label className={styles.campo}>
@@ -615,16 +635,14 @@ export default function VetAgendaPage() {
               />
             </label>
 
-            {tipoNovo === "consulta" && (
-              <label className={styles.campo}>
-                Horário
-                <input
-                  type="time"
-                  value={horaNova}
-                  onChange={(e) => setHoraNova(e.target.value)}
-                />
-              </label>
-            )}
+            <label className={styles.campo}>
+              Horário
+              <input
+                type="time"
+                value={horaNova}
+                onChange={(e) => setHoraNova(e.target.value)}
+              />
+            </label>
 
             <p className={styles.nota}>
               {tipoNovo === "consulta"
@@ -640,6 +658,24 @@ export default function VetAgendaPage() {
           </div>
         )}
       </Modal>
+
+      {/* Atender a consulta confirmada: o mesmo formulário do prontuário (modo iniciar) */}
+      {consultaParaAtender && (
+        <ConsultaFormModal
+          isOpen={consultaParaAtender !== null}
+          onClose={() => setConsultaParaAtender(null)}
+          onCreated={() => setVersao((v) => v + 1)}
+          onUpdated={() => {
+            setConsultaParaAtender(null);
+            setVersao((v) => v + 1);
+          }}
+          consultaParaIniciar={consultaParaAtender}
+          petId={consultaParaAtender.pet_id}
+          petName={paciente(consultaParaAtender.pet_id)?.nome}
+          isVet={true}
+          userId={user?.id}
+        />
+      )}
     </VetLayout>
   );
 }
