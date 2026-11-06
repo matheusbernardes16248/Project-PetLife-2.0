@@ -40,6 +40,11 @@ namespace PetLife.Api.Data
             builder.Entity<Consulta>().Property(c => c.Status).HasConversion<string>();
             builder.Entity<Consulta>().Property(c => c.OrigemRegistro).HasConversion<string>();
             builder.Entity<Vaccine>().Property(v => v.OrigemRegistro).HasConversion<string>();
+            builder.Entity<Vaccine>().Property(v => v.Status).HasConversion<string>();
+
+            // Os reforços são subdocumentos aninhados dentro da vacina (não uma
+            // coleção/entidade própria), então são mapeados como "owned".
+            builder.Entity<Vaccine>().OwnsMany(v => v.Reforcos);
         }
     }
 }
