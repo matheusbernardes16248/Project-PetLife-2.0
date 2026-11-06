@@ -52,6 +52,7 @@
 
 .prontuarioBtn,
 .editBtn,
+.shareCodeBtn,
 .deleteBtn {
   display: block;
   width: 100%;
@@ -64,7 +65,9 @@
   font-weight: var(--font-weight-secondary);
   background-color: var(--color-white);
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .prontuarioBtn {
@@ -75,13 +78,36 @@
   color: var(--color-text);
 }
 
+.shareCodeBtn {
+  color: var(--color-blue-dark);
+}
+
 .deleteBtn {
   color: var(--color-danger);
 }
 
 .prontuarioBtn:hover,
 .editBtn:hover,
+.shareCodeBtn:hover:not(:disabled),
 .deleteBtn:hover {
   background-color: #f8fafc;
   border-color: var(--color-border-strong);
+}
+
+.shareCodeBtn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.shareCode {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.shareCodeError {
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+  margin: 0 0 8px;
 }
