@@ -1109,25 +1109,121 @@ Figura 17 – Pacientes do veterinário e vínculo por código
 
 ### 6.2. Wireframes Web:
 
-Os fluxogramas abaixo mostram a navegação entre as telas. Todas as telas carregam seus dados de forma assíncrona assim que abrem (as chamadas listadas em cada tela da seção 6.1) e mostram mensagens de carregamento e de erro enquanto aguardam a API.
+Todas as telas carregam seus dados de forma assíncrona assim que abrem (as chamadas listadas em cada tela da seção 6.1) e mostram mensagens de carregamento e de erro enquanto aguardam a API.
 
-**Entrada no sistema:** o usuário entra pelo login ou pelo cadastro; quem ainda não escolheu o perfil passa pela escolha de perfil e é direcionado para a área do tutor (`/tutor`) ou do veterinário (`/vet`).
+#### Fluxograma de Navegação
 
-![Fluxo de entrada e login](<img/telas/fluxo-entrada-login.png>)
+O fluxograma a seguir representa a navegabilidade da aplicação web, segmentada em três blocos: **Login e Cadastro** (comum), **Fluxo do Tutor** e **Fluxo do Veterinário**. Os diagramas estão em [Mermaid](https://mermaid.js.org/) e são renderizados automaticamente pelo GitHub.
 
-Figura 18 – Fluxo de entrada, cadastro e escolha de perfil
+**Bloco 1 — Login e Cadastro**
 
-**Fluxo do Tutor:** a partir da página inicial, o tutor acessa notificações, seus pets e o prontuário de cada um (tratamentos, vacinas, consultas, documentos e diário), busca e compartilha o prontuário com um veterinário, usa o calendário e edita seu perfil.
+```mermaid
+flowchart TD
+    inicio(["INÍCIO"]) --> entra["Usuário entra no<br/>aplicativo (/ Home)"]
+    entra --> cadastrado{"Está<br/>cadastrado?"}
 
-![Fluxo do tutor](<img/telas/fluxo-tutor.png>)
+    cadastrado -->|Não| fazCad["Fazer cadastro<br/>(/register)"]
+    cadastrado -->|Sim| credenciais["Usuário insere<br/>credenciais (/login)"]
 
-Figura 19 – Fluxo de navegação do tutor
+    fazCad --> escolhePerfil["Escolhe o perfil<br/>(/register-role)"]
+    credenciais --> jaEscolheu{"Já escolheu<br/>o perfil?"}
+    jaEscolheu -->|Não| escolhePerfil
+    jaEscolheu -->|Sim| ehVet{"Perfil do<br/>usuário?"}
+    escolhePerfil --> ehVet
 
-**Fluxo do Veterinário:** a partir da página inicial, o veterinário vê o total de pacientes, vincula novos pacientes pelo código, abre o prontuário (consultas, vacinas, tratamentos e documentos, com o diário do tutor somente para leitura), gera relatórios em PDF, usa o calendário e edita seu perfil.
+    ehVet -->|Tutor| logaTutor["Usuário loga<br/>como tutor<br/>(/tutor)"]
+    ehVet -->|Veterinário| logaVet["Usuário loga<br/>como veterinário<br/>(/vet)"]
 
-![Fluxo do veterinário](<img/telas/fluxo-veterinario.png>)
+    classDef topo fill:#dbeafe,stroke:#60a5fa,color:#1e3a8a;
+    classDef decisao fill:#eff6ff,stroke:#60a5fa,color:#1e3a8a;
+    classDef inicioFim fill:#60a5fa,stroke:#2563eb,color:#ffffff;
+    classDef logT fill:#ede9fe,stroke:#a78bfa,color:#4c1d95;
+    classDef logV fill:#ffedd5,stroke:#fb923c,color:#7c2d12;
+    class entra,fazCad,credenciais,escolhePerfil topo;
+    class cadastrado,jaEscolheu,ehVet decisao;
+    class inicio inicioFim;
+    class logaTutor logT;
+    class logaVet logV;
+```
 
-Figura 20 – Fluxo de navegação do veterinário
+**Bloco 2 — Fluxo do Tutor**
+
+```mermaid
+flowchart LR
+    logaTutor["Usuário loga<br/>como tutor"] --> inicioT["Página inicial<br/>(/tutor)"]
+
+    inicioT --> dash1["Visualiza 'Pet em destaque',<br/>alertas e atualizações clínicas"]
+    inicioT --> notifT["Acessa notificações"]
+
+    inicioT --> pets["Acessa 'Meus Pets'<br/>(/tutor/pets)"]
+    pets --> novoPet["Cadastra novo pet<br/>(/tutor/pets/novo)"]
+    pets --> editaPet["Visualiza / edita / exclui<br/>perfil do pet"]
+    pets --> prontT["Abre o prontuário do pet"]
+
+    prontT --> trT["Tratamentos: visualiza e dá check<br/>na administração do medicamento"]
+    prontT --> vacT["Vacinas: visualiza o histórico<br/>vacinal do pet"]
+    prontT --> consT["Consultas: visualiza consultas<br/>e diagnósticos"]
+    prontT --> docT["Documentos: anexa e visualiza<br/>exames e laudos"]
+    prontT --> diaT["Diário: adiciona, edita e exclui<br/>registros de sintomas e rotina"]
+
+    inicioT --> buscar["Busca veterinários<br/>(/tutor/buscar)"]
+    buscar --> compart["Compartilha o perfil do pet<br/>com o veterinário"]
+
+    inicioT --> calT["Acessa calendário<br/>(/tutor/agenda)"]
+    calT --> evento["Cria / edita eventos de rotina"]
+
+    inicioT --> perfilT["Acessa perfil pessoal"]
+    perfilT --> dadosT["Altera dados pessoais"]
+    inicioT --> deslogaT["Desloga da conta"]
+    deslogaT --> fimT(["FIM"])
+
+    classDef tutor fill:#ede9fe,stroke:#a78bfa,color:#4c1d95;
+    classDef acaoT fill:#f5f3ff,stroke:#c4b5fd,color:#4c1d95;
+    classDef logT fill:#ddd6fe,stroke:#8b5cf6,color:#4c1d95;
+    classDef inicioFimT fill:#a78bfa,stroke:#7c3aed,color:#ffffff;
+    class inicioT,pets,prontT,buscar,calT,perfilT,notifT tutor;
+    class dash1,novoPet,editaPet,trT,vacT,consT,docT,diaT,compart,evento,dadosT,deslogaT acaoT;
+    class logaTutor logT;
+    class fimT inicioFimT;
+```
+
+**Bloco 3 — Fluxo do Veterinário**
+
+```mermaid
+flowchart LR
+    logaVet["Usuário loga<br/>como veterinário"] --> inicioV["Página inicial<br/>(/vet)"]
+
+    inicioV --> dashV["Visualiza total de pacientes<br/>e busca por nome/tutor/espécie"]
+    inicioV --> notifV["Acessa notificações"]
+
+    inicioV --> pacientes["Acessa 'Pacientes'<br/>(/vet/pacientes)"]
+    pacientes --> novoPac["Vincula novo paciente via<br/>código de compartilhamento"]
+    pacientes --> abrirPront["Abre o prontuário do paciente"]
+
+    abrirPront --> consV["Consultas: adiciona, edita e<br/>exclui consultas e diagnósticos"]
+    abrirPront --> vacV["Vacinas: adiciona, edita e<br/>exclui vacinas do paciente"]
+    abrirPront --> trV["Tratamentos: adiciona, edita e<br/>exclui medicações do paciente"]
+    abrirPront --> docV["Documentos: adiciona, edita e<br/>exclui exames e laudos"]
+    abrirPront --> diaV["Diário: visualiza registros<br/>do tutor (somente leitura)"]
+
+    inicioV --> relV["Acessa relatórios<br/>(/vet/relatorios)"]
+    relV --> relTpl["Cria, edita e exclui<br/>modelos de relatório"]
+    relV --> relPdf["Gera e baixa relatório<br/>em PDF"]
+
+    inicioV --> perfilV["Acessa perfil pessoal"]
+    perfilV --> dadosV["Altera dados pessoais"]
+    inicioV --> deslogaV["Desloga da conta"]
+    deslogaV --> fimV(["FIM"])
+
+    classDef vet fill:#ffedd5,stroke:#fb923c,color:#7c2d12;
+    classDef acaoV fill:#fff7ed,stroke:#fdba74,color:#7c2d12;
+    classDef logV fill:#fed7aa,stroke:#f97316,color:#7c2d12;
+    classDef inicioFimV fill:#fb923c,stroke:#ea580c,color:#ffffff;
+    class inicioV,pacientes,abrirPront,relV,perfilV,notifV vet;
+    class dashV,novoPac,consV,vacV,trV,docV,diaV,relTpl,relPdf,dadosV,deslogaV acaoV;
+    class logaVet logV;
+    class fimV inicioFimV;
+```
 
 ---
 
