@@ -58,14 +58,17 @@ namespace PetLife.Api.Services
 
             var origem = dto.OrigemRegistro ?? OrigemRegistro.VETERINARIO;
             var dataAplicacao = ParseDate(dto.DataAplicacao);
+            var status = dto.Status ?? StatusVacina.APLICADA;
+            var ehAgendamento = status == StatusVacina.AGENDADA;
 
-            // O tutor só cadastra vacinas históricas; aplicações a partir de hoje são do veterinário.
-            if (origem == OrigemRegistro.TUTOR && dataAplicacao.HasValue
+            // Agendamento: a vacina ainda não foi aplicada, é um plano para o futuro.
+            // Não exige dados clínicos e aceita data futura (inclusive pelo tutor).
+            if (!ehAgendamento && origem == OrigemRegistro.TUTOR && dataAplicacao.HasValue
                 && dataAplicacao.Value.Date >= DateTime.UtcNow.Date)
             {
                 throw new ArgumentException(
                     "O tutor só pode cadastrar registros históricos de vacinação. " +
-                    "Aplicações realizadas após a entrada do pet no sistema devem ser registradas pelo veterinário.",
+                    "Para datas futuras, use o agendamento da vacina.",
                     nameof(dto.OrigemRegistro));
             }
 
@@ -87,7 +90,12 @@ namespace PetLife.Api.Services
                 PetId = dto.PetId,
                 VeterinarioId = origem == OrigemRegistro.TUTOR || string.IsNullOrWhiteSpace(dto.VeterinarioId) ? null : dto.VeterinarioId,
                 Tipo = dto.Tipo.Trim(),
-                DataAplicacao = dto.DataAplicacao,
+                // No agendamento, a data fica em DataAgendada e a aplicação ainda não ocorreu.
+                DataAplicacao = ehAgendamento ? string.Empty : dto.DataAplicacao,
+                DataAgendada = ehAgendamento
+                    ? (string.IsNullOrWhiteSpace(dto.DataAgendada) ? dto.DataAplicacao : dto.DataAgendada)
+                    : (string.IsNullOrWhiteSpace(dto.DataAgendada) ? null : dto.DataAgendada),
+                Status = status,
                 Hora = string.IsNullOrWhiteSpace(dto.Hora) ? null : dto.Hora.Trim(),
                 DataProximaDose = proximaDose,
                 ComprovanteUrl = dto.ComprovanteUrl,
@@ -132,6 +140,14 @@ namespace PetLife.Api.Services
             if (vaccine == null)
             {
                 return null;
+            }
+
+            // A edição só é permitida nas primeiras 24h após o registro.
+            var horasDesdeCriacao = (DateTime.UtcNow - vaccine.CriadoAt).TotalHours;
+            if (horasDesdeCriacao >= 24)
+            {
+                throw new InvalidOperationException(
+                    "O prazo de 24 horas para editar esta vacina já expirou.");
             }
 
             if (dto.Tipo != null)
@@ -224,6 +240,122 @@ namespace PetLife.Api.Services
 
             await _context.SaveChangesAsync();
 
+            return vaccine;
+        }
+
+        // Registra um reforço na vacina existente. O reforço reaproveita os mesmos
+        // dados (lote, data, quem aplicou, observação) e fica guardado na própria
+        // vacina, sem criar um novo registro.
+        public async Task<Vaccine?> AddReforcoAsync(string id, CreateReforcoDto dto)
+        {
+            var vaccine = await _context.Vaccines.FirstOrDefaultAsync(v => v.Id == id);
+            if (vaccine == null)
+            {
+                return null;
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.DataAplicacao))
+            {
+                throw new ArgumentException("A data de aplicação do reforço é obrigatória.", nameof(dto.DataAplicacao));
+            }
+
+            var proximaDose = dto.TeraProximoReforco
+                ? (string.IsNullOrWhiteSpace(dto.ProximaDose) ? null : dto.ProximaDose.Trim())
+                : null;
+
+            var reforco = new ReforcoVacina
+            {
+                DataAplicacao = dto.DataAplicacao,
+                Lote = string.IsNullOrWhiteSpace(dto.Lote) ? null : dto.Lote.Trim(),
+                AplicadoPor = string.IsNullOrWhiteSpace(dto.AplicadoPor) ? null : dto.AplicadoPor.Trim(),
+                Observacoes = string.IsNullOrWhiteSpace(dto.Observacoes) ? null : dto.Observacoes.Trim(),
+                ProximaDose = proximaDose,
+                RegistradoEm = DateTime.UtcNow,
+            };
+
+            vaccine.Reforcos.Add(reforco);
+
+            // Enquanto houver um próximo reforço agendado, a vacina fica com a
+            // pendência ativa (tag "Reforço"). Sem próximo, a pendência encerra.
+            vaccine.ReforcoPendente = dto.TeraProximoReforco;
+            vaccine.ProximoReforcoData = proximaDose;
+            vaccine.AlertaReforco = dto.TeraProximoReforco;
+
+            await _context.SaveChangesAsync();
+
+            return vaccine;
+        }
+
+        // Veterinário confirma o agendamento feito pelo tutor (AGENDADA -> CONFIRMADA).
+        public async Task<Vaccine?> ConfirmarAsync(string id)
+        {
+            var vaccine = await _context.Vaccines.FirstOrDefaultAsync(v => v.Id == id);
+            if (vaccine == null)
+            {
+                return null;
+            }
+
+            if (vaccine.Status != StatusVacina.AGENDADA)
+            {
+                throw new InvalidOperationException(
+                    "Só é possível confirmar uma vacina que está agendada.");
+            }
+
+            vaccine.Status = StatusVacina.CONFIRMADA;
+            await _context.SaveChangesAsync();
+            return vaccine;
+        }
+
+        // Veterinário inicia/aplica a vacina agendada, preenchendo os dados clínicos
+        // (CONFIRMADA -> APLICADA). Não é possível iniciar se já passou mais de um dia
+        // da data agendada.
+        public async Task<Vaccine?> AplicarAsync(string id, AplicarVacinaDto dto)
+        {
+            var vaccine = await _context.Vaccines.FirstOrDefaultAsync(v => v.Id == id);
+            if (vaccine == null)
+            {
+                return null;
+            }
+
+            if (vaccine.Status != StatusVacina.CONFIRMADA && vaccine.Status != StatusVacina.AGENDADA)
+            {
+                throw new InvalidOperationException(
+                    "Só é possível iniciar uma vacina agendada ou confirmada.");
+            }
+
+            // Expira se passou mais de um dia da data agendada.
+            var dataAgendada = ParseDate(vaccine.DataAgendada);
+            if (dataAgendada.HasValue
+                && DateTime.UtcNow.Date > dataAgendada.Value.Date.AddDays(1))
+            {
+                vaccine.Status = StatusVacina.EXPIRADA;
+                await _context.SaveChangesAsync();
+                throw new InvalidOperationException(
+                    "O prazo para iniciar esta vacina expirou (passou mais de um dia da data agendada).");
+            }
+
+            if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)
+                && !await _context.Users.AnyAsync(u => u.Id == dto.VeterinarioId))
+            {
+                throw new ArgumentException($"Veterinário com id '{dto.VeterinarioId}' não encontrado.", nameof(dto.VeterinarioId));
+            }
+
+            vaccine.Status = StatusVacina.APLICADA;
+            vaccine.DataAplicacao = string.IsNullOrWhiteSpace(dto.DataAplicacao)
+                ? (vaccine.DataAgendada ?? DateTime.UtcNow.ToString("yyyy-MM-dd"))
+                : dto.DataAplicacao;
+            if (!string.IsNullOrWhiteSpace(dto.VeterinarioId)) vaccine.VeterinarioId = dto.VeterinarioId;
+            if (dto.Hora != null) vaccine.Hora = string.IsNullOrWhiteSpace(dto.Hora) ? null : dto.Hora.Trim();
+            if (dto.Lote != null) vaccine.Lote = string.IsNullOrWhiteSpace(dto.Lote) ? null : dto.Lote.Trim();
+            if (dto.Fabricante != null) vaccine.Fabricante = string.IsNullOrWhiteSpace(dto.Fabricante) ? null : dto.Fabricante.Trim();
+            if (dto.Laboratorio != null) vaccine.Laboratorio = string.IsNullOrWhiteSpace(dto.Laboratorio) ? null : dto.Laboratorio.Trim();
+            if (dto.Dose != null) vaccine.Dose = string.IsNullOrWhiteSpace(dto.Dose) ? null : dto.Dose.Trim();
+            if (dto.ViaAdministracao != null) vaccine.ViaAdministracao = string.IsNullOrWhiteSpace(dto.ViaAdministracao) ? null : dto.ViaAdministracao.Trim();
+            if (dto.LocalAplicacao != null) vaccine.LocalAplicacao = string.IsNullOrWhiteSpace(dto.LocalAplicacao) ? null : dto.LocalAplicacao.Trim();
+            if (dto.DataProximaDose != null) vaccine.DataProximaDose = string.IsNullOrWhiteSpace(dto.DataProximaDose) ? null : dto.DataProximaDose.Trim();
+            if (dto.Observacoes != null) vaccine.Observacoes = string.IsNullOrWhiteSpace(dto.Observacoes) ? null : dto.Observacoes.Trim();
+
+            await _context.SaveChangesAsync();
             return vaccine;
         }
 

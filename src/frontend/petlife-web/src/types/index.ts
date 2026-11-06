@@ -75,12 +75,25 @@ export interface Consulta {
   criado_em?: string;
 }
 
+export type StatusVacina = "AGENDADA" | "CONFIRMADA" | "APLICADA" | "EXPIRADA";
+
+export interface ReforcoVacina {
+  data_aplicacao: string;
+  lote?: string | null;
+  aplicado_por?: string | null;
+  observacoes?: string | null;
+  proxima_dose?: string | null;
+  registrado_em?: string;
+}
+
 export interface Vaccine {
   id: string;
   pet_id: string;
   veterinario_id?: string | null;
   tipo: string;
   data_aplicacao: string;
+  data_agendada?: string | null;
+  status?: StatusVacina;
   data_proxima_dose?: string | null;
   comprovante_url?: string | null;
   lote?: string | null;
@@ -93,6 +106,9 @@ export interface Vaccine {
   origem_registro: OrigemRegistro;
   alerta_reforco: boolean;
   observacoes?: string | null;
+  reforcos?: ReforcoVacina[];
+  reforco_pendente?: boolean;
+  proximo_reforco_data?: string | null;
   criado_at?: string;
 }
 
