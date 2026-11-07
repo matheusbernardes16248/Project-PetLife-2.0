@@ -7,7 +7,6 @@ import type { Pet, User, Vaccine } from "../../types";
 import VaccinesPage from "./VaccinesPage";
 import {
   fetchVaccinesByPet,
-  deleteVaccine,
   createVaccine,
 } from "../../services/vaccineService";
 import { getPet } from "../../services/petService";
@@ -19,7 +18,6 @@ vi.mock("../../services/vaccineService", async () => {
   return {
     ...actual,
     fetchVaccinesByPet: vi.fn(),
-    deleteVaccine: vi.fn(),
     createVaccine: vi.fn(),
   };
 });
@@ -29,7 +27,6 @@ vi.mock("../../services/petService", () => ({
 }));
 
 const mockedFetch = vi.mocked(fetchVaccinesByPet);
-const mockedDelete = vi.mocked(deleteVaccine);
 const mockedCreate = vi.mocked(createVaccine);
 const mockedGetPet = vi.mocked(getPet);
 
@@ -66,6 +63,7 @@ const vaccines: Vaccine[] = [
     fabricante: "Zoetis",
     origem_registro: "TUTOR",
     alerta_reforco: true,
+    status: "APLICADA",
   },
   {
     id: "vaccine-2",
@@ -77,6 +75,7 @@ const vaccines: Vaccine[] = [
     fabricante: "MSD",
     origem_registro: "VETERINARIO",
     alerta_reforco: false,
+    status: "APLICADA",
   },
 ];
 
@@ -106,7 +105,6 @@ function renderPage(
 describe("VaccinesPage", () => {
   beforeEach(() => {
     mockedFetch.mockReset();
-    mockedDelete.mockReset();
     mockedCreate.mockReset();
     mockedGetPet.mockReset();
     mockedGetPet.mockResolvedValue(pet);
@@ -168,15 +166,17 @@ describe("VaccinesPage", () => {
     });
   });
 
-  it("cria a vacina pelo modal e adiciona na lista", async () => {
+  it("o tutor agenda uma vacina futura e ela entra na lista", async () => {
     mockedFetch.mockResolvedValue([]);
     const createdVaccine: Vaccine = {
       id: "vaccine-nova",
       pet_id: "pet-1",
       tipo: "Gripe canina",
-      data_aplicacao: "2026-10-05",
+      data_aplicacao: "",
+      data_agendada: "2027-01-10",
       origem_registro: "TUTOR",
       alerta_reforco: true,
+      status: "AGENDADA",
     };
     mockedCreate.mockResolvedValue(createdVaccine);
     const user = userEvent.setup();
@@ -186,9 +186,17 @@ describe("VaccinesPage", () => {
       expect(screen.getByText("Nenhuma vacina cadastrada.")).toBeInTheDocument();
     });
 
+    // Data futura para o agendamento (30 dias à frente).
+    const futura = new Date();
+    futura.setDate(futura.getDate() + 30);
+    const futuraStr = futura.toISOString().split("T")[0];
+
     await user.click(screen.getByRole("button", { name: "+ Nova vacina" }));
     await user.type(screen.getByLabelText("Vacina"), "Gripe canina");
-    await user.click(screen.getByRole("button", { name: "Salvar vacina" }));
+    const dataInput = screen.getByLabelText("Data do agendamento");
+    await user.clear(dataInput);
+    await user.type(dataInput, futuraStr);
+    await user.click(screen.getByRole("button", { name: "Agendar vacina" }));
 
     await waitFor(() => {
       expect(mockedCreate).toHaveBeenCalledWith(
@@ -196,6 +204,7 @@ describe("VaccinesPage", () => {
           pet_id: "pet-1",
           tipo: "Gripe canina",
           origem_registro: "TUTOR",
+          status: "AGENDADA",
         }),
       );
     });
@@ -235,9 +244,21 @@ describe("VaccinesPage", () => {
     });
   });
 
-  it("remove a vacina da lista ao excluir", async () => {
+  it("não oferece excluir vacina no card", async () => {
     mockedFetch.mockResolvedValue(vaccines);
-    mockedDelete.mockResolvedValue();
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByText("V10 (Polivalente)")).toBeInTheDocument();
+    });
+
+    expect(
+      screen.queryByRole("button", { name: "Excluir" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("abre o modal de detalhes ao clicar em ver detalhes", async () => {
+    mockedFetch.mockResolvedValue(vaccines);
     const user = userEvent.setup();
     renderPage();
 
@@ -245,13 +266,23 @@ describe("VaccinesPage", () => {
       expect(screen.getByText("V10 (Polivalente)")).toBeInTheDocument();
     });
 
-    const deleteButtons = screen.getAllByRole("button", { name: "Excluir" });
-    await user.click(deleteButtons[0]);
+    const botoes = screen.getAllByRole("button", { name: "Ver detalhes" });
+    await user.click(botoes[0]);
+
+    expect(screen.getByText("Detalhes da vacina")).toBeInTheDocument();
+    expect(screen.getByText("Reforços")).toBeInTheDocument();
+  });
+
+  it("na visão do vet, o card oferece registrar reforço", async () => {
+    mockedFetch.mockResolvedValue(vaccines);
+    renderPage("/vet/pacientes/pet-1/vacinas", vetUser);
 
     await waitFor(() => {
-      expect(screen.queryByText("V10 (Polivalente)")).not.toBeInTheDocument();
+      expect(screen.getByText("V10 (Polivalente)")).toBeInTheDocument();
     });
-    expect(mockedDelete).toHaveBeenCalledWith("vaccine-1");
-    expect(screen.getByText("Antirrábica")).toBeInTheDocument();
+
+    expect(
+      screen.getAllByRole("button", { name: "Registrar reforço" }).length,
+    ).toBeGreaterThan(0);
   });
 });

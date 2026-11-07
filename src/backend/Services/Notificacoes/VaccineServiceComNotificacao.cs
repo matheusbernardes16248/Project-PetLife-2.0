@@ -22,6 +22,12 @@ namespace PetLife.Api.Services
 
         public Task<Vaccine?> UpdateAsync(string id, UpdateVaccineDto dto) => _original.UpdateAsync(id, dto);
 
+        public Task<Vaccine?> AddReforcoAsync(string id, CreateReforcoDto dto) => _original.AddReforcoAsync(id, dto);
+
+        public Task<Vaccine?> ConfirmarAsync(string id) => _original.ConfirmarAsync(id);
+
+        public Task<Vaccine?> AplicarAsync(string id, AplicarVacinaDto dto) => _original.AplicarAsync(id, dto);
+
         public Task<bool> DeleteAsync(string id) => _original.DeleteAsync(id);
 
         public async Task<Vaccine> CreateAsync(CreateVaccineDto dto)

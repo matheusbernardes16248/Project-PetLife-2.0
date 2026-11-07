@@ -2,7 +2,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import FormSection from "./FormSection";
 import Popup from "../common/Popup";
-import { createVaccine } from "../../services/vaccineService";
+import {
+  createVaccine,
+  updateVaccine,
+  aplicarVacina,
+} from "../../services/vaccineService";
 import { getApiErrorMessage } from "../../utils/apiError";
 import type { Vaccine } from "../../types";
 import styles from "./VaccineFormModal.module.css";
@@ -15,6 +19,14 @@ interface VaccineFormModalProps {
   petName?: string;
   isVet: boolean;
   vetId?: string | null;
+  /** Quando informado, o modal entra em modo edição desta vacina. */
+  vaccineParaEditar?: Vaccine | null;
+  /** Chamado após editar a vacina existente. */
+  onUpdated?: (vaccine: Vaccine) => void;
+  /** Quando informado, o modal entra em modo "iniciar/aplicar" desta vacina agendada. */
+  vaccineParaAplicar?: Vaccine | null;
+  /** Chamado após aplicar a vacina agendada. */
+  onAplicada?: (vaccine: Vaccine) => void;
 }
 
 const SITUACAO_OPTIONS = ["Agendada", "Pendente", "Concluída"] as const;
@@ -31,7 +43,13 @@ export default function VaccineFormModal({
   petName,
   isVet,
   vetId,
+  vaccineParaEditar = null,
+  onUpdated,
+  vaccineParaAplicar = null,
+  onAplicada,
 }: VaccineFormModalProps) {
+  const modoEdicao = Boolean(vaccineParaEditar);
+  const modoAplicar = Boolean(vaccineParaAplicar);
   const [tipo, setTipo] = useState("");
   const [dataAplicacao, setDataAplicacao] = useState(todayInputValue());
   const [fabricante, setFabricante] = useState("");
@@ -48,6 +66,7 @@ export default function VaccineFormModal({
   const [alertaReforco, setAlertaReforco] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [errorDialog, setErrorDialog] = useState<string | null>(null);
+  const [avisoPrazo, setAvisoPrazo] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -61,7 +80,47 @@ export default function VaccineFormModal({
   }, [isOpen, onClose]);
 
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return;
+
+    if (vaccineParaEditar) {
+      // Modo edição: puxa os dados existentes da vacina.
+      setTipo(vaccineParaEditar.tipo ?? "");
+      setDataAplicacao(
+        (vaccineParaEditar.data_aplicacao ?? todayInputValue()).split("T")[0],
+      );
+      setFabricante(vaccineParaEditar.fabricante ?? "");
+      setLote(vaccineParaEditar.lote ?? "");
+      setLaboratorio(vaccineParaEditar.laboratorio ?? "");
+      setDose(vaccineParaEditar.dose ?? "");
+      setViaAdministracao(vaccineParaEditar.via_administracao ?? "");
+      setLocalAplicacao(vaccineParaEditar.local_aplicacao ?? "");
+      setIntervaloReforco("");
+      setDataProximaDose(
+        (vaccineParaEditar.data_proxima_dose ?? "").split("T")[0],
+      );
+      setSituacao(vaccineParaEditar.situacao ?? "Agendada");
+      setComprovanteUrl(vaccineParaEditar.comprovante_url ?? "");
+      setObservacoes(vaccineParaEditar.observacoes ?? "");
+      setAlertaReforco(vaccineParaEditar.alerta_reforco ?? true);
+    } else if (vaccineParaAplicar) {
+      // Modo iniciar/aplicar: parte do agendamento e o vet completa o registro.
+      setTipo(vaccineParaAplicar.tipo ?? "");
+      setDataAplicacao(
+        (vaccineParaAplicar.data_agendada ?? todayInputValue()).split("T")[0],
+      );
+      setFabricante(vaccineParaAplicar.fabricante ?? "");
+      setLote("");
+      setLaboratorio("");
+      setDose("");
+      setViaAdministracao("");
+      setLocalAplicacao("");
+      setIntervaloReforco("");
+      setDataProximaDose("");
+      setSituacao("Concluída");
+      setComprovanteUrl("");
+      setObservacoes(vaccineParaAplicar.observacoes ?? "");
+      setAlertaReforco(vaccineParaAplicar.alerta_reforco ?? true);
+    } else {
       setTipo("");
       setDataAplicacao(todayInputValue());
       setFabricante("");
@@ -76,47 +135,112 @@ export default function VaccineFormModal({
       setComprovanteUrl("");
       setObservacoes("");
       setAlertaReforco(true);
-      setError(null);
     }
-  }, [isOpen]);
+    setError(null);
+  }, [isOpen, vaccineParaEditar, vaccineParaAplicar]);
 
   if (!isOpen) return null;
+
+  // O tutor não registra aplicação: ele agenda uma vacina futura.
+  const ehAgendamentoTutor = !isVet && !modoEdicao;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
     if (!tipo.trim() || !dataAplicacao) {
-      setError("Preencha pelo menos o tipo da vacina e a data de aplicação.");
+      setError(
+        ehAgendamentoTutor
+          ? "Preencha o tipo da vacina e a data do agendamento."
+          : "Preencha pelo menos o tipo da vacina e a data de aplicação.",
+      );
       return;
+    }
+
+    // Agendamento do tutor precisa ser para uma data futura (a partir de amanhã).
+    if (ehAgendamentoTutor) {
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+      const escolhida = new Date(dataAplicacao + "T00:00:00");
+      if (escolhida.getTime() <= hoje.getTime()) {
+        setError("Escolha uma data futura para o agendamento da vacina.");
+        return;
+      }
     }
 
     setError(null);
     setIsSubmitting(true);
 
     try {
-      const created = await createVaccine({
-        pet_id: petId,
-        veterinario_id: isVet ? vetId ?? null : null,
-        tipo: tipo.trim(),
-        data_aplicacao: dataAplicacao,
-        intervalo_reforco_dias: intervaloReforco ? Number(intervaloReforco) : null,
-        data_proxima_dose: dataProximaDose || null,
-        comprovante_url: comprovanteUrl.trim() || null,
-        lote: lote.trim() || null,
-        fabricante: fabricante.trim() || null,
-        // Campos clínicos exclusivos do veterinário
-        laboratorio: isVet ? laboratorio.trim() || null : null,
-        dose: isVet ? dose.trim() || null : null,
-        via_administracao: isVet ? viaAdministracao.trim() || null : null,
-        local_aplicacao: isVet ? localAplicacao.trim() || null : null,
-        situacao: isVet ? situacao || null : null,
-        origem_registro: isVet ? "VETERINARIO" : "TUTOR",
-        alerta_reforco: alertaReforco,
-        observacoes: observacoes.trim() || null,
-      });
+      if (modoAplicar && vaccineParaAplicar) {
+        // Iniciar/aplicar a vacina agendada com os dados clínicos do vet.
+        const aplicada = await aplicarVacina(vaccineParaAplicar.id, {
+          veterinario_id: vetId ?? null,
+          data_aplicacao: dataAplicacao,
+          lote: lote.trim() || null,
+          fabricante: fabricante.trim() || null,
+          laboratorio: laboratorio.trim() || null,
+          dose: dose.trim() || null,
+          via_administracao: viaAdministracao.trim() || null,
+          local_aplicacao: localAplicacao.trim() || null,
+          data_proxima_dose: dataProximaDose || null,
+          observacoes: observacoes.trim() || null,
+        });
+        onAplicada?.(aplicada);
+        onClose();
+        return;
+      }
 
-      onCreated(created);
-      onClose();
+      if (modoEdicao && vaccineParaEditar) {
+        // Edição: atualiza a vacina existente (sem recriar).
+        const atualizada = await updateVaccine(vaccineParaEditar.id, {
+          tipo: tipo.trim(),
+          data_aplicacao: dataAplicacao,
+          data_proxima_dose: dataProximaDose || null,
+          comprovante_url: comprovanteUrl.trim() || null,
+          lote: lote.trim() || null,
+          fabricante: fabricante.trim() || null,
+          laboratorio: isVet ? laboratorio.trim() || null : null,
+          dose: isVet ? dose.trim() || null : null,
+          via_administracao: isVet ? viaAdministracao.trim() || null : null,
+          local_aplicacao: isVet ? localAplicacao.trim() || null : null,
+          situacao: isVet ? situacao || null : null,
+          alerta_reforco: alertaReforco,
+          observacoes: observacoes.trim() || null,
+        });
+        onUpdated?.(atualizada);
+      } else {
+        const created = await createVaccine({
+          pet_id: petId,
+          veterinario_id: isVet ? vetId ?? null : null,
+          tipo: tipo.trim(),
+          data_aplicacao: dataAplicacao,
+          // Tutor agenda: a vacina nasce AGENDADA com a data em data_agendada.
+          status: ehAgendamentoTutor ? "AGENDADA" : undefined,
+          data_agendada: ehAgendamentoTutor ? dataAplicacao : null,
+          intervalo_reforco_dias: intervaloReforco ? Number(intervaloReforco) : null,
+          data_proxima_dose: dataProximaDose || null,
+          comprovante_url: comprovanteUrl.trim() || null,
+          lote: lote.trim() || null,
+          fabricante: fabricante.trim() || null,
+          // Campos clínicos exclusivos do veterinário
+          laboratorio: isVet ? laboratorio.trim() || null : null,
+          dose: isVet ? dose.trim() || null : null,
+          via_administracao: isVet ? viaAdministracao.trim() || null : null,
+          local_aplicacao: isVet ? localAplicacao.trim() || null : null,
+          situacao: isVet ? situacao || null : null,
+          origem_registro: isVet ? "VETERINARIO" : "TUTOR",
+          alerta_reforco: alertaReforco,
+          observacoes: observacoes.trim() || null,
+        });
+        onCreated(created);
+      }
+
+      // O aviso de prazo de 24h vale só para registros (não para agendamento do tutor).
+      if (ehAgendamentoTutor) {
+        onClose();
+      } else {
+        setAvisoPrazo(true);
+      }
     } catch (err) {
       console.error("Erro ao salvar vacina:", err);
       setErrorDialog(
@@ -147,7 +271,13 @@ export default function VaccineFormModal({
         <header className={styles.header}>
           <div>
             <h2 id="vaccine-modal-title" className={styles.title}>
-              {isVet ? "Registrar vacinação" : "Nova Vacina"}
+              {modoAplicar
+                ? "Aplicar vacina agendada"
+                : modoEdicao
+                  ? "Editar vacina"
+                  : isVet
+                    ? "Registrar vacinação"
+                    : "Agendar vacina"}
             </h2>
             {petName && <p className={styles.subtitle}>Pet: {petName}</p>}
           </div>
@@ -180,7 +310,7 @@ export default function VaccineFormModal({
                 </div>
                 <div className={styles.fieldGroup}>
                   <label htmlFor="dataAplicacao" className={styles.label}>
-                    Data de aplicação
+                    {ehAgendamentoTutor ? "Data do agendamento" : "Data de aplicação"}
                   </label>
                   <input
                     id="dataAplicacao"
@@ -406,7 +536,15 @@ export default function VaccineFormModal({
               className={styles.submitBtn}
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Salvando..." : "Salvar vacina"}
+              {isSubmitting
+                ? "Salvando..."
+                : modoAplicar
+                  ? "Concluir aplicação"
+                  : modoEdicao
+                    ? "Salvar alterações"
+                    : ehAgendamentoTutor
+                      ? "Agendar vacina"
+                      : "Salvar vacina"}
             </button>
           </footer>
         </form>
@@ -419,6 +557,17 @@ export default function VaccineFormModal({
         message={errorDialog ?? ""}
         variant="error"
         onClose={() => setErrorDialog(null)}
+      />
+
+      <Popup
+        isOpen={avisoPrazo}
+        title="Atenção ao prazo de edição"
+        message="A vacina foi salva. Você tem até 24 horas após o registro para editar qualquer dado. Depois desse prazo, não será mais possível alterar."
+        variant="info"
+        onClose={() => {
+          setAvisoPrazo(false);
+          onClose();
+        }}
       />
     </>
   );
