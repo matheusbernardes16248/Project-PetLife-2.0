@@ -16,7 +16,6 @@ const mockPets: PetSummary[] = [
 describe("ReportFormModal", () => {
   const onClose = vi.fn();
   const onSubmitTemplate = vi.fn();
-  const onUpdateTemplate = vi.fn();
   const onExecuteReport = vi.fn();
 
   beforeEach(() => {

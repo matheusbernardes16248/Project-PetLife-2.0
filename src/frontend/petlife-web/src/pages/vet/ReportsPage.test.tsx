@@ -8,7 +8,6 @@ import {
   executeReport,
   getAvailablePets,
   getTemplatesByVet,
-  updateReportTemplate,
   type GeneratedReportResult,
   type ReportTemplate,
 } from "../../services/reportService";
