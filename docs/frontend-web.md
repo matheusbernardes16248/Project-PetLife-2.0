@@ -99,6 +99,37 @@ Abaixo estão detalhadas as telas chaves desenvolvidas para os dois perfis da ap
     - Barra lateral persistente (`aside`) com estilização diferenciada por perfil (gradiente alaranjado/rosa para Tutores e ciano/azul para Veterinários).
     - Menu de navegação com indicação visual de rota ativa.
     - Rodapé integrado com avatar do usuário, nome, perfil/CRMV e **botão de Logout universal** com confirmação de limpeza de sessão.
+ 
+- **Tela de Tratamentos (TreatmentsPage — /vet/tratamentos ou /tutor/tratamentos):**
+<img width="1347" height="589" alt="image" src="https://github.com/user-attachments/assets/760e4459-419c-40dd-bd59-8c2508212f15" />
+<img width="1345" height="632" alt="image" src="https://github.com/user-attachments/assets/e639a3db-2bc4-45d1-a4d1-d6fb7dabe1d1" />
+
+- **Objetivo** Centralizar o acompanhamento, controle e histórico de prescrições, medicamentos ativos e procedimentos terapêuticos vinculados aos pets.
+- **Controles e Recursos**:
+   -Banner superior indicando o módulo ativo com métricas rápidas de tratamentos em curso.
+  
+   -Filtros dinâmicos por status (Ativos, Concluídos, Suspensos) e por pet responsável.
+  
+   -Lista ou grade de Tratamentos Ativos exibindo o nome do medicamento/procedimento, dosagem, frequência, data de início e término previsto.
+  
+   -Ação rápida para registrar novas interações ou evolução clínica no tratamento.
+  
+   -Botão de cadastro de novo tratamento integrando os campos de prescrição com o backend.
+   
+-**Tela de Relatórios (ReportsPage — /vet/relatorios):**
+    <img width="1359" height="600" alt="image" src="https://github.com/user-attachments/assets/1f8d113e-cb57-4c28-a732-5096c76cd0bf" />
+- **Objetivo**: Centralizar a emissão, filtragem e exportação de documentos clínicos, prontuários completos e histórico de atendimento em formato PDF.
+- **Controles e Recursos**:
+   -Banner superior com identidade visual da Área do Veterinário ("Central de Relatórios e Prontuários").
+  
+   -Botão de emissão rápida (Gerar Prontuário de Pet ou Emitir sem modelo).
+  
+   -Gerenciamento de Modelos de Relatório personalizados salvos no sistema (com opções para criar novo modelo, editar ou excluir).
+  
+   -Área de filtros avançados por período, ordem dos registros e módulos clínicos específicos (como Consultas, Vacinas e Agenda).
+  
+   -Ferramenta de exportação automatizada e visualização de dados compilados para download imediato em PDF.
+
 
 ## 2.2. Rotas e Estado de Autenticação
 
@@ -269,6 +300,8 @@ _(Esta seção atende diretamente à rubrica **H37c**)_
 | **`VetPatientsPage`**          | Unitário / Integração | Tabela de pacientes com busca por nome/espécie/tutor, link para prontuário, abertura e validação de modal com código de compartilhamento e tratamento de erros | ✔️ Passou (7 testes) |
 | **`Sidebar` (Tutor)**          | Unitário              | Navegação completa por links ativos, renderização do avatar/nome do tutor e disparo da rotina de encerramento de sessão (Logout)                               | ✔️ Passou (2 testes) |
 | **`VetSidebar` (Veterinário)** | Unitário              | Links de navegação clínica, dados profissionais (CRMV) e disparo da função de Logout e redirecionamento para login                                             | ✔️ Passou (2 testes) |
+| **`TreatmentsPage`** | Unitário  / Integração             |Renderização de banner dinâmico com métricas, aplicação de filtros por status (ativos, concluídos, suspensos) e pet, listagem detalhada de tratamentos e abertura de modal para cadastro de nova prescrição                                             | ✔️ Passou (5 testes) |
+| **`ReportsPage` (Veterinário)** | Unitário /Integração             | Exibição de banner customizado da área do veterinário, botões de ação rápida para geração de prontuários avulsos ou estruturados, gerenciamento de modelos salvos e exportação automatizada em PDF                                           | ✔️ Passou (6 testes) |
 
 ---
 
