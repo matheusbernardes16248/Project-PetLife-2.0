@@ -89,7 +89,7 @@ export default function HomePage() {
         <div className={styles.headerActions}>
           <Link
             className={styles.btnOutline}
-            to={isVet ? "/veterinario" : isTutor ? "/tutor" : "/login"}
+            to={isVet ? "/vet" : isTutor ? "/tutor" : "/login"}
           >
             Entrar
           </Link>
