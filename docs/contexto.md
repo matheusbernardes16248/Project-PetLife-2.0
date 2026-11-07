@@ -309,6 +309,10 @@ Além disso, a escolha de focar em um histórico médico colaborativo justifica-
 ## 1.4. Modelagem dos Processos de Negócio (BPMN)
 
 A compreensão e otimização dos fluxos operacionais constituem a base para a engenharia de requisitos da aplicação distribuída. A seguir são descritos e modelados no padrão BPMN (*Business Process Model and Notation*) os cinco macroprocessos organizacionais centrais do **Prontuário Pet Inteligente**, contemplando as raias de atuação do **Tutor**, do **Veterinário** e do **Sistema PetLife**.
+<img width="5354" height="1604" alt="BPMN - Tutor" src="https://github.com/user-attachments/assets/f570043f-a538-425b-be55-0419af22d60b" />
+<img width="4806" height="1654" alt="BPMN - Vet" src="https://github.com/user-attachments/assets/f8580e14-f503-4c74-91f4-0f3e08054d64" />
+
+
 
 ---
 
