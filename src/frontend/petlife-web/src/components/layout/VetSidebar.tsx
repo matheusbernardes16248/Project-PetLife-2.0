@@ -33,7 +33,6 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
   const navItems = [
     { label: "Início", path: "/vet", icon: Home },
     { label: "Pacientes", path: "/vet/pacientes", icon: PawPrint },
-    { label: "Novo Paciente", path: "/vet/pacientes/novo", icon: Plus },
     { label: "Agenda", path: "/vet/agenda", icon: Calendar },
     { label: "Notificações", path: "/vet/notificacoes", icon: Bell },
     { label: "Perfil", path: "/vet/perfil", icon: UserIcon },
@@ -63,8 +62,7 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
             currentPath === item.path ||
             (item.path === "/vet" && currentPath === "/vet") ||
             (item.path === "/vet/pacientes" &&
-              currentPath.startsWith("/vet/pacientes") &&
-              currentPath !== "/vet/pacientes/novo");
+              currentPath.startsWith("/vet/pacientes"));
 
           return (
             <Link
