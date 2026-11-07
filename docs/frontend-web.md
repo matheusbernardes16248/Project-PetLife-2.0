@@ -300,6 +300,14 @@ _(Esta seção atende diretamente à rubrica **H37c**)_
 | **`VetPatientsPage`**          | Unitário / Integração | Tabela de pacientes com busca por nome/espécie/tutor, link para prontuário, abertura e validação de modal com código de compartilhamento e tratamento de erros | ✔️ Passou (7 testes) |
 | **`Sidebar` (Tutor)**          | Unitário              | Navegação completa por links ativos, renderização do avatar/nome do tutor e disparo da rotina de encerramento de sessão (Logout)                               | ✔️ Passou (2 testes) |
 | **`VetSidebar` (Veterinário)** | Unitário              | Links de navegação clínica, dados profissionais (CRMV) e disparo da função de Logout e redirecionamento para login                                             | ✔️ Passou (2 testes) |
+| **`ConsultasPage` (Prontuário)**   | Unitário / Integração | Listagem de consultas, estado vazio e erro, cadastro pelo veterinário, aceitar/recusar agendamento do tutor e visibilidade de ações e selos de status por papel (tutor x vet) | ✔️ Passou (9 testes) |
+| **`ConsultaCard`**             | Unitário              | Exibição de tipo, clínica, data e selo de status; ações de aceitar/recusar (SOLICITADA) e iniciar (CONFIRMADA); ocultação do selo e rótulo customizado                        | ✔️ Passou (8 testes) |
+| **`ConsultaDetailsModal`**     | Unitário              | Exibição dos detalhes da consulta e dos documentos vinculados em modo somente leitura                                                                          | ✔️ Passou (4 testes) |
+| **`VaccinesPage` (Prontuário)**    | Unitário / Integração | Listagem de vacinas, estado vazio e erro, agendamento futuro pelo tutor, cadastro pelo veterinário, abertura dos detalhes e botão de registrar reforço             | ✔️ Passou (9 testes) |
+| **`VaccineCard`**              | Unitário              | Exibição de tipo, detalhes e datas; selo por status (Agendada/Reforço); disparo das ações Ver detalhes e Registrar reforço                                     | ✔️ Passou (5 testes) |
+| **`VaccineFormModal`**         | Unitário / Integração | Agendamento pelo tutor (status AGENDADA) e registro pelo veterinário, validação de campos obrigatórios e abertura/fechamento do modal                           | ✔️ Passou (6 testes) |
+| **`DocumentsPage` (Prontuário)**   | Unitário / Integração | Listagem de documentos, estado vazio, abertura do modal de novo documento e exclusão da lista                                                                  | ✔️ Passou (4 testes) |
+| **`DocumentCard`**             | Unitário              | Exibição de título/tipo/data de upload e vínculo com consulta; abertura do arquivo pelo link e disparo da ação de excluir                                      | ✔️ Passou (3 testes) |
 | **`TreatmentsPage`** | Unitário  / Integração             |Renderização de banner dinâmico com métricas, aplicação de filtros por status (ativos, concluídos, suspensos) e pet, listagem detalhada de tratamentos e abertura de modal para cadastro de nova prescrição                                             | ✔️ Passou (5 testes) |
 | **`ReportsPage` (Veterinário)** | Unitário /Integração             | Exibição de banner customizado da área do veterinário, botões de ação rápida para geração de prontuários avulsos ou estruturados, gerenciamento de modelos salvos e exportação automatizada em PDF                                           | ✔️ Passou (6 testes) |
 
@@ -311,19 +319,23 @@ _(Esta seção atende diretamente à rubrica **H35c**)_
 
 ## 5.1. Conteinerização da Aplicação Web
 
-[Descreva se o projeto conta com dockerização para servir a interface Web. Por exemplo, uso de imagens multi-stage contendo a etapa de geração de build node e a etapa final rodando um proxy reverso estático como o Nginx para melhor performance.]
+O frontend Web é conteinerizado com um `Dockerfile` **multi-stage**, separando a geração do build estático da entrega em produção:
 
-- **Caminho do Dockerfile do Frontend Web**: `[src/frontend/Dockerfile](src/frontend/Dockerfile)`
+- **Estágio `build`** (`node:20-alpine`): instala as dependências com `npm ci` e gera o build de produção com `npm run build` (Vite → pasta `dist`). A variável `VITE_API_URL` é recebida como _build arg_ e embutida no bundle nesse momento.
+- **Estágio `runtime`** (`nginx:alpine`): copia apenas o `dist` gerado e o serve por um Nginx estático (configurado em `nginx.conf`), expondo a porta `80`. Servir os arquivos estáticos pelo Nginx dá mais performance e mantém a imagem final enxuta (sem Node em produção).
+
+- **Caminho do Dockerfile do Frontend Web**: [src/frontend/petlife-web/Dockerfile](../src/frontend/petlife-web/Dockerfile)
+- **Orquestração local**: o serviço `web` do [docker-compose.yml](../docker-compose.yml) sobe o frontend junto da API e do MongoDB, passando `VITE_API_URL` como argumento de build.
 
 ---
 
-## 5.2. Proposta de Infraestrutura de Deploy e Automação de Builds
+## 5.2. Infraestrutura de Deploy e Automação de Builds
 
-Abaixo, apresente a proposta teórica de como o build de produção seria gerido e publicado. **Nota:** Não há cobrança de deploy prático na nuvem para esta disciplina; a avaliação consiste na demonstração teórica do plano de implantação/hospedagem e nos testes de interface executados localmente.
+**Nota:** Não há cobrança de deploy prático na nuvem para esta disciplina; a avaliação consiste na demonstração do plano de implantação/hospedagem e nos testes de interface executados localmente.
 
-- **Serviço de Hospedagem Planejado**: (Ex: `Vercel`, `Netlify`, `GitHub Pages`).
-- **Proposta de Fluxo Contínuo**: Explique como o build estático de produção seria planejado de forma automatizada no repositório (ex: GitHub Actions disparando build/teste a cada push).
-- **Tratamento de Variáveis e Integração**: Descreva de forma textual como o frontend web se comunicaria com as URLs de variáveis de ambiente secretas em produção para apontar para as APIs distribuídas sem hardcode.
+- **Automação de build e testes (CI)**: o repositório conta com o workflow [.github/workflows/frontend-ci.yml](../.github/workflows/frontend-ci.yml), que roda no GitHub Actions a cada _push_ e _pull request_ que toquem em `src/frontend/**`. O pipeline executa, em sequência: `npm ci` → **lint** (`npm run lint`) → **build** (`npm run build`) → **testes unitários** (`npm run test:run`, Vitest). Um segundo job executa os **testes E2E** com Playwright e publica o relatório como artefato.
+- **Serviço de Hospedagem Planejado**: por se tratar de um build estático (Vite), a publicação se encaixa em serviços de site estático como **GitHub Pages**, **Vercel** ou **Netlify**. A proposta é que o mesmo pipeline que valida o build (acima) gere e publique o `dist` após o merge na `main`.
+- **Tratamento de Variáveis e Integração**: o frontend não usa URLs _hardcoded_ — a comunicação com a API distribuída é feita via `VITE_API_URL`, lida em tempo de build. Em desenvolvimento, usa-se o arquivo `.env` (modelo em [.env.example](../src/frontend/petlife-web/.env.example)); em produção/conteiner, o valor é injetado como _build arg_/variável de ambiente (ou _secret_ do CI), apontando para a URL pública do backend sem expor o valor no código-fonte.
 
 ---
 
