@@ -13,17 +13,22 @@ import {
   createConsulta,
   updateConsulta,
 } from "../../services/consultaService";
-import { atualizarVacina, buscarVeterinariosDosPets } from "../../services/agendaService";
 import {
-  createVaccine,
-  deleteVaccine,
-  fetchVaccinesByPet,
-} from "../../services/vaccineService";
+  atualizarVacina,
+  buscarVeterinariosDosPets,
+  criarVacinaComHora,
+} from "../../services/agendaService";
+import { deleteVaccine, fetchVaccinesByPet } from "../../services/vaccineService";
 
 vi.mock("../../services/vaccineService", () => ({
   fetchVaccinesByPet: vi.fn(),
-  createVaccine: vi.fn(),
   deleteVaccine: vi.fn(),
+  STATUS_VACINA_LABEL: {
+    AGENDADA: "Agendada",
+    CONFIRMADA: "Confirmada",
+    APLICADA: "Aplicada",
+    EXPIRADA: "Expirada",
+  },
 }));
 
 vi.mock("../../contexts/AuthContext", () => ({
@@ -45,6 +50,7 @@ vi.mock("../../services/eventoRotinaService", () => ({
 vi.mock("../../services/agendaService", () => ({
   buscarVeterinariosDosPets: vi.fn(),
   atualizarVacina: vi.fn(),
+  criarVacinaComHora: vi.fn(),
 }));
 
 vi.mock("../../services/consultaService", () => ({
@@ -88,6 +94,10 @@ const dia10 = `${hoje.getFullYear()}-${p2(hoje.getMonth() + 1)}-10`;
 // O tutor só registra vacina já aplicada: a data de aplicação vai até ontem.
 const ontem = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1);
 const textoOntem = `${ontem.getFullYear()}-${p2(ontem.getMonth() + 1)}-${p2(ontem.getDate())}`;
+// Na Agenda, o tutor só agenda vacinas futuras: a data começa amanhã.
+const amanha = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1);
+const textoAmanha = `${amanha.getFullYear()}-${p2(amanha.getMonth() + 1)}-${p2(amanha.getDate())}`;
+const textoHoje = `${hoje.getFullYear()}-${p2(hoje.getMonth() + 1)}-${p2(hoje.getDate())}`;
 
 const consultas = [
   {
@@ -120,7 +130,7 @@ describe("Agenda (CalendarPage)", () => {
       "pet-1": [{ id: "vet-1", nome: "Dra. Paula", crmv: "12345" }],
     });
     vi.mocked(fetchVaccinesByPet).mockResolvedValue([]);
-    vi.mocked(createVaccine).mockResolvedValue({} as never);
+    vi.mocked(criarVacinaComHora).mockResolvedValue({ id: "vacina-nova" } as never);
     vi.mocked(atualizarVacina).mockResolvedValue({} as never);
     vi.mocked(deleteVaccine).mockResolvedValue(undefined);
   });
@@ -489,41 +499,42 @@ describe("Agenda (CalendarPage)", () => {
     expect(fetchVaccinesByPet).toHaveBeenCalledWith("pet-1");
   });
 
-  it("registra a vacina com os campos do prontuário", async () => {
+  it("agenda a vacina com vacina, data e horário (igual ao veterinário)", async () => {
     render(<CalendarPage />);
     await screen.findByText("Vacina Belinha");
 
     fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
     fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "vacina" } });
 
-    expect(screen.queryByLabelText("Horário")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Emitir alerta de reforço")).toBeChecked();
+    expect(screen.queryByLabelText("Lote")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Data")).toHaveAttribute("min", textoAmanha);
 
     fireEvent.change(screen.getByLabelText("Vacina"), { target: { value: "V10" } });
-    fireEvent.change(screen.getByLabelText("Data de aplicação"), { target: { value: textoOntem } });
-    fireEvent.change(screen.getByLabelText("Lote"), { target: { value: "LT-1" } });
-    fireEvent.change(screen.getByLabelText("Intervalo de reforço (dias)"), {
-      target: { value: "365" },
-    });
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: textoAmanha } });
+    fireEvent.change(screen.getByLabelText("Horário"), { target: { value: "09:00" } });
+    expect(screen.getByLabelText("Veterinário")).toHaveValue("vet-1");
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => {
-      expect(createVaccine).toHaveBeenCalledWith(
+      expect(atualizarVacina).toHaveBeenCalledWith("vacina-nova", { veterinario_id: "vet-1" });
+    });
+    await waitFor(() => {
+      expect(criarVacinaComHora).toHaveBeenCalledWith(
         expect.objectContaining({
           pet_id: "pet-1",
           tipo: "V10",
-          data_aplicacao: textoOntem,
-          lote: "LT-1",
-          intervalo_reforco_dias: 365,
+          data_aplicacao: textoAmanha,
+          data_agendada: textoAmanha,
+          hora: "09:00",
+          status: "AGENDADA",
           origem_registro: "TUTOR",
-          alerta_reforco: true,
         })
       );
     });
     expect(criarEvento).not.toHaveBeenCalled();
   });
 
-  it("pede o nome e a data de aplicação da vacina", async () => {
+  it("pede a vacina, a data e o horário", async () => {
     render(<CalendarPage />);
     await screen.findByText("Vacina Belinha");
 
@@ -532,9 +543,80 @@ describe("Agenda (CalendarPage)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect(
-      await screen.findByText("Preencha pelo menos o nome da vacina e a data de aplicação.")
+      await screen.findByText("Preencha a vacina, a data e o horário.")
     ).toBeInTheDocument();
-    expect(createVaccine).not.toHaveBeenCalled();
+    expect(criarVacinaComHora).not.toHaveBeenCalled();
+  });
+
+  it("não agenda vacina para hoje ou antes", async () => {
+    render(<CalendarPage />);
+    await screen.findByText("Vacina Belinha");
+
+    fireEvent.click(screen.getByRole("button", { name: /novo agendamento/i }));
+    fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "vacina" } });
+    fireEvent.change(screen.getByLabelText("Vacina"), { target: { value: "V10" } });
+    fireEvent.change(screen.getByLabelText("Data"), { target: { value: textoHoje } });
+    fireEvent.change(screen.getByLabelText("Horário"), { target: { value: "09:00" } });
+    // O navegador já barra a data pelo "min"; aqui enviamos direto para testar a nossa mensagem.
+    fireEvent.submit(screen.getByRole("button", { name: "Salvar" }).closest("form")!);
+
+    expect(
+      await screen.findByText(
+        "Escolha uma data a partir de amanhã. Vacinas já tomadas são registradas no prontuário."
+      )
+    ).toBeInTheDocument();
+    expect(criarVacinaComHora).not.toHaveBeenCalled();
+  });
+
+  it("mostra a vacina agendada no dia agendado e deixa apagar", async () => {
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([
+      {
+        ...vacinaDoTutor,
+        data_aplicacao: textoAmanha,
+        data_agendada: textoAmanha,
+        data_proxima_dose: null,
+        status: "AGENDADA",
+      },
+    ] as never);
+    render(<CalendarPage />);
+    await screen.findByText("Consulta Belinha");
+
+    if (amanha.getMonth() !== hoje.getMonth()) {
+      fireEvent.click(screen.getByLabelText("Próximo mês"));
+    }
+    fireEvent.click(await screen.findByText("Vacina V10 Belinha"));
+
+    expect(screen.getByRole("heading", { name: "Vacina agendada" })).toBeInTheDocument();
+    expect(screen.getByText("Aguardando o veterinário confirmar.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Salvar alterações" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Apagar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sim, apagar" }));
+    await waitFor(() => {
+      expect(deleteVaccine).toHaveBeenCalledWith("vacina-1");
+    });
+  });
+
+  it("vacina confirmada pelo veterinário não pode ser apagada pelo tutor", async () => {
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([
+      {
+        ...vacinaDoTutor,
+        data_aplicacao: textoAmanha,
+        data_agendada: textoAmanha,
+        data_proxima_dose: null,
+        status: "CONFIRMADA",
+      },
+    ] as never);
+    render(<CalendarPage />);
+    await screen.findByText("Consulta Belinha");
+
+    if (amanha.getMonth() !== hoje.getMonth()) {
+      fireEvent.click(screen.getByLabelText("Próximo mês"));
+    }
+    fireEvent.click(await screen.findByText("Vacina V10 Belinha"));
+
+    expect(screen.getByText("Confirmada pelo veterinário.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Apagar" })).not.toBeInTheDocument();
   });
 
   it("edita a vacina registrada pelo tutor", async () => {

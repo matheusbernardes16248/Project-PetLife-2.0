@@ -13,12 +13,14 @@ import {
   STATUS_CONSULTA_LABEL,
 } from "../../services/consultaService";
 import {
-  createVaccine,
   deleteVaccine,
+  STATUS_VACINA_LABEL,
 } from "../../services/vaccineService";
 import { getApiErrorMessage } from "../../utils/apiError";
 import {
   atualizarVacina,
+  criarVacinaComHora,
+  type VacinaComHora,
   type VeterinariosPorPet,
 } from "../../services/agendaService";
 import type { Consulta, Pet, StatusConsulta, Vaccine } from "../../types";
@@ -73,10 +75,18 @@ function paraUtc(data: string, hora: string, dias = 0) {
   return d.toISOString();
 }
 
-// O tutor só registra vacinas já aplicadas: a data máxima é ontem.
+// Vacina antiga (já aplicada) registrada pelo tutor: a data máxima é ontem.
 function ontem() {
   const d = new Date();
   d.setDate(d.getDate() - 1);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+
+// Na Agenda, o tutor só agenda vacinas futuras: a data mínima é amanhã.
+function amanha() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
   const p = (n: number) => String(n).padStart(2, "0");
   return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
 }
@@ -113,10 +123,15 @@ export default function NewEventModal({
     editandoConsulta && !!consulta && consulta.autor_id !== user?.id;
   const vacinaDoVet =
     editandoVacina && !!vacina && vacina.origem_registro !== "TUTOR";
-  const somenteLeitura = consultaDeOutro || vacinaDoVet;
+  // Vacina agendada (ainda não aplicada): Agendada, Confirmada ou Expirada.
+  // Ela só é vista aqui; o tutor pode apagar enquanto o vet não confirmou.
+  const statusVacina = vacina?.status ?? "APLICADA";
+  const vacinaAgendada = editandoVacina && statusVacina !== "APLICADA";
+  const somenteLeitura = consultaDeOutro || vacinaDoVet || vacinaAgendada;
   const podeApagar =
     editandoEvento ||
     (editandoVacina && !somenteLeitura) ||
+    (vacinaAgendada && !vacinaDoVet && statusVacina !== "CONFIRMADA") ||
     (editandoConsulta && !somenteLeitura && consulta?.status !== "REALIZADA");
 
   const [petId, setPetId] = useState(
@@ -129,7 +144,11 @@ export default function NewEventModal({
   const primeiroVetDoPet = (id: string) =>
     veterinarios[id]?.length === 1 ? veterinarios[id][0].id : "";
   const [veterinarioId, setVeterinarioId] = useState(
-    consulta ? consulta.veterinario_id ?? "" : primeiroVetDoPet(petId)
+    consulta
+      ? consulta.veterinario_id ?? ""
+      : vacina
+        ? vacina.veterinario_id ?? ""
+        : primeiroVetDoPet(petId)
   );
   const [tipo, setTipo] = useState(
     consulta
@@ -169,11 +188,13 @@ export default function NewEventModal({
   // (os mesmos do formulário de vacina do tutor no prontuário).
   const [nomeVacina, setNomeVacina] = useState(vacina?.tipo ?? "");
   const [dataAplicacao, setDataAplicacao] = useState(
-    (vacina?.data_aplicacao ?? "").split("T")[0]
+    ((vacinaAgendada ? vacina?.data_agendada : null) ?? vacina?.data_aplicacao ?? "").split("T")[0]
+  );
+  const [horaVacina, setHoraVacina] = useState(
+    (vacina as VacinaComHora | undefined)?.hora ?? ""
   );
   const [fabricante, setFabricante] = useState(vacina?.fabricante ?? "");
   const [lote, setLote] = useState(vacina?.lote ?? "");
-  const [intervaloReforco, setIntervaloReforco] = useState("");
   const [dataProximaDose, setDataProximaDose] = useState(
     (vacina?.data_proxima_dose ?? "").split("T")[0]
   );
@@ -190,6 +211,9 @@ export default function NewEventModal({
   // Agendamentos antigos do tipo "vacina" também continuam no formulário simples;
   // vacinas novas vão para o prontuário (coleção "vacinas").
   const ehVacina = tipo === "vacina" && !editandoEvento;
+  // Formulário simples (vacina, data e horário): vacina nova ou agendada.
+  // Vacinas antigas já aplicadas continuam com os campos do prontuário.
+  const vacinaSimples = ehVacina && (!editandoVacina || vacinaAgendada);
 
   const vetsDoPet = veterinarios[petId] ?? [];
   const opcoesVeterinario =
@@ -281,6 +305,28 @@ export default function NewEventModal({
   }
 
   async function salvarVacina() {
+    // Vacina nova na Agenda: fica agendada para o futuro e o vet confirma.
+    if (!editandoVacina) {
+      const criada = await criarVacinaComHora({
+        pet_id: petId,
+        veterinario_id: null,
+        tipo: nomeVacina.trim(),
+        data_aplicacao: dataAplicacao,
+        data_agendada: dataAplicacao,
+        status: "AGENDADA",
+        hora: horaVacina,
+        origem_registro: "TUTOR",
+        alerta_reforco: true,
+        observacoes: observacoes.trim() || null,
+      });
+      // Ao criar, o backend não guarda o vet de um registro do tutor;
+      // por isso o vet escolhido é salvo logo em seguida.
+      if (veterinarioId && criada?.id) {
+        await atualizarVacina(criada.id, { veterinario_id: veterinarioId });
+      }
+      return;
+    }
+
     const dados = {
       tipo: nomeVacina.trim(),
       data_aplicacao: dataAplicacao,
@@ -292,18 +338,9 @@ export default function NewEventModal({
       observacoes: observacoes.trim() || null,
     };
 
-    if (editandoVacina && vacina) {
+    if (vacina) {
       await atualizarVacina(vacina.id, dados);
-      return;
     }
-
-    await createVaccine({
-      ...dados,
-      pet_id: petId,
-      veterinario_id: null,
-      intervalo_reforco_dias: intervaloReforco ? Number(intervaloReforco) : null,
-      origem_registro: "TUTOR",
-    });
   }
 
   async function salvarRotina() {
@@ -347,7 +384,17 @@ export default function NewEventModal({
       return;
     }
 
-    if (ehVacina && (!nomeVacina.trim() || !dataAplicacao)) {
+    if (vacinaSimples && (!nomeVacina.trim() || !dataAplicacao || !horaVacina)) {
+      setErro("Preencha a vacina, a data e o horário.");
+      return;
+    }
+
+    if (vacinaSimples && dataAplicacao < amanha()) {
+      setErro("Escolha uma data a partir de amanhã. Vacinas já tomadas são registradas no prontuário.");
+      return;
+    }
+
+    if (ehVacina && !vacinaSimples && (!nomeVacina.trim() || !dataAplicacao)) {
       setErro("Preencha pelo menos o nome da vacina e a data de aplicação.");
       return;
     }
@@ -426,7 +473,15 @@ export default function NewEventModal({
 
   let titulo = "Novo agendamento";
   let subtitulo = "Adicione um novo compromisso para o seu pet.";
-  if (vacinaDoVet) {
+  if (vacinaAgendada) {
+    titulo = "Vacina agendada";
+    subtitulo =
+      statusVacina === "AGENDADA"
+        ? "Aguardando o veterinário confirmar."
+        : statusVacina === "CONFIRMADA"
+          ? "Confirmada pelo veterinário."
+          : "A data passou sem a vacina ser aplicada.";
+  } else if (vacinaDoVet) {
     titulo = "Detalhes da vacina";
     subtitulo = "Vacina registrada pelo veterinário. Só ele pode alterá-la.";
   } else if (somenteLeitura) {
@@ -565,7 +620,78 @@ export default function NewEventModal({
               </>
             )}
 
-            {ehVacina && (
+            {vacinaSimples && (
+              <>
+                <label className={`${styles.campo} ${styles.cheio}`}>
+                  Vacina
+
+                  <input
+                    type="text"
+                    value={nomeVacina}
+                    onChange={(e) => setNomeVacina(e.target.value)}
+                    placeholder="Ex: V10 (Polivalente)"
+                  />
+                </label>
+
+                <label className={styles.campo}>
+                  Data
+
+                  <input
+                    type="date"
+                    value={dataAplicacao}
+                    onChange={(e) => setDataAplicacao(e.target.value)}
+                    min={editandoVacina ? undefined : amanha()}
+                  />
+                </label>
+
+                <label className={styles.campo}>
+                  Horário
+
+                  <input
+                    type="time"
+                    value={horaVacina}
+                    onChange={(e) => setHoraVacina(e.target.value)}
+                  />
+                </label>
+
+                <label className={`${styles.campo} ${styles.cheio}`}>
+                  Veterinário
+
+                  <select
+                    value={veterinarioId}
+                    onChange={(e) => setVeterinarioId(e.target.value)}
+                  >
+                    <option value="">Nenhum (veterinário fora do PetLife)</option>
+                    {opcoesVeterinario.map((vet) => (
+                      <option key={vet.id} value={vet.id}>
+                        {vet.nome}
+                        {vet.crmv ? ` (CRMV ${vet.crmv})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {!somenteLeitura && vetsDoPet.length === 0 && (
+                  <p className={`${styles.aviso} ${styles.cheio}`}>
+                    Nenhum veterinário tem acesso a este pet. Para ele ser avisado
+                    do pedido, compartilhe o pet com ele em Buscar.
+                  </p>
+                )}
+                {!somenteLeitura && vetsDoPet.length > 0 && !veterinarioId && (
+                  <p className={`${styles.aviso} ${styles.cheio}`}>
+                    Sem um veterinário escolhido, ninguém é avisado do pedido.
+                  </p>
+                )}
+
+                {vacinaAgendada && (
+                  <p className={`${styles.aviso} ${styles.cheio}`}>
+                    Situação: {STATUS_VACINA_LABEL[statusVacina]}
+                  </p>
+                )}
+              </>
+            )}
+
+            {ehVacina && !vacinaSimples && (
               <>
                 <label className={`${styles.campo} ${styles.cheio}`}>
                   Vacina
@@ -610,20 +736,6 @@ export default function NewEventModal({
                     placeholder="Ex: LT-2026-0987"
                   />
                 </label>
-
-                {!editandoVacina && (
-                  <label className={styles.campo}>
-                    Intervalo de reforço (dias)
-
-                    <input
-                      type="number"
-                      min="1"
-                      value={intervaloReforco}
-                      onChange={(e) => setIntervaloReforco(e.target.value)}
-                      placeholder="Ex: 365"
-                    />
-                  </label>
-                )}
 
                 <label className={styles.campo}>
                   Data prevista do reforço
@@ -819,10 +931,16 @@ export default function NewEventModal({
             </p>
           )}
 
-          {ehVacina && !somenteLeitura && (
+          {vacinaSimples && !editandoVacina && (
             <p className={`${styles.aviso} ${styles.cheio}`}>
-              A vacina também aparece no prontuário do pet. O tutor registra só
-              vacinas já aplicadas (antes de hoje); o reforço aparece na agenda.
+              A vacina fica agendada e aparece no prontuário do pet. O veterinário
+              confirma o agendamento. Vacinas já tomadas são registradas no prontuário.
+            </p>
+          )}
+
+          {ehVacina && !vacinaSimples && !somenteLeitura && (
+            <p className={`${styles.aviso} ${styles.cheio}`}>
+              A vacina também aparece no prontuário do pet. O reforço aparece na agenda.
             </p>
           )}
 
@@ -886,7 +1004,9 @@ export default function NewEventModal({
             <p className={styles.textoConfirmacao}>
               {editandoConsulta
                 ? "Esta ação não pode ser desfeita. A consulta será removida da agenda e do prontuário."
-                : editandoVacina
+                : vacinaAgendada
+                  ? "Esta ação não pode ser desfeita. O agendamento da vacina será removido da agenda e do prontuário."
+                  : editandoVacina
                   ? "Esta ação não pode ser desfeita. A vacina será removida da agenda e do prontuário."
                   : "Esta ação não pode ser desfeita. O agendamento será removido da agenda."}
             </p>

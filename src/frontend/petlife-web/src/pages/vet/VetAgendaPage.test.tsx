@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import VetAgendaPage from "./VetAgendaPage";
 import { createConsulta, fetchConsultasByPet, updateConsulta } from "../../services/consultaService";
-import { fetchVaccinesByPet } from "../../services/vaccineService";
+import { confirmarVacina, fetchVaccinesByPet } from "../../services/vaccineService";
 import { criarVacinaComHora } from "../../services/agendaService";
 import {
   buscarPacientesDoVet,
@@ -26,6 +26,13 @@ vi.mock("../../components/layout/VetLayout", () => ({
 
 vi.mock("../../services/vaccineService", () => ({
   fetchVaccinesByPet: vi.fn(),
+  confirmarVacina: vi.fn(),
+  STATUS_VACINA_LABEL: {
+    AGENDADA: "Agendada",
+    CONFIRMADA: "Confirmada",
+    APLICADA: "Aplicada",
+    EXPIRADA: "Expirada",
+  },
 }));
 
 vi.mock("../../services/agendaService", () => ({
@@ -129,7 +136,7 @@ describe("Agenda do veterinário", () => {
     render(<VetAgendaPage />);
 
     expect(
-      await screen.findByText("1 consulta solicitada por tutor está aguardando.")
+      await screen.findByText("1 pedido de tutor está aguardando confirmação.")
     ).toBeInTheDocument();
   });
 
@@ -317,11 +324,72 @@ describe("Agenda do veterinário", () => {
           tipo: "V10",
           data_aplicacao: textoDiaFuturo,
           hora: "08:15",
-          situacao: "Agendada",
+          status: "CONFIRMADA",
+          data_agendada: textoDiaFuturo,
           origem_registro: "VETERINARIO",
         })
       );
     });
+  });
+
+  it("confirma a vacina agendada pelo tutor", async () => {
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([
+      {
+        id: "vacina-7",
+        pet_id: "pet-1",
+        tipo: "V8",
+        data_aplicacao: textoDiaFuturo,
+        data_agendada: textoDiaFuturo,
+        hora: "10:00",
+        status: "AGENDADA",
+        veterinario_id: "vet-1",
+        origem_registro: "TUTOR",
+        alerta_reforco: true,
+      },
+    ] as never);
+    vi.mocked(confirmarVacina).mockResolvedValue({} as never);
+    render(<VetAgendaPage />);
+
+    expect(
+      await screen.findByText("2 pedidos de tutores estão aguardando confirmação.")
+    ).toBeInTheDocument();
+
+    // Se amanhã é outro mês, avança a grade.
+    if (diaFuturo.getMonth() !== hoje.getMonth()) {
+      fireEvent.click(screen.getByLabelText("Próximo mês"));
+    }
+    fireEvent.click(await screen.findByText(/Vacina V8 Belinha/));
+    expect(screen.getByText("Vacina solicitada")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar vacina" }));
+    await waitFor(() => {
+      expect(confirmarVacina).toHaveBeenCalledWith("vacina-7");
+    });
+  });
+
+  it("não mostra Confirmar na vacina pedida com outro veterinário", async () => {
+    vi.mocked(fetchVaccinesByPet).mockResolvedValue([
+      {
+        id: "vacina-8",
+        pet_id: "pet-1",
+        tipo: "V8",
+        data_aplicacao: textoDiaFuturo,
+        data_agendada: textoDiaFuturo,
+        status: "AGENDADA",
+        veterinario_id: "vet-2",
+        origem_registro: "TUTOR",
+        alerta_reforco: true,
+      },
+    ] as never);
+    render(<VetAgendaPage />);
+
+    if (diaFuturo.getMonth() !== hoje.getMonth()) {
+      fireEvent.click(await screen.findByLabelText("Próximo mês"));
+    }
+    fireEvent.click(await screen.findByText(/Vacina V8 Belinha/));
+
+    expect(screen.getByText("Vacina agendada pelo tutor com outro veterinário.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirmar vacina" })).not.toBeInTheDocument();
   });
 
   it("mostra as vacinas dos pacientes na agenda", async () => {
@@ -376,7 +444,7 @@ describe("Agenda do veterinário", () => {
 
     await waitFor(() => {
       expect(criarVacinaComHora).toHaveBeenCalledWith(
-        expect.objectContaining({ situacao: "Agendada" })
+        expect.objectContaining({ situacao: "Agendada", status: "CONFIRMADA" })
       );
     });
   });

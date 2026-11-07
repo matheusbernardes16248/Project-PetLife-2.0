@@ -90,7 +90,8 @@ function classeDoItem(item: ItemDaAgenda) {
   const cancelado =
     (item.origem === "consulta" &&
       (item.consulta.status === "CANCELADA" || item.consulta.status === "NAO_COMPARECEU")) ||
-    (item.origem === "rotina" && item.original.status === "cancelado");
+    (item.origem === "rotina" && item.original.status === "cancelado") ||
+    (item.origem === "vacina" && item.vacina.status === "EXPIRADA");
   return corDoItem(item.tipo) + (cancelado ? " " + styles.eventCancelado : "");
 }
 
@@ -111,6 +112,12 @@ function dataDaConsulta(consulta: Consulta) {
 // Vacinas também guardam só a data ("2026-11-03"), sem hora.
 function soData(texto?: string | null) {
   return (texto ?? "").split("T")[0];
+}
+
+// Vacina agendada (ainda não aplicada) aparece no dia agendado.
+function dataDaVacina(vacina: Vaccine) {
+  const agendada = vacina.status && vacina.status !== "APLICADA";
+  return soData((agendada ? vacina.data_agendada : null) ?? vacina.data_aplicacao);
 }
 
 export default function CalendarPage() {
@@ -197,7 +204,7 @@ export default function CalendarPage() {
         const lista: ItemDaAgenda[] = [
           {
             chave: "vacina-" + v.id,
-            data: soData(v.data_aplicacao),
+            data: dataDaVacina(v),
             hora: (v as VacinaComHora).hora ?? "",
             titulo: comPet("Vacina " + v.tipo),
             tipo: "vacina",

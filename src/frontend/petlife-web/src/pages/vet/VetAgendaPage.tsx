@@ -4,7 +4,11 @@ import { CalendarDays, PawPrint, Plus, Stethoscope, Syringe } from "lucide-react
 import { useAuth } from "../../contexts/AuthContext";
 import VetLayout from "../../components/layout/VetLayout";
 import { Modal } from "../../components/Modal";
-import { fetchVaccinesByPet } from "../../services/vaccineService";
+import {
+  confirmarVacina,
+  fetchVaccinesByPet,
+  STATUS_VACINA_LABEL,
+} from "../../services/vaccineService";
 import { criarVacinaComHora, type VacinaComHora } from "../../services/agendaService";
 import ConsultaFormModal from "../../components/prontuario/ConsultaFormModal";
 import AgendaGrade, {
@@ -63,6 +67,12 @@ function lerDataHora(texto: string) {
   return new Date(temFuso ? texto : texto + "Z");
 }
 
+// Vacina agendada (ainda não aplicada) aparece no dia agendado.
+function dataDaVacina(v: Vaccine) {
+  const agendada = v.status && v.status !== "APLICADA";
+  return ((agendada ? v.data_agendada : null) ?? v.data_aplicacao ?? "").split("T")[0];
+}
+
 export default function VetAgendaPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -94,6 +104,9 @@ export default function VetAgendaPage() {
   const [respondendo, setRespondendo] = useState(false);
   const [perguntandoRecusa, setPerguntandoRecusa] = useState(false);
   const [erroConfirmar, setErroConfirmar] = useState("");
+  // Vacina agendada pelo tutor que o vet abriu para confirmar.
+  const [vacinaAberta, setVacinaAberta] = useState<Vaccine | null>(null);
+  const [erroVacina, setErroVacina] = useState("");
 
   // Pacientes + consultas de cada um.
   useEffect(() => {
@@ -152,19 +165,25 @@ export default function VetAgendaPage() {
       icone: <Stethoscope size={12} />,
       aoClicar: () => abrirConsulta(c),
     })),
-    // Vacinas dos pacientes: no dia da aplicação e, se tiver, no dia do reforço.
+    // Vacinas dos pacientes: no dia da aplicação (ou do agendamento) e, se tiver,
+    // no dia do reforço. Vacina agendada pelo tutor aparece como Solicitada.
     ...vacinas.flatMap((v): ItemDaGrade[] => {
       const nome = paciente(v.pet_id)?.nome ?? "Paciente";
       const abrir = () => navigate(`/vet/pacientes/${v.pet_id}/vacinas`);
       const lista: ItemDaGrade[] = [
         {
           chave: "vacina-" + v.id,
-          data: (v.data_aplicacao ?? "").split("T")[0],
+          data: dataDaVacina(v),
           hora: (v as VacinaComHora).hora ?? "",
           titulo: `Vacina ${v.tipo} ${nome}`,
-          classeCor: styles.chipVacina,
+          classeCor:
+            v.status === "AGENDADA"
+              ? styles.chipSolicitada
+              : v.status === "EXPIRADA"
+                ? styles.chipCancelada
+                : styles.chipVacina,
           icone: <Syringe size={12} />,
-          aoClicar: abrir,
+          aoClicar: v.status === "AGENDADA" ? () => abrirVacina(v) : abrir,
         },
       ];
       if (v.data_proxima_dose) {
@@ -194,9 +213,11 @@ export default function VetAgendaPage() {
     }),
   ];
 
-  const pedidosPendentes = consultas.filter(
-    (c) => c.status === "SOLICITADA" && (c.data ?? "").split("T")[0] >= textoDeHoje
-  ).length;
+  const pedidosPendentes =
+    consultas.filter(
+      (c) => c.status === "SOLICITADA" && (c.data ?? "").split("T")[0] >= textoDeHoje
+    ).length +
+    vacinas.filter((v) => v.status === "AGENDADA" && dataDaVacina(v) >= textoDeHoje).length;
 
   function abrirRegistro() {
     setPacienteEscolhido(pacientes.length > 0 ? pacientes[0].id : "");
@@ -238,7 +259,8 @@ export default function VetAgendaPage() {
           status: "CONFIRMADA",
         });
       } else {
-        // Data e hora ainda não chegaram: "Agendada". Já passaram: "Concluída".
+        // Data e hora ainda não chegaram: fica agendada e já confirmada pelo vet.
+        // Já passaram: a vacina foi aplicada.
         const aindaVai = new Date(`${dataNova}T${horaNova}:00`).getTime() > Date.now();
         await criarVacinaComHora({
           pet_id: pet.id,
@@ -246,6 +268,8 @@ export default function VetAgendaPage() {
           tipo: nomeVacina.trim(),
           data_aplicacao: dataNova,
           hora: horaNova,
+          status: aindaVai ? "CONFIRMADA" : "APLICADA",
+          data_agendada: aindaVai ? dataNova : null,
           situacao: aindaVai ? "Agendada" : "Concluída",
           origem_registro: "VETERINARIO",
           alerta_reforco: true,
@@ -308,12 +332,43 @@ export default function VetAgendaPage() {
     }
   }
 
+  // Igual à consulta: o vet só confirma a vacina que o tutor pediu com ele.
+  const podeConfirmarVacina =
+    !!vacinaAberta &&
+    vacinaAberta.status === "AGENDADA" &&
+    !!user?.id &&
+    vacinaAberta.veterinario_id === user.id;
+
+  function abrirVacina(v: Vaccine | null) {
+    setErroVacina("");
+    setVacinaAberta(v);
+  }
+
+  // O vet confirma a vacina agendada pelo tutor (rota do prontuário: /confirmar).
+  async function confirmarVacinaAberta() {
+    if (!vacinaAberta) return;
+    setRespondendo(true);
+    setErroVacina("");
+    try {
+      await confirmarVacina(vacinaAberta.id);
+      abrirVacina(null);
+      setVersao((v) => v + 1);
+    } catch (err) {
+      setErroVacina(
+        getApiErrorMessage(err, "Não foi possível confirmar a vacina. Tente novamente.")
+      );
+    } finally {
+      setRespondendo(false);
+    }
+  }
+
   function abrirProntuario(petId: string) {
     navigate(`/vet/pacientes/${petId}/consultas`);
   }
 
   const petDaConsulta = consultaAberta ? paciente(consultaAberta.pet_id) : undefined;
   const petDaRotina = rotinaAberta ? paciente(rotinaAberta.petId) : undefined;
+  const petDaVacina = vacinaAberta ? paciente(vacinaAberta.pet_id) : undefined;
 
   return (
     <VetLayout>
@@ -352,8 +407,8 @@ export default function VetAgendaPage() {
         {pedidosPendentes > 0 && (
           <p className={styles.aviso}>
             {pedidosPendentes === 1
-              ? "1 consulta solicitada por tutor está aguardando."
-              : `${pedidosPendentes} consultas solicitadas por tutores estão aguardando.`}
+              ? "1 pedido de tutor está aguardando confirmação."
+              : `${pedidosPendentes} pedidos de tutores estão aguardando confirmação.`}
           </p>
         )}
 
@@ -503,6 +558,70 @@ export default function VetAgendaPage() {
         {erroConfirmar && (
           <p className={styles.nota} role="alert">
             {erroConfirmar}
+          </p>
+        )}
+      </Modal>
+
+      {/* Vacina agendada pelo tutor: o vet confirma */}
+      <Modal
+        isOpen={vacinaAberta !== null}
+        onClose={() => abrirVacina(null)}
+        title="Vacina solicitada"
+        size="sm"
+        footer={
+          vacinaAberta && (
+            <div className={styles.botoes}>
+              <button
+                type="button"
+                className={styles.btnSecundario}
+                onClick={() => navigate(`/vet/pacientes/${vacinaAberta.pet_id}/vacinas`)}
+              >
+                Abrir prontuário
+              </button>
+              {podeConfirmarVacina && (
+                <button
+                  type="button"
+                  className={styles.btnPrincipal}
+                  onClick={confirmarVacinaAberta}
+                  disabled={respondendo}
+                >
+                  {respondendo ? "Confirmando..." : "Confirmar vacina"}
+                </button>
+              )}
+            </div>
+          )
+        }
+      >
+        {vacinaAberta && (
+          <dl className={styles.detalhes}>
+            <dt>Paciente</dt>
+            <dd>{petDaVacina?.nome ?? "—"}</dd>
+            <dt>Tutor</dt>
+            <dd>{petDaVacina?.tutor_nome || "—"}</dd>
+            <dt>Vacina</dt>
+            <dd>{vacinaAberta.tipo}</dd>
+            <dt>Status</dt>
+            <dd>{vacinaAberta.status ? STATUS_VACINA_LABEL[vacinaAberta.status] : "—"}</dd>
+            <dt>Data</dt>
+            <dd>{formatConsultaDate(dataDaVacina(vacinaAberta)) || "—"}</dd>
+            <dt>Hora</dt>
+            <dd>{(vacinaAberta as VacinaComHora).hora || "—"}</dd>
+            <dt>Observações</dt>
+            <dd>{vacinaAberta.observacoes || "—"}</dd>
+          </dl>
+        )}
+        {!erroVacina && (
+          <p className={styles.nota}>
+            {podeConfirmarVacina
+              ? "Vacina agendada pelo tutor. Ao confirmar, ela fica marcada como confirmada."
+              : vacinaAberta?.veterinario_id
+                ? "Vacina agendada pelo tutor com outro veterinário."
+                : "Vacina agendada pelo tutor com um veterinário fora do PetLife."}
+          </p>
+        )}
+        {erroVacina && (
+          <p className={styles.nota} role="alert">
+            {erroVacina}
           </p>
         )}
       </Modal>
