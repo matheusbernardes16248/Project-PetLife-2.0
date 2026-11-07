@@ -2,7 +2,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home,
   PawPrint,
-  Plus,
   Calendar,
   Bell,
   User as UserIcon,
