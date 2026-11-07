@@ -123,6 +123,10 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// Atualiza vacinas antigas com os campos novos (status/reforço/agendamento),
+// evitando falha de leitura em documentos criados antes dessas colunas.
+await VacinaLegadoMigration.AplicarAsync(connectionString, appName);
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
