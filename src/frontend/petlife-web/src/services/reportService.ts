@@ -3,10 +3,13 @@ import api from "../api/client";
 export type ReportModuleType =
   | "Todos"
   | "Consulta"
+  | "Agenda"
   | "Vacina"
   | "Tratamento"
   | "Diario"
   | "Documento";
+
+export type SelectableReportModule = Exclude<ReportModuleType, "Todos">;
 
 export interface PetSummary {
   id: string;
@@ -20,6 +23,7 @@ export interface PetSummary {
 export interface ReportFilters {
   modoRelatorio?: "filtros" | "prontuario_pet";
   tipoModulo?: ReportModuleType;
+  modulosSelecionados?: SelectableReportModule[];
   tipoRegistro?: string;
   tipoAtendimento?: string;
 
@@ -33,12 +37,17 @@ export interface ReportFilters {
   especie?: "Todas" | "Canino" | "Felino" | "Ave" | "Outro";
   tutorNome?: string;
 
+  // Agenda do veterinário
+  statusAgenda?: "Todos" | "CONFIRMADA" | "SOLICITADA" | "ROTINA" | "VACINA_AGENDADA";
+
+  // Vacinas
   vacinaTipo?: string;
   vacina?: string;
   vacinaFabricante?: string;
   vacinaLote?: string;
   vacinaOrigem?: "Todas" | "Tutor" | "Veterinário";
 
+  // Tratamentos
   medicamento?: string;
   statusTratamento?:
     | "Todos"
@@ -50,10 +59,12 @@ export interface ReportFilters {
 
   status?: "Todos" | "Ativo" | "Concluido" | "Cancelado" | string;
 
+  // Consultas e Diário
   termoConsulta?: string;
   tipoConsulta?: "Todas" | "Rotina" | "Retorno" | "Emergência" | "Especialidade";
   termoDiario?: string;
 
+  // Documentos
   documentoTitulo?: string;
   documentoTipo?:
     | "Todos"
@@ -84,6 +95,7 @@ export interface ReportTemplate {
 
 export interface ReportResultItem {
   id: string;
+  petId?: string;
   pacienteNome: string;
   especie: string;
   tutorNome: string;
@@ -105,11 +117,21 @@ export interface GeneratedReportResult {
 
 const TEMPLATES_STORAGE_KEY = "@petlife:report_templates";
 
+export const ALL_SELECTABLE_MODULES: SelectableReportModule[] = [
+  "Consulta",
+  "Agenda",
+  "Vacina",
+  "Tratamento",
+  "Diario",
+  "Documento",
+];
+
 export const DEFAULT_REPORT_FILTERS: ReportFilters = {
   modoRelatorio: "filtros",
   tipoModulo: "Todos",
+  modulosSelecionados: [],
   tipoRegistro: "Todos",
-  tipoPeriodo: "predefinido",
+  tipoPeriodo: "todos",
   periodoDias: 30,
   dataInicio: "",
   dataFim: "",
@@ -118,6 +140,8 @@ export const DEFAULT_REPORT_FILTERS: ReportFilters = {
   petNome: "",
   especie: "Todas",
   tutorNome: "",
+
+  statusAgenda: "Todos",
 
   vacinaTipo: "",
   vacina: "",
@@ -246,7 +270,12 @@ function mapTreatment(raw: RawRecord, pet: PetRecord): ReportResultItem {
   const startDate = normalizeDate(field(raw, "data_inicio", "dataInicio"));
   const endDate = normalizeDate(field(raw, "data_fim", "dataFim"));
   const active = parseBoolean(raw.ativo);
-  const status = active === null ? field(raw, "status") || "Não informado" : active ? "Ativo" : "Concluido";
+  const status =
+    active === null
+      ? field(raw, "status") || "Não informado"
+      : active
+        ? "Ativo"
+        : "Concluido";
 
   const details = [
     dose ? `Dose: ${dose}` : "",
@@ -259,6 +288,7 @@ function mapTreatment(raw: RawRecord, pet: PetRecord): ReportResultItem {
 
   return {
     id: field(raw, "id", "_id") || `${pet.id}-tratamento-${medication}-${startDate}`,
+    petId: pet.id,
     pacienteNome: pet.nome,
     especie: pet.especie,
     tutorNome: pet.tutorNome,
@@ -273,6 +303,7 @@ function mapTreatment(raw: RawRecord, pet: PetRecord): ReportResultItem {
 function mapVaccine(raw: RawRecord, pet: PetRecord): ReportResultItem {
   const vaccine = field(raw, "tipo", "vacina") || "Vacina";
   const date = normalizeDate(field(raw, "data_aplicacao", "dataAplicacao"));
+  const situacao = field(raw, "situacao");
   const details = [
     field(raw, "fabricante") ? `Fabricante: ${field(raw, "fabricante")}` : "",
     field(raw, "lote") ? `Lote: ${field(raw, "lote")}` : "",
@@ -288,13 +319,14 @@ function mapVaccine(raw: RawRecord, pet: PetRecord): ReportResultItem {
 
   return {
     id: field(raw, "id", "_id") || `${pet.id}-vacina-${vaccine}-${date}`,
+    petId: pet.id,
     pacienteNome: pet.nome,
     especie: pet.especie,
     tutorNome: pet.tutorNome,
     categoria: "Vacina",
     itemDetalhe: [vaccine, details].filter(Boolean).join(" — "),
     data: date,
-    status: "Concluido",
+    status: situacao || "Concluido",
     observacoes: field(raw, "observacoes"),
   };
 }
@@ -302,6 +334,8 @@ function mapVaccine(raw: RawRecord, pet: PetRecord): ReportResultItem {
 function mapConsulta(raw: RawRecord, pet: PetRecord): ReportResultItem {
   const type = field(raw, "tipo_atendimento", "tipoAtendimento");
   const reason = field(raw, "motivo");
+  const hora = field(raw, "hora");
+  const clinica = field(raw, "clinica");
   const date = normalizeDate(field(raw, "data"));
   const rawStatus = field(raw, "status");
   const normalizedStatus = normalize(rawStatus);
@@ -314,6 +348,8 @@ function mapConsulta(raw: RawRecord, pet: PetRecord): ReportResultItem {
   const category = normalize(type).includes("cirurg") ? "Cirurgia" : "Consulta";
   const details = [
     type ? `Tipo: ${type}` : "",
+    hora ? `Hora: ${hora}` : "",
+    clinica ? `Clínica: ${clinica}` : "",
     reason ? `Motivo: ${reason}` : "",
     field(raw, "descricao_clinica", "descricaoClinica"),
   ]
@@ -322,6 +358,7 @@ function mapConsulta(raw: RawRecord, pet: PetRecord): ReportResultItem {
 
   return {
     id: field(raw, "id", "_id") || `${pet.id}-consulta-${date}-${type}`,
+    petId: pet.id,
     pacienteNome: pet.nome,
     especie: pet.especie,
     tutorNome: pet.tutorNome,
@@ -333,13 +370,130 @@ function mapConsulta(raw: RawRecord, pet: PetRecord): ReportResultItem {
   };
 }
 
+function mapAgendaFromConsulta(raw: RawRecord, pet: PetRecord): ReportResultItem | null {
+  const rawStatus = field(raw, "status").toUpperCase();
+  if (rawStatus === "CANCELADA") return null;
+
+  const type = field(raw, "tipo_atendimento", "tipoAtendimento") || "Consulta";
+  const hora = field(raw, "hora");
+  const clinica = field(raw, "clinica");
+  const motivo = field(raw, "motivo");
+  const date = normalizeDate(field(raw, "data"));
+
+  const statusLabel =
+    rawStatus === "SOLICITADA"
+      ? "Solicitada"
+      : rawStatus === "CONFIRMADA"
+        ? "Confirmada"
+        : rawStatus === "REALIZADA"
+          ? "Realizada"
+          : rawStatus || "Agendada";
+
+  const details = [
+    `Consulta (${type})`,
+    hora ? `Horário: ${hora}` : "",
+    clinica ? `Clínica: ${clinica}` : "",
+    motivo ? `Motivo: ${motivo}` : "",
+    `Situação: ${statusLabel}`,
+  ]
+    .filter(Boolean)
+    .join(" | ");
+
+  return {
+    id: `agenda-consulta-${field(raw, "id", "_id") || `${pet.id}-${date}-${hora}`}`,
+    petId: pet.id,
+    pacienteNome: pet.nome,
+    especie: pet.especie,
+    tutorNome: pet.tutorNome,
+    categoria: "Agenda",
+    itemDetalhe: details,
+    data: date,
+    status: statusLabel,
+    observacoes: field(raw, "observacoes"),
+  };
+}
+
+function mapAgendaFromVaccine(raw: RawRecord, pet: PetRecord): ReportResultItem[] {
+  const items: ReportResultItem[] = [];
+  const vaccine = field(raw, "tipo", "vacina") || "Vacina";
+  const situacao = field(raw, "situacao");
+  const hora = field(raw, "hora");
+  const dateAplicacao = normalizeDate(field(raw, "data_aplicacao", "dataAplicacao"));
+  const dateReforco = normalizeDate(field(raw, "data_proxima_dose", "dataProximaDose"));
+  const baseId = field(raw, "id", "_id") || `${pet.id}-${vaccine}`;
+
+  if (normalize(situacao) === "agendada" || hora) {
+    items.push({
+      id: `agenda-vacina-${baseId}`,
+      petId: pet.id,
+      pacienteNome: pet.nome,
+      especie: pet.especie,
+      tutorNome: pet.tutorNome,
+      categoria: "Agenda",
+      itemDetalhe: [
+        `Vacina agendada: ${vaccine}`,
+        hora ? `Horário: ${hora}` : "",
+      ]
+        .filter(Boolean)
+        .join(" | "),
+      data: dateAplicacao,
+      status: "Vacina Agendada",
+      observacoes: field(raw, "observacoes"),
+    });
+  }
+
+  if (dateReforco) {
+    items.push({
+      id: `agenda-reforco-${baseId}`,
+      petId: pet.id,
+      pacienteNome: pet.nome,
+      especie: pet.especie,
+      tutorNome: pet.tutorNome,
+      categoria: "Agenda",
+      itemDetalhe: `Reforço programado: ${vaccine} — Data prevista: ${formatDate(dateReforco)}`,
+      data: dateReforco,
+      status: "Vacina Agendada",
+      observacoes: field(raw, "observacoes"),
+    });
+  }
+
+  return items;
+}
+
+function mapAgendaFromRotina(raw: RawRecord, pet: PetRecord): ReportResultItem {
+  const tipo = field(raw, "tipo") || "Rotina";
+  const dataHoraRaw = field(raw, "dataHora", "data_hora", "data");
+  const date = normalizeDate(dataHoraRaw);
+  const timeMatch = dataHoraRaw.match(/T(\d{2}:\d{2})/);
+  const hora = timeMatch ? timeMatch[1] : field(raw, "hora");
+
+  return {
+    id: `agenda-rotina-${field(raw, "id", "_id") || `${pet.id}-${date}-${tipo}`}`,
+    petId: pet.id,
+    pacienteNome: pet.nome,
+    especie: pet.especie,
+    tutorNome: pet.tutorNome,
+    categoria: "Agenda",
+    itemDetalhe: [
+      `Rotina do pet: ${tipo}`,
+      hora ? `Horário: ${hora}` : "",
+    ]
+      .filter(Boolean)
+      .join(" | "),
+    data: date,
+    status: "Rotina",
+    observacoes: field(raw, "observacoes"),
+  };
+}
+
 function mapDocument(raw: RawRecord, pet: PetRecord): ReportResultItem {
   const title = field(raw, "titulo") || "Documento";
-  const type = field(raw, "tipo_doc", "tipoDoc") || "Documento";
+  const type = field(raw, "tipo_doc", "tipoDoc", "tipo_documento", "tipoDocumento") || "Documento";
   const date = normalizeDate(field(raw, "data_upload", "dataUpload"));
 
   return {
     id: field(raw, "id", "_id") || `${pet.id}-documento-${title}-${date}`,
+    petId: pet.id,
     pacienteNome: pet.nome,
     especie: pet.especie,
     tutorNome: pet.tutorNome,
@@ -353,11 +507,12 @@ function mapDocument(raw: RawRecord, pet: PetRecord): ReportResultItem {
 
 function mapDiary(raw: RawRecord, pet: PetRecord): ReportResultItem {
   const date = normalizeDate(field(raw, "data_registro", "dataRegistro"));
-  const entry = field(raw, "Registro", "registro");
+  const entry = field(raw, "Registro", "registro", "relato", "descricao");
   const tags = Array.isArray(raw.tags) ? raw.tags.map(text).filter(Boolean).join(", ") : "";
 
   return {
     id: field(raw, "id", "_id") || `${pet.id}-diario-${date}`,
+    petId: pet.id,
     pacienteNome: pet.nome,
     especie: pet.especie,
     tutorNome: pet.tutorNome,
@@ -365,16 +520,17 @@ function mapDiary(raw: RawRecord, pet: PetRecord): ReportResultItem {
     itemDetalhe: [entry, tags ? `Tags: ${tags}` : ""].filter(Boolean).join(" — "),
     data: date,
     status: "Concluido",
-    observacoes: field(raw, "suspeita"),
+    observacoes: field(raw, "suspeita", "observacoes"),
   };
 }
 
-async function fetchRecords(
-  path: string,
-  petId: string,
-): Promise<RawRecord[]> {
-  const response = await api.get<unknown>(path, { params: { pet_id: petId } });
-  return asArray(response.data);
+async function fetchRecords(path: string, petId: string): Promise<RawRecord[]> {
+  try {
+    const response = await api.get<unknown>(path, { params: { pet_id: petId } });
+    return asArray(response.data);
+  } catch {
+    return [];
+  }
 }
 
 async function collectReportItems(): Promise<ReportResultItem[]> {
@@ -386,13 +542,25 @@ async function collectReportItems(): Promise<ReportResultItem[]> {
   const perPet = await Promise.all(
     pets.map(async (pet) => {
       const encodedId = encodeURIComponent(pet.id);
-      const [treatments, vaccines, consultations, documents, diary] = await Promise.all([
-        fetchRecords(`/api/treatments/pet/${encodedId}`, pet.id),
-        fetchRecords("/api/vaccines", pet.id),
-        fetchRecords("/api/consultas", pet.id),
-        fetchRecords("/api/documents", pet.id),
-        fetchRecords("/api/pet-diary", pet.id),
-      ]);
+      const [treatments, vaccines, consultations, documents, diary, rotina] =
+        await Promise.all([
+          fetchRecords(`/api/treatments/pet/${encodedId}`, pet.id),
+          fetchRecords("/api/vaccines", pet.id),
+          fetchRecords("/api/consultas", pet.id),
+          fetchRecords("/api/documents", pet.id),
+          fetchRecords("/api/pet-diary", pet.id),
+          fetchRecords(`/api/EventosRotina/pet/${encodedId}`, pet.id),
+        ]);
+
+      const agendaConsultas = consultations
+        .map((record) => mapAgendaFromConsulta(record, pet))
+        .filter((item): item is ReportResultItem => item !== null);
+
+      const agendaVacinas = vaccines.flatMap((record) =>
+        mapAgendaFromVaccine(record, pet),
+      );
+
+      const agendaRotina = rotina.map((record) => mapAgendaFromRotina(record, pet));
 
       return [
         ...treatments.map((record) => mapTreatment(record, pet)),
@@ -400,6 +568,9 @@ async function collectReportItems(): Promise<ReportResultItem[]> {
         ...consultations.map((record) => mapConsulta(record, pet)),
         ...documents.map((record) => mapDocument(record, pet)),
         ...diary.map((record) => mapDiary(record, pet)),
+        ...agendaConsultas,
+        ...agendaVacinas,
+        ...agendaRotina,
       ];
     }),
   );
@@ -418,6 +589,28 @@ function normalizeSpecies(value: string): string {
   if (["felino", "gato", "cat"].includes(species)) return "felino";
   if (["ave", "bird"].includes(species)) return "ave";
   return species;
+}
+
+export function getActiveModulesFromFilters(
+  filters: ReportFilters,
+): SelectableReportModule[] {
+  if (filters.modoRelatorio === "prontuario_pet") {
+    return [];
+  }
+
+  if (
+    Array.isArray(filters.modulosSelecionados) &&
+    filters.modulosSelecionados.length > 0
+  ) {
+    return filters.modulosSelecionados;
+  }
+
+  const single = filters.tipoModulo ?? filters.tipoRegistro;
+  if (single && single !== "Todos") {
+    return [single as SelectableReportModule];
+  }
+
+  return [];
 }
 
 function filterReportItems(
@@ -441,32 +634,46 @@ function filterReportItems(
     endDate = today;
   }
 
+  const categoriasPorArea: Record<string, string[]> = {
+    Consulta: ["Consulta", "Cirurgia"],
+    Agenda: ["Agenda"],
+    Vacina: ["Vacina"],
+    Tratamento: ["Tratamento"],
+    Diario: ["Diario", "Diário"],
+    Documento: ["Documento", "Exame"],
+  };
+
+  const activeModules = getActiveModulesFromFilters(filters);
+
   return items.filter((item) => {
-      
-    const areaSelecionada = filters.tipoModulo ?? filters.tipoRegistro ?? "Todos";
-
-    const categoriasPorArea: Record<string, string[]> = {
-     Consulta: ["Consulta"],
-     Vacina: ["Vacina"],
-     Tratamento: ["Tratamento"],
-     Diario: ["Diario", "Diário"],
-     Documento: ["Documento", "Exame"],
-    };
-
-    if (areaSelecionada !== "Todos") {
-     const categoriasAceitas = categoriasPorArea[areaSelecionada] ?? [areaSelecionada];
-
-    if (
-     !categoriasAceitas.some(
-       (categoria) => normalize(categoria) === normalize(item.categoria),
-     )
-    ) {
-     return false;
-     }
+    // No modo prontuário completo ou "Todos", evitamos duplicar consultas com o item espelho de Agenda,
+    // a menos que o veterinário tenha selecionado a pílula "Agenda".
+    if (activeModules.length === 0) {
+      if (item.categoria === "Agenda") return false;
+    } else {
+      const categoriasAceitas = activeModules.flatMap(
+        (mod) => categoriasPorArea[mod] ?? [mod],
+      );
+      if (
+        !categoriasAceitas.some(
+          (cat) => normalize(cat) === normalize(item.categoria),
+        )
+      ) {
+        return false;
+      }
     }
 
-    if (filters.petNome && !includesText(item.pacienteNome, filters.petNome)) return false;
-    if (filters.tutorNome && !includesText(item.tutorNome, filters.tutorNome)) return false;
+    if (filters.petId && item.petId && item.petId !== filters.petId) {
+      if (!filters.petNome || !includesText(item.pacienteNome, filters.petNome)) {
+        return false;
+      }
+    } else if (filters.petNome && !includesText(item.pacienteNome, filters.petNome)) {
+      return false;
+    }
+
+    if (filters.tutorNome && !includesText(item.tutorNome, filters.tutorNome)) {
+      return false;
+    }
 
     if (
       filters.especie &&
@@ -479,7 +686,36 @@ function filterReportItems(
     if (startDate && (!item.data || item.data < startDate)) return false;
     if (endDate && (!item.data || item.data > endDate)) return false;
 
-    if (filters.status && filters.status !== "Todos") {
+    if (filters.modoRelatorio === "prontuario_pet") {
+      return true;
+    }
+
+    // Filtros específicos de Agenda
+    if (
+      filters.statusAgenda &&
+      filters.statusAgenda !== "Todos" &&
+      item.categoria === "Agenda"
+    ) {
+      const target = normalize(filters.statusAgenda);
+      if (target === "confirmada" && !includesText(item.status, "Confirmada")) return false;
+      if (target === "solicitada" && !includesText(item.status, "Solicitada")) return false;
+      if (target === "rotina" && !includesText(item.status, "Rotina")) return false;
+      if (target === "vacina_agendada" && !includesText(item.status, "Vacina")) return false;
+    }
+
+    // Filtros específicos de Tratamento
+    const statusTrat = filters.statusTratamento ?? filters.status;
+    if (
+      statusTrat &&
+      statusTrat !== "Todos" &&
+      item.categoria === "Tratamento"
+    ) {
+      if (normalize(item.status) !== normalize(statusTrat)) return false;
+    } else if (
+      filters.status &&
+      filters.status !== "Todos" &&
+      activeModules.length === 0
+    ) {
       if (normalize(item.status) !== normalize(filters.status)) return false;
     }
 
@@ -487,13 +723,58 @@ function filterReportItems(
       if (!includesText(item.itemDetalhe, filters.medicamento)) return false;
     }
 
-    if (filters.vacina && item.categoria === "Vacina") {
-      if (!includesText(item.itemDetalhe, filters.vacina)) return false;
+    // Filtros específicos de Vacina
+    const vacinaTerm = filters.vacinaTipo || filters.vacina;
+    if (vacinaTerm && item.categoria === "Vacina") {
+      if (!includesText(item.itemDetalhe, vacinaTerm)) return false;
     }
 
+    if (filters.vacinaFabricante && item.categoria === "Vacina") {
+      if (!includesText(item.itemDetalhe, filters.vacinaFabricante)) return false;
+    }
+
+    if (
+      filters.vacinaOrigem &&
+      filters.vacinaOrigem !== "Todas" &&
+      item.categoria === "Vacina"
+    ) {
+      if (!includesText(item.itemDetalhe, filters.vacinaOrigem)) return false;
+    }
+
+    // Filtros específicos de Consulta
     if (filters.tipoConsulta && filters.tipoConsulta !== "Todas") {
       if (item.categoria !== "Consulta" && item.categoria !== "Cirurgia") return false;
       if (!includesText(item.itemDetalhe, filters.tipoConsulta)) return false;
+    }
+
+    if (
+      filters.termoConsulta &&
+      (item.categoria === "Consulta" || item.categoria === "Cirurgia")
+    ) {
+      const full = `${item.itemDetalhe} ${item.observacoes}`;
+      if (!includesText(full, filters.termoConsulta)) return false;
+    }
+
+    // Filtros específicos de Diário
+    if (filters.termoDiario && normalize(item.categoria) === "diario") {
+      const full = `${item.itemDetalhe} ${item.observacoes}`;
+      if (!includesText(full, filters.termoDiario)) return false;
+    }
+
+    // Filtros específicos de Documento/Exame
+    if (
+      filters.documentoTitulo &&
+      (item.categoria === "Exame" || item.categoria === "Documento")
+    ) {
+      if (!includesText(item.itemDetalhe, filters.documentoTitulo)) return false;
+    }
+
+    if (
+      filters.documentoTipo &&
+      filters.documentoTipo !== "Todos" &&
+      (item.categoria === "Exame" || item.categoria === "Documento")
+    ) {
+      if (!includesText(item.itemDetalhe, filters.documentoTipo)) return false;
     }
 
     return true;
@@ -527,7 +808,8 @@ function sortReportItems(
 
     const dateA = a.data || "";
     const dateB = b.data || "";
-    return order === "data_asc"
+    const isAscending = order === "data_asc" || order === "antigo_recente";
+    return isAscending
       ? dateA.localeCompare(dateB)
       : dateB.localeCompare(dateA);
   });
@@ -590,11 +872,15 @@ export async function executeReport(
   filtros: ReportFilters,
   vetNome: string,
 ): Promise<GeneratedReportResult> {
-  // Se a API falhar, propaga o erro. Não gera PDF com dados de demonstração.
   const allItems = await collectReportItems();
+  const effectiveOrder =
+    filtros.modoRelatorio === "prontuario_pet"
+      ? filtros.ordenacao ?? "antigo_recente"
+      : filtros.ordenacao;
+
   const filteredItems = sortReportItems(
     filterReportItems(allItems, filtros),
-    filtros.ordenacao,
+    effectiveOrder,
   );
 
   return {
@@ -607,7 +893,7 @@ export async function executeReport(
   };
 }
 
-function escapePdfString(text: string): string {
+function escapePdfString(textValue: string): string {
   let result = "";
 
   const winAnsiSpecial: Record<string, number> = {
@@ -640,7 +926,7 @@ function escapePdfString(text: string): string {
     "Ÿ": 159,
   };
 
-  for (const character of text) {
+  for (const character of textValue) {
     const code = character.charCodeAt(0);
 
     if (character === "(" || character === ")" || character === "\\") {
@@ -693,10 +979,10 @@ export function downloadReportPdf(report: GeneratedReportResult): void {
     navy: "0.06 0.09 0.16",
     muted: "0.39 0.45 0.55",
     border: "0.86 0.89 0.93",
-    card: "0.98 0.99 1",
-    orange: "1 0.37 0",
-    pink: "0.94 0.16 0.55",
-    purple: "0.39 0.40 0.93",
+    card: "0.96 0.98 1",
+    teal: "0.06 0.72 0.65",
+    blue: "0.11 0.49 0.96",
+    deepBlue: "0.15 0.39 0.92",
     white: "1 1 1",
   };
 
@@ -713,13 +999,10 @@ export function downloadReportPdf(report: GeneratedReportResult): void {
     );
   };
 
-
-  const formatDate = (value: string): string => {
+  const formatPdfDate = (value: string): string => {
     if (!value) return "Não informada";
-
     const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (match) return `${match[3]}/${match[2]}/${match[1]}`;
-
     return value;
   };
 
@@ -731,24 +1014,21 @@ export function downloadReportPdf(report: GeneratedReportResult): void {
 
   const patientSummary =
     petNames.length === 0
-      ? filters.petNome || "Não informado"
+      ? filters.petNome || "Todos os pacientes"
       : petNames.length === 1
         ? petNames[0]
         : `${petNames.length} pacientes`;
 
   const tutorSummary =
     tutorNames.length === 0
-      ? filters.tutorNome || "Não informado"
+      ? filters.tutorNome || "Todos os tutores"
       : tutorNames.length === 1
         ? tutorNames[0]
         : "Múltiplos tutores";
 
-  
- 
-
   const periodLabel =
     filters.tipoPeriodo === "personalizado"
-      ? `${formatDate(filters.dataInicio || "")} a ${formatDate(filters.dataFim || "")}`
+      ? `${formatPdfDate(filters.dataInicio || "")} a ${formatPdfDate(filters.dataFim || "")}`
       : filters.tipoPeriodo === "predefinido"
         ? `Últimos ${filters.periodoDias ?? 30} dias`
         : "Todo o histórico";
@@ -757,13 +1037,12 @@ export function downloadReportPdf(report: GeneratedReportResult): void {
     if (commands.length > 0) pages.push(commands);
     commands = [];
 
-    // Faixa fina com as cores da marca, sem transformar o cabeçalho em um bloco colorido.
-    commands.push(`0.94 0.96 0.98 rg 0 0 ${pageWidth} ${pageHeight} re f`);
-    commands.push(`${colors.orange} rg 0 836 198 6 re f`);
-    commands.push(`${colors.pink} rg 198 836 198 6 re f`);
-    commands.push(`${colors.purple} rg 396 836 199 6 re f`);
+    commands.push(`0.94 0.97 0.99 rg 0 0 ${pageWidth} ${pageHeight} re f`);
+    commands.push(`${colors.teal} rg 0 836 198 6 re f`);
+    commands.push(`${colors.blue} rg 198 836 198 6 re f`);
+    commands.push(`${colors.deepBlue} rg 396 836 199 6 re f`);
 
-    addText(40, 811, "PetLife", 17, true, colors.navy);
+    addText(40, 811, "PetLife", 17, true, colors.blue);
     addText(430, 811, "RELATÓRIO CLÍNICO", 8, true, colors.muted);
     addText(40, 783, report.titulo.slice(0, 55), 18, true, colors.navy);
     addText(
@@ -778,7 +1057,6 @@ export function downloadReportPdf(report: GeneratedReportResult): void {
     commands.push(`${colors.border} RG 1 w 40 748 m 555 748 l S`);
 
     if (firstPage) {
-      // Resumo do paciente e do período.
       commands.push(`${colors.card} rg 40 666 515 64 re f`);
       commands.push(`${colors.border} RG 1 w 40 666 515 64 re S`);
 
@@ -800,7 +1078,7 @@ export function downloadReportPdf(report: GeneratedReportResult): void {
         colors.muted,
       );
 
-      addText(42, 620, "REGISTROS CLÍNICOS", 8, true, colors.purple);
+      addText(42, 620, "REGISTROS CLÍNICOS E AGENDAMENTOS", 8, true, colors.blue);
       cursorY = 603;
     } else {
       addText(42, 725, `${report.titulo.slice(0, 50)} — continuação`, 9, true, colors.muted);
@@ -813,13 +1091,13 @@ export function downloadReportPdf(report: GeneratedReportResult): void {
   if (report.itens.length === 0) {
     commands.push(`${colors.card} rg 40 520 515 66 re f`);
     commands.push(`${colors.border} RG 1 w 40 520 515 66 re S`);
-    commands.push(`${colors.pink} rg 40 520 4 66 re f`);
+    commands.push(`${colors.blue} rg 40 520 4 66 re f`);
 
     addText(58, 558, "Nenhum registro encontrado", 12, true, colors.navy);
     addText(
       58,
       539,
-      "Não foram encontrados registros para o paciente e período selecionados.",
+      "Não foram encontrados registros para os filtros e período selecionados.",
       9,
       false,
       colors.muted,
@@ -827,13 +1105,16 @@ export function downloadReportPdf(report: GeneratedReportResult): void {
   } else {
     report.itens.forEach((item) => {
       const category = item.categoria || "Registro";
-      const normalizedCategory = category.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const normalizedCategory = category
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
 
-      const categoryColor = normalizedCategory.includes("consulta")
-        ? colors.purple
-        : normalizedCategory.includes("vacina")
-          ? colors.orange
-          : colors.pink;
+      const categoryColor = normalizedCategory.includes("agenda")
+        ? colors.teal
+        : normalizedCategory.includes("consulta")
+          ? colors.deepBlue
+          : colors.blue;
 
       const rows: Array<{ text: string; bold?: boolean }> = [
         {
@@ -842,9 +1123,7 @@ export function downloadReportPdf(report: GeneratedReportResult): void {
         },
         { text: `Tutor: ${item.tutorNome || "Não informado"}` },
         { text: `Registro: ${item.itemDetalhe || "Não informado"}` },
-        {
-          text: `Status: ${item.status || "Não informado"}`,
-        },
+        { text: `Status: ${item.status || "Não informado"}` },
       ];
 
       if (filters.incluirObservacoes && item.observacoes?.trim()) {
@@ -852,7 +1131,7 @@ export function downloadReportPdf(report: GeneratedReportResult): void {
       }
 
       const wrappedRows = rows.flatMap((row) =>
-        wrapText(row.text, 88).map((text) => ({ ...row, text })),
+        wrapText(row.text, 88).map((lineText) => ({ ...row, text: lineText })),
       );
 
       const cardHeight = 43 + wrappedRows.length * 13;
@@ -867,17 +1146,9 @@ export function downloadReportPdf(report: GeneratedReportResult): void {
       commands.push(`${colors.border} RG 1 w ${margin} ${cardBottom} ${contentWidth} ${cardHeight} re S`);
       commands.push(`${categoryColor} rg ${margin} ${cardBottom} 4 ${cardHeight} re f`);
 
-      // Etiqueta da categoria e data do registro.
       commands.push(`${categoryColor} rg 54 ${cursorY - 24} 84 16 re f`);
       addText(60, cursorY - 18, category.slice(0, 20), 7, true, colors.white);
-      addText(
-        445,
-        cursorY - 18,
-        formatDate(item.data),
-        8,
-        true,
-        colors.muted,
-      );
+      addText(445, cursorY - 18, formatPdfDate(item.data), 8, true, colors.muted);
 
       let textY = cursorY - 40;
       for (const row of wrappedRows) {
@@ -898,7 +1169,6 @@ export function downloadReportPdf(report: GeneratedReportResult): void {
 
   pages.push(commands);
 
-  // Rodapé consistente com número de página.
   pages.forEach((pageCommands, index) => {
     pageCommands.push(`${colors.border} RG 1 w 40 46 m 555 46 l S`);
     pageCommands.push(

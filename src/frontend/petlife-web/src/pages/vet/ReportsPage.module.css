@@ -1,57 +1,71 @@
 .pageLayout {
   display: flex;
   min-height: 100vh;
-  background-color: #f8fafc;
+  background-color: #f4f8fb;
 }
 
 .mainContent {
   flex: 1;
-  padding: 36px 48px;
+  padding: 32px 48px;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
+  min-width: 0;
 }
 
 .contentWrapper {
   width: 100%;
-  max-width: 960px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 28px;
 }
 
-/* Banner idêntico ao de Tratamentos */
+/* Banner no estilo Azul Veterinário da Home (--gradient-vet) */
 .banner {
-  background: linear-gradient(90deg, #ff5e00 0%, #f0288c 50%, #4b7bec 100%);
-  border-radius: 20px;
-  padding: 28px 32px;
+  background: var(--gradient-vet, linear-gradient(135deg, #1cc8a0 0%, #1b7df5 100%));
+  border-radius: 22px;
+  padding: 30px 36px;
   color: #ffffff;
   display: flex;
   align-items: center;
-  gap: 22px;
-  box-shadow: 0 10px 25px rgba(240, 40, 140, 0.22);
+  gap: 24px;
+  box-shadow: 0 12px 28px rgba(27, 125, 245, 0.2);
 }
 
-.bannerAvatar {
+.bannerIconBox {
   width: 72px;
   height: 72px;
-  border-radius: 16px;
+  border-radius: 18px;
   background: rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
   flex-shrink: 0;
 }
 
 .bannerInfo {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.vetBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.22);
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .bannerTitle {
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 800;
   margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  line-height: 1.2;
 }
 
 .bannerSubtitle {
@@ -61,50 +75,13 @@
   margin: 0;
 }
 
-/* Pílulas de navegação estilo Tratamentos */
-.pillsBar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.pillButton {
-  background-color: #ffffff;
-  color: #1e293b;
-  border: 1px solid #e2e8f0;
-  border-radius: 9999px;
-  padding: 10px 24px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-  transition: all 0.2s;
-}
-
-.pillButton:hover {
-  border-color: #cbd5e1;
-  background-color: #f1f5f9;
-}
-
-.pillActive {
-  background: linear-gradient(90deg, #ff5e00 0%, #f0288c 55%, #6366f1 100%);
-  color: #ffffff;
-  border: none;
-  border-radius: 9999px;
-  padding: 10px 24px;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(240, 40, 140, 0.28);
-}
-
-/* Cabeçalho da seção e Botão + Novo modelo */
+/* Cabeçalho da seção e Botões */
 .sectionHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 4px;
+  gap: 16px;
+  flex-wrap: wrap;
 }
 
 .sectionTitle {
@@ -114,26 +91,42 @@
   margin: 0;
 }
 
+.sectionDescription {
+  font-size: 14px;
+  color: #64748b;
+  margin: 4px 0 0;
+}
+
 .headerActions {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .secondaryActionBtn {
   background-color: #ffffff;
-  color: #1e293b;
-  border: 1px solid #e2e8f0;
+  color: #1b7df5;
+  border: 1px solid #bfdbfe;
   border-radius: 9999px;
   padding: 10px 22px;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.secondaryActionBtn:hover {
+  background-color: #eff6ff;
+  border-color: #93c5fd;
 }
 
 .primaryActionBtn {
-  background: linear-gradient(90deg, #ff5e00 0%, #f0288c 55%, #6366f1 100%);
+  background: var(--gradient-vet, linear-gradient(135deg, #1cc8a0 0%, #1b7df5 100%));
   color: #ffffff;
   border: none;
   border-radius: 9999px;
@@ -141,12 +134,16 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(240, 40, 140, 0.3);
-  transition: transform 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 14px rgba(27, 125, 245, 0.28);
+  transition: transform 0.15s ease, filter 0.15s ease;
 }
 
 .primaryActionBtn:hover {
   transform: translateY(-1px);
+  filter: brightness(1.04);
 }
 
 .emptyText {
@@ -155,64 +152,62 @@
   margin: 4px 0;
 }
 
+.emptyCard {
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 18px;
+  padding: 48px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.emptyIconCircle {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background-color: #e3f6f3;
+  color: #1b7df5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.emptyCard h3 {
+  margin: 0;
+  font-size: 17px;
+  color: #0f172a;
+}
+
+.emptyCard p {
+  margin: 0;
+  font-size: 14px;
+  color: #64748b;
+  max-width: 520px;
+}
+
 .grid {
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 18px;
 }
 
-/* Tabela de Relatório Gerado */
-.reportPreview {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 22px 26px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-}
+@media (max-width: 768px) {
+  .mainContent {
+    padding: 20px 16px;
+  }
 
-.previewHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
+  .banner {
+    padding: 22px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
 
-.previewTitle {
-  font-size: 18px;
-  font-weight: 700;
-  color: #0f172a;
-  margin: 0;
-}
-
-.previewMeta {
-  font-size: 13px;
-  color: #64748b;
-}
-
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.table th,
-.table td {
-  padding: 12px;
-  text-align: left;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.table th {
-  background-color: #f8fafc;
-  color: #475569;
-  font-weight: 700;
-}
-
-.statusBadge {
-  background-color: #dcfce7;
-  color: #166534;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 700;
+  .grid {
+    grid-template-columns: 1fr;
+  }
 }

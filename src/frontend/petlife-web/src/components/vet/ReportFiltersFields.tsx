@@ -1,4 +1,9 @@
-import type { PetSummary, ReportFilters } from "../../services/reportService";
+import {
+  getActiveModulesFromFilters,
+  type PetSummary,
+  type ReportFilters,
+  type SelectableReportModule,
+} from "../../services/reportService";
 import styles from "./ReportFormModal.module.css";
 
 type FilterStep = "scope" | "details" | "all";
@@ -8,13 +13,24 @@ interface ReportFiltersFieldsProps {
   onChange: (updated: ReportFilters) => void;
   availablePets?: PetSummary[];
   step?: FilterStep;
+  lockProntuarioMode?: boolean;
 }
+
+const MODULE_PILLS: Array<{ id: SelectableReportModule; label: string; icon: string }> = [
+  { id: "Consulta", label: "Consultas", icon: "🩺" },
+  { id: "Agenda", label: "Agenda (Agendamentos)", icon: "📅" },
+  { id: "Vacina", label: "Vacinas", icon: "💉" },
+  { id: "Tratamento", label: "Tratamentos", icon: "💊" },
+  { id: "Diario", label: "Diário do tutor", icon: "📖" },
+  { id: "Documento", label: "Documentos", icon: "📄" },
+];
 
 export default function ReportFiltersFields({
   filters,
   onChange,
   availablePets = [],
   step = "all",
+  lockProntuarioMode = false,
 }: ReportFiltersFieldsProps) {
   const handleChange = <K extends keyof ReportFilters>(
     key: K,
@@ -23,10 +39,49 @@ export default function ReportFiltersFields({
     onChange({ ...filters, [key]: value });
   };
 
-  const isProntuario = filters.modoRelatorio === "prontuario_pet";
-  const modulo = filters.tipoModulo ?? "Todos";
+  const isProntuario =
+    lockProntuarioMode || filters.modoRelatorio === "prontuario_pet";
   const showScope = step === "scope" || step === "all";
   const showDetails = step === "details" || step === "all";
+
+  const activeModules = getActiveModulesFromFilters(filters);
+
+  const isAllSelected = activeModules.length === 0;
+
+  const isModuleEnabled = (mod: SelectableReportModule): boolean => {
+     if (isAllSelected) return true;
+
+    return activeModules.includes(mod);
+  };
+
+  const handleToggleModulePill = (mod: SelectableReportModule) => {
+  const current = [...activeModules];
+  const exists = current.includes(mod);
+
+  if (exists && current.length === 1) {
+    return;
+  }
+
+  const next = exists
+    ? current.filter((item) => item !== mod)
+    : [...current, mod];
+
+  onChange({
+    ...filters,
+    modulosSelecionados: next,
+    tipoModulo: next.length === 1 ? next[0] : "Todos",
+    tipoRegistro: next.length === 1 ? next[0] : "Todos",
+  });
+};
+
+  const handleSelectAllPills = () => {
+    onChange({
+      ...filters,
+      modulosSelecionados: [],
+      tipoModulo: "Todos",
+      tipoRegistro: "Todos",
+    });
+  };
 
   const handleSelectPet = (petId: string) => {
     const found = availablePets.find((pet) => pet.id === petId);
@@ -38,41 +93,230 @@ export default function ReportFiltersFields({
     });
   };
 
+  // MODO PRONTUÁRIO COMPLETO: apenas Pet, Período e Ordem
+  if (isProntuario) {
+    return (
+      <div className={styles.filtersContainer}>
+        <div className={styles.sectionBlock}>
+          <h4 className={styles.sectionHeading}>1. Paciente (Pet)</h4>
+
+          <div className={styles.grid3}>
+            {availablePets.length > 0 && (
+              <div className={styles.fieldGroup}>
+                <label htmlFor="petSelect" className={styles.label}>
+                  Selecionar pet cadastrado *
+                </label>
+                <select
+                  id="petSelect"
+                  className={styles.select}
+                  value={filters.petId ?? ""}
+                  onChange={(event) => handleSelectPet(event.target.value)}
+                >
+                  <option value="">Escolha um paciente...</option>
+                  {availablePets.map((pet) => (
+                    <option key={pet.id} value={pet.id}>
+                      {pet.nome} ({pet.especie} · Tutor: {pet.tutorNome})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className={styles.fieldGroup}>
+              <label htmlFor="petNome" className={styles.label}>
+                Ou digite o nome do pet *
+              </label>
+              <input
+                id="petNome"
+                type="text"
+                className={styles.input}
+                placeholder="Ex.: Nina, Lulu"
+                required={!filters.petId}
+                value={filters.petNome ?? ""}
+                onChange={(event) => {
+                  onChange({
+                    ...filters,
+                    petNome: event.target.value,
+                    petId: "",
+                  });
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className={styles.sectionBlock}>
+          <h4 className={styles.sectionHeading}>2. Período e Ordem Cronológica</h4>
+
+          <div className={styles.grid3}>
+            <div className={styles.fieldGroup}>
+              <label htmlFor="tipoPeriodo" className={styles.label}>
+                Período do prontuário
+              </label>
+              <select
+                id="tipoPeriodo"
+                className={styles.select}
+                value={filters.tipoPeriodo ?? "todos"}
+                onChange={(event) =>
+                  handleChange(
+                    "tipoPeriodo",
+                    event.target.value as ReportFilters["tipoPeriodo"],
+                  )
+                }
+              >
+                <option value="todos">Todo o histórico cadastrado</option>
+                <option value="predefinido">Últimos dias</option>
+                <option value="personalizado">Período específico (Datas)</option>
+              </select>
+            </div>
+
+            {filters.tipoPeriodo === "predefinido" && (
+              <div className={styles.fieldGroup}>
+                <label htmlFor="periodoDias" className={styles.label}>
+                  Intervalo de dias
+                </label>
+                <select
+                  id="periodoDias"
+                  className={styles.select}
+                  value={filters.periodoDias ?? 30}
+                  onChange={(event) =>
+                    handleChange("periodoDias", Number(event.target.value))
+                  }
+                >
+                  <option value={7}>Últimos 7 dias</option>
+                  <option value={15}>Últimos 15 dias</option>
+                  <option value={30}>Últimos 30 dias</option>
+                  <option value={90}>Últimos 90 dias</option>
+                  <option value={365}>Último ano</option>
+                </select>
+              </div>
+            )}
+
+            <div className={styles.fieldGroup}>
+              <label htmlFor="ordenacao" className={styles.label}>
+                Ordem dos registros
+              </label>
+              <select
+                id="ordenacao"
+                className={styles.select}
+                value={filters.ordenacao ?? "antigo_recente"}
+                onChange={(event) =>
+                  handleChange(
+                    "ordenacao",
+                    event.target.value as ReportFilters["ordenacao"],
+                  )
+                }
+              >
+                <option value="antigo_recente">
+                  Do mais antigo ao mais recente
+                </option>
+                <option value="recente_antigo">
+                  Do mais recente ao mais antigo
+                </option>
+              </select>
+            </div>
+          </div>
+
+          {filters.tipoPeriodo === "personalizado" && (
+            <div className={styles.grid3}>
+              <div className={styles.fieldGroup}>
+                <label htmlFor="dataInicio" className={styles.label}>
+                  Data inicial
+                </label>
+                <input
+                  id="dataInicio"
+                  type="date"
+                  className={styles.input}
+                  value={filters.dataInicio ?? ""}
+                  onChange={(event) =>
+                    handleChange("dataInicio", event.target.value)
+                  }
+                />
+              </div>
+
+              <div className={styles.fieldGroup}>
+                <label htmlFor="dataFim" className={styles.label}>
+                  Data final
+                </label>
+                <input
+                  id="dataFim"
+                  type="date"
+                  className={styles.input}
+                  value={filters.dataFim ?? ""}
+                  onChange={(event) =>
+                    handleChange("dataFim", event.target.value)
+                  }
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        <label className={styles.checkboxRow}>
+          <input
+            type="checkbox"
+            checked={filters.incluirObservacoes ?? true}
+            onChange={(event) =>
+              handleChange("incluirObservacoes", event.target.checked)
+            }
+          />
+          <span>Incluir observações clínicas e relatos do tutor no PDF</span>
+        </label>
+      </div>
+    );
+  }
+
+  // MODO RELATÓRIO AVULSO E MODELO DE RELATÓRIO
   return (
     <div className={styles.filtersContainer}>
       {showScope && (
         <>
           <div className={styles.sectionBlock}>
-            <h4 className={styles.sectionHeading}>Finalidade e ordenação</h4>
+            <h4 className={styles.sectionHeading}>1. Período e Ordenação</h4>
 
             <div className={styles.grid3}>
               <div className={styles.fieldGroup}>
-                <label htmlFor="modoRelatorio" className={styles.label}>
-                  Tipo de emissão
+                <label htmlFor="tipoPeriodo" className={styles.label}>
+                  Período
                 </label>
                 <select
-                  id="modoRelatorio"
+                  id="tipoPeriodo"
                   className={styles.select}
-                  value={filters.modoRelatorio ?? "filtros"}
-                  onChange={(event) => {
-                    const modo = event.target.value as ReportFilters["modoRelatorio"];
-
-                    onChange({
-                      ...filters,
-                      modoRelatorio: modo,
-                      tipoModulo: modo === "prontuario_pet" ? "Todos" : filters.tipoModulo,
-                      tipoPeriodo: modo === "prontuario_pet" ? "todos" : filters.tipoPeriodo,
-                      ordenacao:
-                        modo === "prontuario_pet" ? "antigo_recente" : filters.ordenacao,
-                    });
-                  }}
+                  value={filters.tipoPeriodo ?? "todos"}
+                  onChange={(event) =>
+                    handleChange(
+                      "tipoPeriodo",
+                      event.target.value as ReportFilters["tipoPeriodo"],
+                    )
+                  }
                 >
-                  <option value="filtros">Relatório por filtros</option>
-                  <option value="prontuario_pet">
-                    Prontuário completo do pet
-                  </option>
+                  <option value="todos">Todo o histórico</option>
+                  <option value="predefinido">Últimos dias</option>
+                  <option value="personalizado">Datas específicas</option>
                 </select>
               </div>
+
+              {filters.tipoPeriodo === "predefinido" && (
+                <div className={styles.fieldGroup}>
+                  <label htmlFor="periodoDias" className={styles.label}>
+                    Intervalo
+                  </label>
+                  <select
+                    id="periodoDias"
+                    className={styles.select}
+                    value={filters.periodoDias ?? 30}
+                    onChange={(event) =>
+                      handleChange("periodoDias", Number(event.target.value))
+                    }
+                  >
+                    <option value={7}>Últimos 7 dias</option>
+                    <option value={15}>Últimos 15 dias</option>
+                    <option value={30}>Últimos 30 dias</option>
+                    <option value={90}>Últimos 90 dias</option>
+                    <option value={365}>Último ano</option>
+                  </select>
+                </div>
+              )}
 
               <div className={styles.fieldGroup}>
                 <label htmlFor="ordenacao" className={styles.label}>
@@ -81,12 +325,7 @@ export default function ReportFiltersFields({
                 <select
                   id="ordenacao"
                   className={styles.select}
-                  value={
-                    isProntuario
-                      ? "antigo_recente"
-                      : filters.ordenacao ?? "antigo_recente"
-                  }
-                  disabled={isProntuario}
+                  value={filters.ordenacao ?? "antigo_recente"}
                   onChange={(event) =>
                     handleChange(
                       "ordenacao",
@@ -100,13 +339,48 @@ export default function ReportFiltersFields({
                   <option value="recente_antigo">
                     Do mais recente ao mais antigo
                   </option>
+                  <option value="pet_asc">Nome do pet (A - Z)</option>
                 </select>
               </div>
             </div>
+
+            {filters.tipoPeriodo === "personalizado" && (
+              <div className={styles.grid3}>
+                <div className={styles.fieldGroup}>
+                  <label htmlFor="dataInicio" className={styles.label}>
+                    Data inicial
+                  </label>
+                  <input
+                    id="dataInicio"
+                    type="date"
+                    className={styles.input}
+                    value={filters.dataInicio ?? ""}
+                    onChange={(event) =>
+                      handleChange("dataInicio", event.target.value)
+                    }
+                  />
+                </div>
+
+                <div className={styles.fieldGroup}>
+                  <label htmlFor="dataFim" className={styles.label}>
+                    Data final
+                  </label>
+                  <input
+                    id="dataFim"
+                    type="date"
+                    className={styles.input}
+                    value={filters.dataFim ?? ""}
+                    onChange={(event) =>
+                      handleChange("dataFim", event.target.value)
+                    }
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div className={styles.sectionBlock}>
-            <h4 className={styles.sectionHeading}>Pet e tutor</h4>
+            <h4 className={styles.sectionHeading}>2. Pet e Tutor</h4>
 
             <div className={styles.grid3}>
               {availablePets.length > 0 && (
@@ -132,158 +406,159 @@ export default function ReportFiltersFields({
 
               <div className={styles.fieldGroup}>
                 <label htmlFor="petNome" className={styles.label}>
-                  Nome do pet {isProntuario ? "*" : ""}
+                  Nome do pet
                 </label>
                 <input
                   id="petNome"
                   type="text"
                   className={styles.input}
-                  placeholder="Ex.: Nina, Lulu"
-                  required={isProntuario && !filters.petId}
+                  placeholder="Ex.: Nina, Lulu (vazio = todos)"
                   value={filters.petNome ?? ""}
                   onChange={(event) => {
-                    handleChange("petNome", event.target.value);
-                    if (filters.petId) handleChange("petId", "");
+                    onChange({
+                      ...filters,
+                      petNome: event.target.value,
+                      petId: "",
+                    });
                   }}
                 />
               </div>
 
-              {!isProntuario && (
-                <div className={styles.fieldGroup}>
-                  <label htmlFor="tutorNome" className={styles.label}>
-                    Nome do tutor
-                  </label>
-                  <input
-                    id="tutorNome"
-                    type="text"
-                    className={styles.input}
-                    placeholder="Ex.: Maria, Carlos"
-                    value={filters.tutorNome ?? ""}
-                    onChange={(event) =>
-                      handleChange("tutorNome", event.target.value)
-                    }
-                  />
-                </div>
-              )}
+              <div className={styles.fieldGroup}>
+                <label htmlFor="tutorNome" className={styles.label}>
+                  Nome do tutor
+                </label>
+                <input
+                  id="tutorNome"
+                  type="text"
+                  className={styles.input}
+                  placeholder="Ex.: Maria, Carlos (vazio = todos)"
+                  value={filters.tutorNome ?? ""}
+                  onChange={(event) =>
+                    handleChange("tutorNome", event.target.value)
+                  }
+                />
+              </div>
             </div>
           </div>
 
-          {!isProntuario && (
-            <div className={styles.sectionBlock}>
-              <h4 className={styles.sectionHeading}>Área e período</h4>
+          <div className={styles.sectionBlock}>
+            <h4 className={styles.sectionHeading}>
+              3. Quais dados deseja puxar? (Selecione uma ou mais opções)
+            </h4>
+            <p className={styles.helperText}>
+              Clique nas pílulas para combinar livremente (ex.: só Consultas, Consultas + Vacinas, Agenda, etc.).
+            </p>
 
-              <div className={styles.grid3}>
-                <div className={styles.fieldGroup}>
-                  <label htmlFor="tipoModulo" className={styles.label}>
-                    Área do prontuário
-                  </label>
-                  <select
-                    id="tipoModulo"
-                    className={styles.select}
-                    value={modulo}
-                    onChange={(event) =>
-                      handleChange(
-                        "tipoModulo",
-                        event.target.value as ReportFilters["tipoModulo"],
-                      )
-                    }
+            <div className={styles.modulePillsGroup} role="group" aria-label="Dados do relatório">
+              <button
+                type="button"
+                className={`${styles.modulePill} ${isAllSelected ? styles.modulePillActive : ""}`}
+                onClick={handleSelectAllPills}
+              >
+                ✨ Todos os dados
+              </button>
+
+              {MODULE_PILLS.map((pill) => {
+                const selected = activeModules.includes(pill.id);
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    className={`${styles.modulePill} ${selected ? styles.modulePillActive : ""}`}
+                    onClick={() => handleToggleModulePill(pill.id)}
                   >
-                    <option value="Todos">Todas as áreas</option>
-                    <option value="Consulta">Consultas</option>
-                    <option value="Vacina">Vacinas</option>
-                    <option value="Tratamento">Tratamentos e medicamentos</option>
-                    <option value="Diario">Diário do tutor</option>
-                    <option value="Documento">Documentos</option>
-                  </select>
-                </div>
-
-                <div className={styles.fieldGroup}>
-                  <label htmlFor="tipoPeriodo" className={styles.label}>
-                    Período
-                  </label>
-                  <select
-                    id="tipoPeriodo"
-                    className={styles.select}
-                    value={filters.tipoPeriodo ?? "todos"}
-                    onChange={(event) =>
-                      handleChange(
-                        "tipoPeriodo",
-                        event.target.value as ReportFilters["tipoPeriodo"],
-                      )
-                    }
-                  >
-                    <option value="todos">Todo o histórico</option>
-                    <option value="predefinido">Últimos dias</option>
-                    <option value="personalizado">Datas específicas</option>
-                  </select>
-                </div>
-
-                {filters.tipoPeriodo === "predefinido" && (
-                  <div className={styles.fieldGroup}>
-                    <label htmlFor="periodoDias" className={styles.label}>
-                      Intervalo
-                    </label>
-                    <select
-                      id="periodoDias"
-                      className={styles.select}
-                      value={filters.periodoDias ?? 30}
-                      onChange={(event) =>
-                        handleChange("periodoDias", Number(event.target.value))
-                      }
-                    >
-                      <option value={7}>Últimos 7 dias</option>
-                      <option value={15}>Últimos 15 dias</option>
-                      <option value={30}>Últimos 30 dias</option>
-                      <option value={90}>Últimos 90 dias</option>
-                      <option value={365}>Último ano</option>
-                    </select>
-                  </div>
-                )}
-              </div>
-
-              {filters.tipoPeriodo === "personalizado" && (
-                <div className={styles.grid3}>
-                  <div className={styles.fieldGroup}>
-                    <label htmlFor="dataInicio" className={styles.label}>
-                      Data inicial
-                    </label>
-                    <input
-                      id="dataInicio"
-                      type="date"
-                      className={styles.input}
-                      value={filters.dataInicio ?? ""}
-                      onChange={(event) =>
-                        handleChange("dataInicio", event.target.value)
-                      }
-                    />
-                  </div>
-
-                  <div className={styles.fieldGroup}>
-                    <label htmlFor="dataFim" className={styles.label}>
-                      Data final
-                    </label>
-                    <input
-                      id="dataFim"
-                      type="date"
-                      className={styles.input}
-                      value={filters.dataFim ?? ""}
-                      onChange={(event) =>
-                        handleChange("dataFim", event.target.value)
-                      }
-                    />
-                  </div>
-                </div>
-              )}
+                    <span>{pill.icon}</span>
+                    <span>{pill.label}</span>
+                  </button>
+                );
+              })}
             </div>
-          )}
+          </div>
         </>
       )}
 
-      {showDetails && !isProntuario && (
+      {showDetails && (
         <>
-          {(modulo === "Todos" || modulo === "Vacina") && (
+          {isModuleEnabled("Agenda") && (
             <div className={styles.sectionBlock}>
-              <h4 className={styles.sectionHeading}>Filtros de vacinas</h4>
+              <h4 className={styles.sectionHeading}>📅 Filtros da Agenda do Veterinário</h4>
+              <div className={styles.grid3}>
+                <div className={styles.fieldGroup}>
+                  <label htmlFor="statusAgenda" className={styles.label}>
+                    Tipo / Status na Agenda
+                  </label>
+                  <select
+                    id="statusAgenda"
+                    className={styles.select}
+                    value={filters.statusAgenda ?? "Todos"}
+                    onChange={(event) =>
+                      handleChange(
+                        "statusAgenda",
+                        event.target.value as ReportFilters["statusAgenda"],
+                      )
+                    }
+                  >
+                    <option value="Todos">Todos os agendamentos</option>
+                    <option value="CONFIRMADA">Consultas confirmadas</option>
+                    <option value="SOLICITADA">Consultas solicitadas (pendentes)</option>
+                    <option value="VACINA_AGENDADA">Vacinas e reforços agendados</option>
+                    <option value="ROTINA">Rotina do pet (criada pelo tutor)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isModuleEnabled("Consulta") && (
+            <div className={styles.sectionBlock}>
+              <h4 className={styles.sectionHeading}>🩺 Filtros de Consultas</h4>
+              <div className={styles.grid3}>
+                <div className={styles.fieldGroup}>
+                  <label htmlFor="tipoConsulta" className={styles.label}>
+                    Tipo de atendimento
+                  </label>
+                  <select
+                    id="tipoConsulta"
+                    className={styles.select}
+                    value={filters.tipoConsulta ?? "Todas"}
+                    onChange={(event) =>
+                      handleChange(
+                        "tipoConsulta",
+                        event.target.value as ReportFilters["tipoConsulta"],
+                      )
+                    }
+                  >
+                    <option value="Todas">Todas</option>
+                    <option value="Rotina">Rotina</option>
+                    <option value="Retorno">Retorno</option>
+                    <option value="Emergência">Emergência</option>
+                    <option value="Especialidade">Especialidade</option>
+                  </select>
+                </div>
+
+                <div className={styles.fieldGroup}>
+                  <label htmlFor="termoConsulta" className={styles.label}>
+                    Motivo, clínica ou diagnóstico
+                  </label>
+                  <input
+                    id="termoConsulta"
+                    type="text"
+                    className={styles.input}
+                    placeholder="Ex.: Check-up, dermatologia"
+                    value={filters.termoConsulta ?? ""}
+                    onChange={(event) =>
+                      handleChange("termoConsulta", event.target.value)
+                    }
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isModuleEnabled("Vacina") && (
+            <div className={styles.sectionBlock}>
+              <h4 className={styles.sectionHeading}>💉 Filtros de Vacinas</h4>
 
               <div className={styles.grid3}>
                 <div className={styles.fieldGroup}>
@@ -342,9 +617,9 @@ export default function ReportFiltersFields({
             </div>
           )}
 
-          {(modulo === "Todos" || modulo === "Tratamento") && (
+          {isModuleEnabled("Tratamento") && (
             <div className={styles.sectionBlock}>
-              <h4 className={styles.sectionHeading}>Filtros de tratamentos</h4>
+              <h4 className={styles.sectionHeading}>💊 Filtros de Tratamentos</h4>
 
               <div className={styles.grid3}>
                 <div className={styles.fieldGroup}>
@@ -381,45 +656,23 @@ export default function ReportFiltersFields({
                     <option value="Todos">Todos</option>
                     <option value="Ativo">Ativo</option>
                     <option value="Concluído">Concluído</option>
-                    <option value="Encerrado">Encerrado</option>
                   </select>
                 </div>
               </div>
             </div>
           )}
 
-          {(modulo === "Todos" ||
-            modulo === "Consulta" ||
-            modulo === "Diario" ||
-            modulo === "Documento") && (
+          {(isModuleEnabled("Diario") || isModuleEnabled("Documento")) && (
             <div className={styles.sectionBlock}>
               <h4 className={styles.sectionHeading}>
-                Filtros de consultas, diário e documentos
+                📖📄 Filtros de Diário e Documentos
               </h4>
 
               <div className={styles.grid3}>
-                {(modulo === "Todos" || modulo === "Consulta") && (
-                  <div className={styles.fieldGroup}>
-                    <label htmlFor="termoConsulta" className={styles.label}>
-                      Consulta (motivo ou diagnóstico)
-                    </label>
-                    <input
-                      id="termoConsulta"
-                      type="text"
-                      className={styles.input}
-                      placeholder="Ex.: Check-up, dermatologia"
-                      value={filters.termoConsulta ?? ""}
-                      onChange={(event) =>
-                        handleChange("termoConsulta", event.target.value)
-                      }
-                    />
-                  </div>
-                )}
-
-                {(modulo === "Todos" || modulo === "Diario") && (
+                {isModuleEnabled("Diario") && (
                   <div className={styles.fieldGroup}>
                     <label htmlFor="termoDiario" className={styles.label}>
-                      Diário (relato do tutor)
+                      Diário (relato ou tag do tutor)
                     </label>
                     <input
                       id="termoDiario"
@@ -434,7 +687,7 @@ export default function ReportFiltersFields({
                   </div>
                 )}
 
-                {(modulo === "Todos" || modulo === "Documento") && (
+                {isModuleEnabled("Documento") && (
                   <>
                     <div className={styles.fieldGroup}>
                       <label htmlFor="documentoTitulo" className={styles.label}>
@@ -480,20 +733,18 @@ export default function ReportFiltersFields({
               </div>
             </div>
           )}
-        </>
-      )}
 
-      {showDetails && (
-        <label className={styles.checkboxRow}>
-          <input
-            type="checkbox"
-            checked={filters.incluirObservacoes ?? true}
-            onChange={(event) =>
-              handleChange("incluirObservacoes", event.target.checked)
-            }
-          />
-          <span>Incluir observações clínicas e relatos do tutor no PDF</span>
-        </label>
+          <label className={styles.checkboxRow}>
+            <input
+              type="checkbox"
+              checked={filters.incluirObservacoes ?? true}
+              onChange={(event) =>
+                handleChange("incluirObservacoes", event.target.checked)
+              }
+            />
+            <span>Incluir observações clínicas e relatos do tutor no PDF</span>
+          </label>
+        </>
       )}
     </div>
   );

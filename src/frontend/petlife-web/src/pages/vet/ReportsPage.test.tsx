@@ -8,7 +8,6 @@ import {
   executeReport,
   getAvailablePets,
   getTemplatesByVet,
-  updateReportTemplate,
   type GeneratedReportResult,
   type ReportTemplate,
 } from "../../services/reportService";
@@ -38,12 +37,22 @@ vi.mock("../../components/vet/ReportCard", () => ({
   default: ({
     template,
     onRun,
+    onEdit,
+    onDelete,
   }: {
     template: ReportTemplate;
     onRun: (template: ReportTemplate) => void;
+    onEdit: (template: ReportTemplate) => void;
+    onDelete: (template: ReportTemplate) => void;
   }) => (
     <article>
       <h3>{template.nome}</h3>
+      <button type="button" onClick={() => onEdit(template)}>
+        Editar modelo
+      </button>
+      <button type="button" onClick={() => onDelete(template)}>
+        Excluir modelo
+      </button>
       <button type="button" onClick={() => onRun(template)}>
         Emitir modelo
       </button>
@@ -90,6 +99,7 @@ vi.mock("../../services/reportService", () => ({
   executeReport: vi.fn(),
   getAvailablePets: vi.fn(),
   downloadReportPdf: vi.fn(),
+  getActiveModulesFromFilters: vi.fn(() => []),
 }));
 
 const template: ReportTemplate = {
@@ -134,14 +144,25 @@ describe("ReportsPage", () => {
     expect(getTemplatesByVet).toHaveBeenCalledWith("vet-1");
   });
 
-  it("abre o modal para criar um modelo", async () => {
+  it("abre o modal nos modos Novo modelo, Emitir sem modelo e Gerar Prontuário", async () => {
     render(<ReportsPage />);
 
     fireEvent.click(await screen.findByRole("button", { name: /novo modelo/i }));
-
     expect(screen.getByRole("region", { name: "Modal de relatório" })).toHaveAttribute(
       "data-mode",
       "create_template",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /emitir sem modelo/i }));
+    expect(screen.getByRole("region", { name: "Modal de relatório" })).toHaveAttribute(
+      "data-mode",
+      "ad_hoc",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /gerar prontuário de pet/i }));
+    expect(screen.getByRole("region", { name: "Modal de relatório" })).toHaveAttribute(
+      "data-mode",
+      "prontuario_pet",
     );
   });
 
@@ -178,6 +199,24 @@ describe("ReportsPage", () => {
     });
   });
 
+  it("abre o modal de edição e permite excluir um modelo existente", async () => {
+    vi.spyOn(window, "confirm").mockReturnValueOnce(true);
+    vi.mocked(deleteReportTemplate).mockResolvedValueOnce();
+
+    render(<ReportsPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Editar modelo" }));
+    expect(screen.getByRole("region", { name: "Modal de relatório" })).toHaveAttribute(
+      "data-mode",
+      "edit_template",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Excluir modelo" }));
+    await waitFor(() => {
+      expect(deleteReportTemplate).toHaveBeenCalledWith("template-1");
+    });
+  });
+
   it("redireciona usuários que não são veterinários", async () => {
     mocks.user.role = "Tutor";
 
@@ -186,11 +225,5 @@ describe("ReportsPage", () => {
     await waitFor(() => {
       expect(mocks.navigate).toHaveBeenCalledWith("/tutor/pets");
     });
-  });
-
-  it("permite atualizar e excluir modelos", () => {
-    // As funções são mockadas para manter o teste da página isolado do serviço.
-    expect(updateReportTemplate).toBeDefined();
-    expect(deleteReportTemplate).toBeDefined();
   });
 });
