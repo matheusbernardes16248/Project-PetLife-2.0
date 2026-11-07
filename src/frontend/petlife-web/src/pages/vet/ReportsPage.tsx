@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { FileText, Plus, FileSpreadsheet, Stethoscope } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import VetSidebar from "../../components/layout/VetSidebar";
 import {
@@ -99,13 +100,16 @@ export default function ReportsPage() {
 
   const handleUpdateTemplate = async (
     id: string,
-    dados: { nome: string; descricao?: string; filtros: ReportFilters }
+    dados: { nome: string; descricao?: string; filtros: ReportFilters },
   ) => {
     const updated = await updateReportTemplate(id, dados);
     setTemplates((prev) => prev.map((item) => (item.id === id ? updated : item)));
   };
 
-  const handleExecuteAndDownloadPdf = async (titulo: string, filtros: ReportFilters) => {
+  const handleExecuteAndDownloadPdf = async (
+    titulo: string,
+    filtros: ReportFilters,
+  ) => {
     const result = await executeReport(titulo, filtros, vetNome);
     downloadReportPdf(result);
   };
@@ -130,23 +134,35 @@ export default function ReportsPage() {
       <main className={styles.mainContent}>
         <div className={styles.contentWrapper}>
           <header className={styles.banner}>
-            <div className={styles.bannerAvatar} aria-hidden="true" />
+            <div className={styles.bannerIconBox} aria-hidden="true">
+              <FileText size={32} />
+            </div>
             <div className={styles.bannerInfo}>
-              <h1 className={styles.bannerTitle}>📊 Relatórios</h1>
+              <span className={styles.vetBadge}>
+                <Stethoscope size={13} /> Área do Veterinário
+              </span>
+              <h1 className={styles.bannerTitle}>Central de Relatórios e Prontuários</h1>
               <p className={styles.bannerSubtitle}>
-                {vetNome} • Modelos personalizados, prontuários completos e emissão em PDF
+                {vetNome} • Exporte prontuários completos, agendamentos da agenda e relatórios clínicos em PDF
               </p>
             </div>
           </header>
 
           <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>Modelos de Relatório</h2>
+            <div>
+              <h2 className={styles.sectionTitle}>Modelos de Relatório</h2>
+              <p className={styles.sectionDescription}>
+                Utilize um modelo salvo ou emita rapidamente um prontuário ou relatório avulso.
+              </p>
+            </div>
+
             <div className={styles.headerActions}>
               <button
                 type="button"
                 className={styles.secondaryActionBtn}
                 onClick={handleOpenProntuario}
               >
+                <FileSpreadsheet size={16} />
                 Gerar Prontuário de Pet
               </button>
               <button
@@ -161,7 +177,8 @@ export default function ReportsPage() {
                 className={styles.primaryActionBtn}
                 onClick={handleOpenCreateTemplate}
               >
-                + Novo modelo
+                <Plus size={16} />
+                Novo modelo
               </button>
             </div>
           </div>
@@ -169,7 +186,16 @@ export default function ReportsPage() {
           {loading ? (
             <p className={styles.emptyText}>Carregando modelos...</p>
           ) : templates.length === 0 ? (
-            <p className={styles.emptyText}>Nenhum modelo de relatório cadastrado.</p>
+            <div className={styles.emptyCard}>
+              <div className={styles.emptyIconCircle}>
+                <FileText size={28} />
+              </div>
+              <h3>Nenhum modelo de relatório cadastrado</h3>
+              <p>
+                Crie modelos personalizados com seus filtros favoritos ou clique em{" "}
+                <strong>Emitir sem modelo</strong> para gerar um PDF agora mesmo.
+              </p>
+            </div>
           ) : (
             <div className={styles.grid}>
               {templates.map((tmpl) => (

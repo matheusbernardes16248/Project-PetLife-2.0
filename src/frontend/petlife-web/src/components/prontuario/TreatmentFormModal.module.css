@@ -1,3 +1,4 @@
+/* src/components/prontuario/TreatmentFormModal.module.css */
 .overlay {
   position: fixed;
   inset: 0;
@@ -11,10 +12,10 @@
 
 .modal {
   background-color: var(--color-white);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-xl, 20px);
   box-shadow: var(--shadow-lg);
   width: 100%;
-  max-width: 920px;
+  max-width: 780px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
@@ -77,6 +78,42 @@
   overflow-y: auto;
 }
 
+.sectionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md, 14px);
+  padding-bottom: var(--space-lg, 18px);
+  border-bottom: 1px solid var(--color-border, #e2e8f0);
+}
+
+.sectionBlock:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.sectionHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--font-size-sm, 14px);
+  font-weight: var(--font-weight-primary, 700);
+  color: var(--color-text, #0f172a);
+}
+
+.sectionBadge {
+  background-color: #eff6ff;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 9999px;
+}
+
 .fieldRow {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -107,7 +144,7 @@
   width: 100%;
   padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-md, 12px);
   font-family: var(--font-family);
   font-size: var(--font-size-sm);
   color: var(--color-text);
@@ -154,7 +191,7 @@
   background: var(--gradient-brand);
   color: var(--color-white);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill, 9999px);
   padding: 11px 24px;
   font-family: var(--font-family);
   font-size: var(--font-size-sm);
@@ -177,7 +214,7 @@
   background-color: var(--color-white);
   color: var(--color-text);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill, 9999px);
   padding: 11px 22px;
   font-family: var(--font-family);
   font-size: var(--font-size-sm);
