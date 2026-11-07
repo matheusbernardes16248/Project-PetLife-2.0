@@ -1067,7 +1067,7 @@ Lista os avisos do usuário (vacina próxima do vencimento, consulta agendada, n
 
 Requisitos associados: RF-10: O sistema deve permitir a configuração e o disparo automático de notificações por e-mail e push sobre eventos importantes (doses e reforços).
 
-APIs consumidas: `GET /api/Notificacoes`, `PATCH /api/Notificacoes/{id}/lida`, `DELETE /api/Notificacoes/{id}`, `GET`/`PUT /api/Notificacoes/config`.
+APIs consumidas: `GET /api/Notificacoes`, `PATCH /api/Notificacoes/{id}/lida`, `GET`/`PUT /api/Notificacoes/config`.
 
 <p align="center"><img src="img/telas/14-notificacoes.png" alt="Notificações" width="50%"></p>
 
@@ -1109,7 +1109,7 @@ APIs consumidas: `GET /api/pets/shared`, `GET /api/consultas`, `POST /api/shares
 
 Figura 17 – Pacientes do veterinário e vínculo por código
 
-#### Agenda do Veterinário
+#### Tela de Agenda do Veterinário
 
 Calendário com as consultas e vacinas dos pacientes, com cores para cada status. Pelo botão **Novo agendamento**, o veterinário agenda uma consulta ou uma vacina. Quando o tutor pede uma consulta, o veterinário pode **confirmar** ou **recusar**, e o tutor recebe um aviso.
 
@@ -1121,7 +1121,17 @@ APIs consumidas: `GET /api/pets/shared`, `GET /api/consultas`, `GET /api/vaccine
 
 Figura 18 – Agenda do veterinário, novo agendamento e confirmação de pedido do tutor
 
-> **A incluir:** tela de **Relatórios** (RF-11).
+#### Tela de Relatórios
+
+O veterinário cria e salva modelos de relatório, escolhendo pet, área (consultas, vacinas, tratamentos, documentos ou diário), período e ordenação. Cada modelo pode ser editado, excluído ou emitido em PDF. Também é possível gerar o prontuário completo de um pet ou emitir um relatório sem modelo.
+
+Requisitos associados: RF-11: O sistema deve permitir o gerenciamento completo da geração e exportação de relatórios baseados nas informações armazenadas.
+
+APIs consumidas: `GET /api/pets/shared`, `GET /api/consultas`, `GET /api/vaccines`, `GET /api/treatments/pet/{id}`, `GET /api/documents`, `GET /api/pet-diary` (dados usados para montar o PDF).
+
+<p align="center"><img src="img/telas/19-relatorios-vet.png" alt="Relatórios e novo modelo de relatório" width="100%"></p>
+
+Figura 19 – Relatórios do veterinário e criação de modelo de relatório
 
 ### 6.2. Wireframes Web:
 
