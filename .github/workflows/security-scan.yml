@@ -1,0 +1,55 @@
+name: Security Scan
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  dependencias-frontend:
+    name: Vulnerabilidades (npm audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/frontend/petlife-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: src/frontend/petlife-web/package-lock.json
+      - name: Instala dependências
+        run: npm ci
+      # Falha apenas em vulnerabilidades de severidade alta ou crítica.
+      - name: npm audit
+        run: npm audit --audit-level=high
+
+  dependencias-backend:
+    name: Vulnerabilidades (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+      - name: Restaura dependências
+        run: dotnet restore src/backend/PetLife.Api.slnx
+      # Lista pacotes com vulnerabilidades conhecidas (inclui transitivos).
+      - name: dotnet list package --vulnerable
+        run: dotnet list src/backend/PetLife.Api.slnx package --vulnerable --include-transitive
+
+  segredos:
+    name: Scan de segredos (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
