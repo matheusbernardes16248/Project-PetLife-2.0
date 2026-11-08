@@ -1,14 +1,24 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { AuthContext } from "../contexts/AuthContext";
 import HomePage from "./HomePage";
 
 describe("HomePage", () => {
   beforeEach(() => {
     render(
-      <MemoryRouter>
-        <HomePage />
-      </MemoryRouter>,
+      <AuthContext.Provider
+        value={{
+          user: null,
+          setUser: vi.fn(),
+          login: vi.fn(),
+          logout: vi.fn(),
+        }}
+      >
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </AuthContext.Provider>,
     );
   });
 

@@ -35,7 +35,7 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 |      **H37b**      |  `T3.2`   |     `ATV3.1`      | Estilização Global, Layout Base Responsivo e Temas (CSS)                                                               | [Nome do Aluno 2]     |   `username2`   | `⌛ Não Iniciado` | [Seção 1.2](#12-estilizacao-e-design-sistema)                               |     [ ]     |
 |      **H37b**      |  `T3.3`   |     `ATV3.1`      | Desenvolvimento das Telas (Home Page de Tutor e veterinário, CRUD completo de Pet, Listagem de Pets de um veterinário) | Lucas Costa           | `Lucasmirandac` |   `✔️ Entregue`   | [Seção 2.1](#21-telas-implementadas)                                        |     [X]     |
 |      **H35b**      |  `T3.4`   |     `ATV3.1`      | Consumo Assíncrono da API backend (Services HTTP / Axios)                                                              | [Nome do Aluno 4]     |   `username4`   | `⌛ Não Iniciado` | [Seção 3.2](#32-servicos-de-chamada-a-api)                                  |     [ ]     |
-|      **H37b**      |  `T3.5`   |     `ATV3.1`      | Gerenciamento de Estado Global do Cliente (Auth, Rotas Privadas)                                                       | [Nome do Aluno 5]     |   `username5`   | `⌛ Não Iniciado` | [Seção 2.2](#22-rotas-e-estado-de-autenticacao)                             |     [ ]     |
+|      **H37b**      |  `T3.5`   |     `ATV3.1`      | Gerenciamento de Estado Global do Cliente (Auth, Rotas Privadas)                                                       | Erison Guimarães      |   `erisoff`   | ` ✔️ Entregue` | [Seção 2.2](#22-rotas-e-estado-de-autenticação)                             |     [X]     |
 |      **H37c**      |  `T3.6`   |     `ATV3.2`      | Desenvolvimento de Testes Modernos (Jest / Testing Library / Cypress)                                                  | [Nome do Aluno 6]     |   `username6`   | `⌛ Não Iniciado` | [Seção 4.1](#41-arquivos-de-testes)                                         |     [ ]     |
 |      **H35c**      |  `T3.7`   |     `ATV3.1`      | Configuração de Build, Otimização (Assets, Caching) e Docker                                                           | [Nome do Aluno 1]     |   `username1`   | `⌛ Não Iniciado` | [Seção 5.1](#51-conteinerisacao-da-aplicacao-web)                           |     [ ]     |
 |      **H37c**      |  `T3.8`   |     `ATV3.2`      | Proposta de Implantação e Pipeline de CI/CD Web                                                                        | [Nome do Aluno 5]     |   `username5`   | `⌛ Não Iniciado` | [Seção 5.2](#52-proposta-de-infraestrutura-de-deploy-e-automacao-de-builds) |     [ ]     |
@@ -161,6 +161,77 @@ Abaixo estão detalhadas as telas chaves desenvolvidas para os dois perfis da ap
   ![alt text](<Redefinição de senha.png>)
   - **Controles e Recursos**:
     - Form para redefinir senha, utilizando token enviado por email
+
+- **Tela 4: Agenda do Tutor (`CalendarPage` — `/tutor/agenda`)**:
+  ![Agenda do tutor](img/web/agenda-tutor.png)
+  - **Objetivo**: Reunir em um só calendário os agendamentos de rotina, as consultas e as vacinas dos pets do tutor.
+  - **Controles e Recursos**:
+    - Grade de calendário reutilizável (`AgendaGrade`) com visões **Mês**, **Semana** e **Dia**, botão **Hoje** e legenda de cores por tipo (consulta, vacina, vermífugo, antipulgas, tosa e cancelado).
+    - Botão **Novo agendamento**, que abre o formulário (`NewEventModal`); o tipo escolhido define os campos exibidos.
+    - Consulta: o tutor escolhe o veterinário do pet e o pedido fica **Solicitado** até o veterinário confirmar.
+    - Vacina: o tutor agenda uma vacina **a partir de amanhã** (vacina, data, horário e veterinário). Ela aparece no prontuário e fica aguardando a confirmação do veterinário.
+    - Consultas e vacinas são as mesmas do prontuário do pet, consumidas de forma assíncrona (`/api/consultas`, `/api/vaccines` e `/api/EventosRotina`).
+
+- **Tela 5: Agenda do Veterinário (`VetAgendaPage` — `/vet/agenda`)**:
+  ![Agenda do veterinário](img/web/agenda-vet.png)
+  - **Objetivo**: Mostrar ao veterinário as consultas e vacinas de todos os seus pacientes e os pedidos feitos pelos tutores.
+  - **Controles e Recursos**:
+    - Aviso com a quantidade de pedidos de tutores aguardando confirmação.
+    - Cores por status: Solicitada, Confirmada, Realizada, Não compareceu e Vacina.
+    - Ao abrir um pedido, o veterinário pode **confirmar** ou **recusar** a consulta e **confirmar** a vacina; o tutor é avisado.
+    - Consulta confirmada: botão **Iniciar atendimento**, que abre o mesmo formulário do prontuário (`ConsultaFormModal`).
+    - Botão **Novo agendamento**: o veterinário agenda uma consulta ou uma vacina para um paciente, que já fica confirmada.
+    - Opção **Mostrar rotina dos pacientes**, com os agendamentos de rotina feitos pelos tutores.
+
+- **Tela 6: Notificações (`NotificationsPage` — `/tutor/notificacoes` e `/vet/notificacoes`)**:
+  ![Notificações do veterinário](img/web/notificacoes-vet.png)
+  ![Notificações do tutor](img/web/notificacoes-tutor.png)
+  - **Objetivo**: Avisar o tutor e o veterinário sobre o que acontece com os pets.
+  - **Controles e Recursos**:
+    - Filtros **Todas** e **Não lidas**, com contador, e botão **Marcar todas como lidas**.
+    - Botão **Preferências** (`PreferenciasNotificacaoModal`) para escolher quais avisos receber.
+    - Avisos de consultas (pedido, confirmação, recusa, remarcação e cancelamento), vacinas (pedido, agendamento, confirmação e registro), documentos e compartilhamento de pets.
+    - Cada aviso tem ícone e cor conforme o assunto; ao clicar, ele é marcado como lido.
+
+- **Tela 7: Consultas do Prontuário (`ConsultasPage` — `/tutor/pets/:petId/consultas` e `/vet/pacientes/:petId/consultas`)**:
+ <img width="2880" height="1460" alt="Captura de tela 2026-11-08 135539" src="https://github.com/user-attachments/assets/9d03d6a7-7502-41e8-bbd5-2a3f90682109" />
+ <img width="2874" height="1462" alt="Captura de tela 2026-11-08 135603" src="https://github.com/user-attachments/assets/64b006ab-2886-48f3-bff2-38d6acdedcaa" />
+
+
+  - **Objetivo**: Gerenciar o fluxo de consultas de um pet, do agendamento feito pelo tutor até o atendimento registrado pelo veterinário.
+  - **Controles e Recursos**:
+    - Lista de consultas em cards (`ConsultaCard`) com tipo de atendimento, clínica, data/hora e valor.
+    - Selo (tag) de status com visibilidade por perfil: o tutor vê apenas **Aguardando confirmação** (solicitada) e **Confirmada**; o veterinário vê todos os estados.
+    - Ações do veterinário conforme o estado da consulta: **Aceitar** / **Recusar** (quando solicitada), **Iniciar** (quando confirmada, abrindo o preenchimento clínico em `ConsultaFormModal`) e **Excluir** nos estados em que é permitido.
+    - Botão **+ Nova consulta** (exclusivo do veterinário) e botão **Ver detalhes** (`ConsultaDetailsModal`), que exibe os dados da consulta e os documentos vinculados em modo somente leitura.
+    - Estados de carregamento, lista vazia e mensagem de erro de carregamento.
+
+- **Tela 8: Vacinas do Prontuário (`VaccinesPage` — `/tutor/pets/:petId/vacinas` e `/vet/pacientes/:petId/vacinas`)**:
+<img width="2850" height="1468" alt="image" src="https://github.com/user-attachments/assets/6deb4274-f79a-484a-89af-3fd7b61257d8" />
+<img width="2872" height="1480" alt="Captura de tela 2026-11-08 145042" src="https://github.com/user-attachments/assets/b6534b96-5aa8-4ad1-9972-23a9b8d84b32" />
+<img width="2872" height="1480" alt="Captura de tela 2026-11-08 145042" src="https://github.com/user-attachments/assets/d7fac35d-3d82-4cf2-8300-3ce44588f8d7" />
+
+
+
+  - **Objetivo**: Controlar o histórico de vacinação do pet, permitindo ao tutor agendar vacinas futuras e ao veterinário confirmar, aplicar e registrar reforços.
+  - **Controles e Recursos**:
+    - Lista de vacinas em cards (`VaccineCard`) com tipo, fabricante/lote, data de aplicação (ou data agendada) e próxima dose.
+    - Selo (tag) por status — **Agendada**, **Confirmada**, **Reforço**, entre outros — com aviso visual quando o prazo de aplicação expira.
+    - Agendamento de vacina futura pelo tutor (formulário enxuto) e registro de vacinação pelo veterinário com os dados clínicos completos.
+    - Ações do veterinário: **Confirmar** (agendamento), **Iniciar** (aplicação) e **Registrar reforço**.
+    - Botão **Ver detalhes** (`VaccineDetailsModal`), com os dados completos, o histórico de reforços e o formulário de novo reforço (com opção de já agendar o próximo).
+    - Botão **+ Nova vacina**, estados de carregamento, lista vazia e mensagem de erro.
+
+- **Tela 9: Documentos do Prontuário (`DocumentsPage` — `/tutor/pets/:petId/documentos` e `/vet/pacientes/:petId/documentos`)**:
+ 
+<img width="2880" height="1480" alt="Captura de tela 2026-11-08 135737" src="https://github.com/user-attachments/assets/09f80bae-5472-42ec-8c81-a1c4196ae530" />
+<img width="2880" height="1476" alt="Captura de tela 2026-11-08 135714" src="https://github.com/user-attachments/assets/8ade6537-41ce-4761-927e-6baa6b750f38" />
+  - **Objetivo**: Reunir os documentos clínicos do pet (exames, laudos, comprovantes) em um único lugar dentro do prontuário.
+  - **Controles e Recursos**:
+    - Lista de documentos em cards (`DocumentCard`) com título, tipo, data de upload, autor e indicação de vínculo com uma consulta.
+    - Link para **abrir o arquivo** (hospedado externamente) e ação de **excluir** o documento.
+    - Botão **+ Novo documento** (`DocumentFormModal`), com título, tipo, URL do arquivo e vínculo opcional a uma consulta.
+    - Estados de carregamento, lista vazia e mensagem de erro de carregamento.
 
 ## 2.2. Rotas e Estado de Autenticação
 

@@ -1,0 +1,63 @@
+name: Security Scan
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  dependencias-frontend:
+    name: Vulnerabilidades (npm audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/frontend/petlife-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: src/frontend/petlife-web/package-lock.json
+      - name: Instala dependências
+        run: npm ci
+      # Reporta vulnerabilidades, mas não quebra o build (muitas são só de
+      # dependências de desenvolvimento, que não vão para o bundle de produção).
+      - name: npm audit
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+  dependencias-backend:
+    name: Vulnerabilidades (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+      - name: Restaura dependências
+        run: dotnet restore src/backend/PetLife.Api.slnx
+      # Lista pacotes com vulnerabilidades conhecidas (inclui transitivos).
+      # Informativo: reporta sem quebrar o build.
+      - name: dotnet list package --vulnerable
+        continue-on-error: true
+        run: dotnet list src/backend/PetLife.Api.slnx package --vulnerable --include-transitive
+
+  segredos:
+    name: Scan de segredos (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Reporta possíveis segredos sem quebrar o build (evita falso-positivo
+      # travar o PR; a licença da action para organizações também pode exigir
+      # chave, então mantemos como informativo).
+      - name: gitleaks
+        continue-on-error: true
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
