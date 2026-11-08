@@ -194,7 +194,10 @@ Abaixo estão detalhadas as telas chaves desenvolvidas para os dois perfis da ap
     - Cada aviso tem ícone e cor conforme o assunto; ao clicar, ele é marcado como lido.
 
 - **Tela 7: Consultas do Prontuário (`ConsultasPage` — `/tutor/pets/:petId/consultas` e `/vet/pacientes/:petId/consultas`)**:
-  ![Consultas do prontuário](img/web/consultas.png)
+ <img width="2880" height="1460" alt="Captura de tela 2026-11-08 135539" src="https://github.com/user-attachments/assets/9d03d6a7-7502-41e8-bbd5-2a3f90682109" />
+ <img width="2874" height="1462" alt="Captura de tela 2026-11-08 135603" src="https://github.com/user-attachments/assets/64b006ab-2886-48f3-bff2-38d6acdedcaa" />
+
+
   - **Objetivo**: Gerenciar o fluxo de consultas de um pet, do agendamento feito pelo tutor até o atendimento registrado pelo veterinário.
   - **Controles e Recursos**:
     - Lista de consultas em cards (`ConsultaCard`) com tipo de atendimento, clínica, data/hora e valor.
@@ -204,7 +207,12 @@ Abaixo estão detalhadas as telas chaves desenvolvidas para os dois perfis da ap
     - Estados de carregamento, lista vazia e mensagem de erro de carregamento.
 
 - **Tela 8: Vacinas do Prontuário (`VaccinesPage` — `/tutor/pets/:petId/vacinas` e `/vet/pacientes/:petId/vacinas`)**:
-  ![Vacinas do prontuário](img/web/vacinas.png)
+<img width="2850" height="1468" alt="image" src="https://github.com/user-attachments/assets/6deb4274-f79a-484a-89af-3fd7b61257d8" />
+<img width="2872" height="1480" alt="Captura de tela 2026-11-08 145042" src="https://github.com/user-attachments/assets/b6534b96-5aa8-4ad1-9972-23a9b8d84b32" />
+<img width="2872" height="1480" alt="Captura de tela 2026-11-08 145042" src="https://github.com/user-attachments/assets/d7fac35d-3d82-4cf2-8300-3ce44588f8d7" />
+
+
+
   - **Objetivo**: Controlar o histórico de vacinação do pet, permitindo ao tutor agendar vacinas futuras e ao veterinário confirmar, aplicar e registrar reforços.
   - **Controles e Recursos**:
     - Lista de vacinas em cards (`VaccineCard`) com tipo, fabricante/lote, data de aplicação (ou data agendada) e próxima dose.
@@ -215,7 +223,9 @@ Abaixo estão detalhadas as telas chaves desenvolvidas para os dois perfis da ap
     - Botão **+ Nova vacina**, estados de carregamento, lista vazia e mensagem de erro.
 
 - **Tela 9: Documentos do Prontuário (`DocumentsPage` — `/tutor/pets/:petId/documentos` e `/vet/pacientes/:petId/documentos`)**:
-  ![Documentos do prontuário](img/web/documentos.png)
+ 
+<img width="2880" height="1480" alt="Captura de tela 2026-11-08 135737" src="https://github.com/user-attachments/assets/09f80bae-5472-42ec-8c81-a1c4196ae530" />
+<img width="2880" height="1476" alt="Captura de tela 2026-11-08 135714" src="https://github.com/user-attachments/assets/8ade6537-41ce-4761-927e-6baa6b750f38" />
   - **Objetivo**: Reunir os documentos clínicos do pet (exames, laudos, comprovantes) em um único lugar dentro do prontuário.
   - **Controles e Recursos**:
     - Lista de documentos em cards (`DocumentCard`) com título, tipo, data de upload, autor e indicação de vínculo com uma consulta.
