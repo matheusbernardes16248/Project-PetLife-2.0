@@ -1,15 +1,16 @@
-using PetLife.Api.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using PetLife.Api.Data;
 using PetLife.Api.Models;
 using PetLife.Api.Services;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
+using Scalar.AspNetCore;
 using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
-using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,8 @@ builder.Services.AddOpenApi();
 
 string? connectionString = builder.Configuration["MongoDB:ConnectionString"];
 string? appName = builder.Configuration["MongoDB:DatabaseName"];
+string frontendUrl = builder.Configuration["FrontendSettings:BaseUrl"]
+                     ?? throw new InvalidOperationException("Frontend URL não foi configurada.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
@@ -28,17 +31,12 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // Cors__AllowedOrigins__0, Cors__AllowedOrigins__1, ... com as URLs do frontend
 // (ex.: https://petlife-web.azurewebsites.net). Sem configuração, cai no
 // localhost do ambiente de desenvolvimento.
-var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
-if (corsOrigins is null || corsOrigins.Length == 0)
-{
-    corsOrigins = new[] { "http://localhost:5173" };
-}
 
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("PetLifeCorsPolicy", policy =>
     {
-        policy.WithOrigins(corsOrigins)
+        policy.WithOrigins(frontendUrl)
               .AllowAnyHeader()
               .AllowAnyMethod();
     });
@@ -82,6 +80,7 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection(CloudinarySettings.SectionName));
+builder.Services.Configure<FrontendSettings>(builder.Configuration.GetSection(FrontendSettings.SectionName));
 builder.Services.AddScoped<ICloudinaryService, CloudinaryService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IPetService, PetService>();
