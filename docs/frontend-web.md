@@ -193,6 +193,46 @@ Abaixo estão detalhadas as telas chaves desenvolvidas para os dois perfis da ap
     - Avisos de consultas (pedido, confirmação, recusa, remarcação e cancelamento), vacinas (pedido, agendamento, confirmação e registro), documentos e compartilhamento de pets.
     - Cada aviso tem ícone e cor conforme o assunto; ao clicar, ele é marcado como lido.
 
+- **Tela 7: Consultas do Prontuário (`ConsultasPage` — `/tutor/pets/:petId/consultas` e `/vet/pacientes/:petId/consultas`)**:
+ <img width="2880" height="1460" alt="Captura de tela 2026-11-08 135539" src="https://github.com/user-attachments/assets/9d03d6a7-7502-41e8-bbd5-2a3f90682109" />
+ <img width="2874" height="1462" alt="Captura de tela 2026-11-08 135603" src="https://github.com/user-attachments/assets/64b006ab-2886-48f3-bff2-38d6acdedcaa" />
+
+
+  - **Objetivo**: Gerenciar o fluxo de consultas de um pet, do agendamento feito pelo tutor até o atendimento registrado pelo veterinário.
+  - **Controles e Recursos**:
+    - Lista de consultas em cards (`ConsultaCard`) com tipo de atendimento, clínica, data/hora e valor.
+    - Selo (tag) de status com visibilidade por perfil: o tutor vê apenas **Aguardando confirmação** (solicitada) e **Confirmada**; o veterinário vê todos os estados.
+    - Ações do veterinário conforme o estado da consulta: **Aceitar** / **Recusar** (quando solicitada), **Iniciar** (quando confirmada, abrindo o preenchimento clínico em `ConsultaFormModal`) e **Excluir** nos estados em que é permitido.
+    - Botão **+ Nova consulta** (exclusivo do veterinário) e botão **Ver detalhes** (`ConsultaDetailsModal`), que exibe os dados da consulta e os documentos vinculados em modo somente leitura.
+    - Estados de carregamento, lista vazia e mensagem de erro de carregamento.
+
+- **Tela 8: Vacinas do Prontuário (`VaccinesPage` — `/tutor/pets/:petId/vacinas` e `/vet/pacientes/:petId/vacinas`)**:
+<img width="2850" height="1468" alt="image" src="https://github.com/user-attachments/assets/6deb4274-f79a-484a-89af-3fd7b61257d8" />
+<img width="2872" height="1480" alt="Captura de tela 2026-11-08 145042" src="https://github.com/user-attachments/assets/b6534b96-5aa8-4ad1-9972-23a9b8d84b32" />
+<img width="2872" height="1480" alt="Captura de tela 2026-11-08 145042" src="https://github.com/user-attachments/assets/d7fac35d-3d82-4cf2-8300-3ce44588f8d7" />
+
+
+
+  - **Objetivo**: Controlar o histórico de vacinação do pet, permitindo ao tutor agendar vacinas futuras e ao veterinário confirmar, aplicar e registrar reforços.
+  - **Controles e Recursos**:
+    - Lista de vacinas em cards (`VaccineCard`) com tipo, fabricante/lote, data de aplicação (ou data agendada) e próxima dose.
+    - Selo (tag) por status — **Agendada**, **Confirmada**, **Reforço**, entre outros — com aviso visual quando o prazo de aplicação expira.
+    - Agendamento de vacina futura pelo tutor (formulário enxuto) e registro de vacinação pelo veterinário com os dados clínicos completos.
+    - Ações do veterinário: **Confirmar** (agendamento), **Iniciar** (aplicação) e **Registrar reforço**.
+    - Botão **Ver detalhes** (`VaccineDetailsModal`), com os dados completos, o histórico de reforços e o formulário de novo reforço (com opção de já agendar o próximo).
+    - Botão **+ Nova vacina**, estados de carregamento, lista vazia e mensagem de erro.
+
+- **Tela 9: Documentos do Prontuário (`DocumentsPage` — `/tutor/pets/:petId/documentos` e `/vet/pacientes/:petId/documentos`)**:
+ 
+<img width="2880" height="1480" alt="Captura de tela 2026-11-08 135737" src="https://github.com/user-attachments/assets/09f80bae-5472-42ec-8c81-a1c4196ae530" />
+<img width="2880" height="1476" alt="Captura de tela 2026-11-08 135714" src="https://github.com/user-attachments/assets/8ade6537-41ce-4761-927e-6baa6b750f38" />
+  - **Objetivo**: Reunir os documentos clínicos do pet (exames, laudos, comprovantes) em um único lugar dentro do prontuário.
+  - **Controles e Recursos**:
+    - Lista de documentos em cards (`DocumentCard`) com título, tipo, data de upload, autor e indicação de vínculo com uma consulta.
+    - Link para **abrir o arquivo** (hospedado externamente) e ação de **excluir** o documento.
+    - Botão **+ Novo documento** (`DocumentFormModal`), com título, tipo, URL do arquivo e vínculo opcional a uma consulta.
+    - Estados de carregamento, lista vazia e mensagem de erro de carregamento.
+
 ## 2.2. Rotas e Estado de Autenticação
 
 A autenticação é centralizada no `AuthContext`, disponibilizado globalmente pelo `AuthProvider`. Após o login, o context mantém os dados do usuário e salva o JWT retornado pelo backend em `localStorage`, na chave `petlife_token`. Assim, o token permanece disponível após a atualização ou reabertura da página.
