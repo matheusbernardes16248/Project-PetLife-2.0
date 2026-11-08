@@ -51,20 +51,24 @@ export default function VaccinesPage() {
     setLoading(true);
     setError(null);
 
-    Promise.all([fetchVaccinesByPet(petId), getPet(petId).catch(() => null)])
-      .then(([data, pet]) => {
+    // Carrega pet e vacinas de forma independente: se a listagem de vacinas
+    // falhar, o cabeçalho do pet (nome/foto) ainda deve aparecer.
+    Promise.allSettled([fetchVaccinesByPet(petId), getPet(petId)])
+      .then(([vaccinesResult, petResult]) => {
         if (!isMounted) return;
-        setVaccines(data);
-        if (pet) {
+
+        if (vaccinesResult.status === "fulfilled") {
+          setVaccines(vaccinesResult.value);
+        } else {
+          setVaccines([]);
+          setError("Não foi possível carregar as vacinas do pet.");
+        }
+
+        if (petResult.status === "fulfilled" && petResult.value) {
+          const pet = petResult.value;
           setPetSummary(formatPetSummary(pet));
           setPetName(pet.nome);
           setPetPhoto(pet.foto_url ?? null);
-        }
-      })
-      .catch(() => {
-        if (isMounted) {
-          setVaccines([]);
-          setError("Não foi possível carregar as vacinas do pet.");
         }
       })
       .finally(() => {
