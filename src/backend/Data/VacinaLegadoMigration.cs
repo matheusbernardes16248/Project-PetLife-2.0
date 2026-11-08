@@ -11,10 +11,14 @@ namespace PetLife.Api.Data
     ///    em documentos criados antes dessas colunas existirem — o provider falha
     ///    com "Document element is missing for required non-nullable property...".
     ///
-    /// 2. Enums gravados como NÚMERO em documentos antigos (ex.: origem_registro = 0).
-    ///    Depois que o mapeamento passou a persistir enums como STRING
-    ///    (HasConversion&lt;string&gt;), esses documentos numéricos quebram a leitura
-    ///    de vacinas e consultas. Aqui convertemos número -> string.
+    /// 2. Enums gravados como NÚMERO em documentos antigos (ex.: OrigemRegistro = 0).
+    ///    Depois que o mapeamento passou a persistir enums como STRING, esses
+    ///    documentos numéricos quebram a leitura de vacinas e consultas.
+    ///
+    /// IMPORTANTE: o provider MongoDB EF Core nomeia os elementos no BSON pelo
+    /// NOME DA PROPRIEDADE C# (PascalCase): "ReforcoPendente", "Status", etc. —
+    /// NÃO pelo [JsonPropertyName] (que só vale para a serialização HTTP). Por isso
+    /// os campos abaixo usam PascalCase.
     ///
     /// Idempotente: só altera o que está no formato antigo, então pode rodar a cada boot.
     /// </summary>
@@ -36,22 +40,22 @@ namespace PetLife.Api.Data
         private static async Task MigrarVacinasAsync(IMongoCollection<BsonDocument> vacinas)
         {
             // Enums numéricos -> string.
-            await ConverterEnumNumericoAsync(vacinas, "origem_registro", OrigemRegistro);
-            await ConverterEnumNumericoAsync(vacinas, "status", StatusVacina);
+            await ConverterEnumNumericoAsync(vacinas, "OrigemRegistro", OrigemRegistro);
+            await ConverterEnumNumericoAsync(vacinas, "Status", StatusVacina);
 
-            // Campos ausentes -> valores padrão.
-            await DefinirSeAusenteAsync(vacinas, "status", "APLICADA");
-            await DefinirSeAusenteAsync(vacinas, "reforco_pendente", false);
-            await DefinirSeAusenteAsync(vacinas, "reforcos", new BsonArray());
-            await DefinirSeAusenteAsync(vacinas, "data_agendada", BsonNull.Value);
-            await DefinirSeAusenteAsync(vacinas, "proximo_reforco_data", BsonNull.Value);
-            await DefinirSeAusenteAsync(vacinas, "hora", BsonNull.Value);
+            // Campos novos ausentes -> valores padrão.
+            await DefinirSeAusenteAsync(vacinas, "Status", "APLICADA");
+            await DefinirSeAusenteAsync(vacinas, "ReforcoPendente", false);
+            await DefinirSeAusenteAsync(vacinas, "Reforcos", new BsonArray());
+            await DefinirSeAusenteAsync(vacinas, "DataAgendada", BsonNull.Value);
+            await DefinirSeAusenteAsync(vacinas, "ProximoReforcoData", BsonNull.Value);
+            await DefinirSeAusenteAsync(vacinas, "Hora", BsonNull.Value);
         }
 
         private static async Task MigrarConsultasAsync(IMongoCollection<BsonDocument> consultas)
         {
-            await ConverterEnumNumericoAsync(consultas, "origem_registro", OrigemRegistro);
-            await ConverterEnumNumericoAsync(consultas, "status", StatusConsulta);
+            await ConverterEnumNumericoAsync(consultas, "OrigemRegistro", OrigemRegistro);
+            await ConverterEnumNumericoAsync(consultas, "Status", StatusConsulta);
         }
 
         // Converte um campo enum gravado como número para a string correspondente.
