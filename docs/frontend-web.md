@@ -100,6 +100,36 @@ Abaixo estão detalhadas as telas chaves desenvolvidas para os dois perfis da ap
     - Menu de navegação com indicação visual de rota ativa.
     - Rodapé integrado com avatar do usuário, nome, perfil/CRMV e **botão de Logout universal** com confirmação de limpeza de sessão.
 
+- **Tela 4: Agenda do Tutor (`CalendarPage` — `/tutor/agenda`)**:
+  ![Agenda do tutor](img/web/agenda-tutor.png)
+  - **Objetivo**: Reunir em um só calendário os agendamentos de rotina, as consultas e as vacinas dos pets do tutor.
+  - **Controles e Recursos**:
+    - Visões **Mês**, **Semana** e **Dia**, com botão **Hoje** e legenda de cores por tipo (consulta, vacina, vermífugo, antipulgas, tosa e cancelado).
+    - Botão **Novo agendamento**: o tipo escolhido define os campos do formulário.
+    - Consulta: o tutor escolhe o veterinário do pet e o pedido fica **Solicitado** até o veterinário confirmar.
+    - Vacina: o tutor agenda uma vacina **a partir de amanhã** (vacina, data, horário e veterinário). Ela aparece no prontuário e fica aguardando a confirmação do veterinário.
+    - Consultas e vacinas são as mesmas do prontuário do pet (`/api/consultas` e `/api/vaccines`).
+
+- **Tela 5: Agenda do Veterinário (`VetAgendaPage` — `/vet/agenda`)**:
+  ![Agenda do veterinário](img/web/agenda-vet.png)
+  - **Objetivo**: Mostrar ao veterinário as consultas e vacinas de todos os seus pacientes e os pedidos feitos pelos tutores.
+  - **Controles e Recursos**:
+    - Aviso com a quantidade de pedidos de tutores aguardando confirmação.
+    - Cores por status: Solicitada, Confirmada, Realizada, Não compareceu e Vacina.
+    - Ao abrir um pedido, o veterinário pode **confirmar** ou **recusar** a consulta e **confirmar** a vacina; o tutor é avisado.
+    - Botão **Novo agendamento**: o veterinário agenda uma consulta ou uma vacina para um paciente, que já fica confirmada.
+    - Opção **Mostrar rotina dos pacientes**, com os agendamentos de rotina feitos pelos tutores.
+
+- **Tela 6: Notificações (`NotificationsPage` — `/tutor/notificacoes` e `/vet/notificacoes`)**:
+  ![Notificações do veterinário](img/web/notificacoes-vet.png)
+  ![Notificações do tutor](img/web/notificacoes-tutor.png)
+  - **Objetivo**: Avisar o tutor e o veterinário sobre o que acontece com os pets.
+  - **Controles e Recursos**:
+    - Filtros **Todas** e **Não lidas**, com contador, e botão **Marcar todas como lidas**.
+    - Botão **Preferências** para escolher quais avisos receber.
+    - Avisos de consultas (pedido, confirmação, recusa, remarcação e cancelamento), vacinas (pedido, agendamento, confirmação e registro), documentos e compartilhamento de pets.
+    - Cada aviso tem ícone e cor conforme o assunto e leva à tela relacionada.
+
 ## 2.2. Rotas e Estado de Autenticação
 
 A autenticação é centralizada no `AuthContext`, disponibilizado globalmente pelo `AuthProvider`. Após o login, o context mantém os dados do usuário e salva o JWT retornado pelo backend em `localStorage`, na chave `petlife_token`. Assim, o token permanece disponível após a atualização ou reabertura da página.
