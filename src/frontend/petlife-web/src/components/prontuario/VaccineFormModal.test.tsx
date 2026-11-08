@@ -68,11 +68,11 @@ describe("VaccineFormModal", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("exibe o título de agendamento e o nome do pet para o tutor", () => {
+  it("exibe o título de nova vacina e o nome do pet para o tutor", () => {
     setup();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Agendar vacina" }),
+      screen.getByRole("heading", { name: "Nova Vacina" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Pet: Lulu")).toBeInTheDocument();
   });
@@ -81,30 +81,31 @@ describe("VaccineFormModal", () => {
     const user = userEvent.setup();
     setup();
 
-    await user.click(screen.getByRole("button", { name: "Agendar vacina" }));
+    await user.click(screen.getByRole("button", { name: "Salvar vacina" }));
 
     expect(
       screen.getByText(
-        "Preencha o tipo da vacina e a data do agendamento.",
+        "Preencha pelo menos o tipo da vacina e a data de aplicação.",
       ),
     ).toBeInTheDocument();
     expect(mockedCreate).not.toHaveBeenCalled();
   });
 
-  it("o tutor agenda a vacina (status AGENDADA) e dispara onCreated e onClose", async () => {
+  it("o tutor registra uma vacina passada (origem TUTOR) e dispara onCreated", async () => {
     const user = userEvent.setup();
-    mockedCreate.mockResolvedValue({ ...createdVaccine, status: "AGENDADA" });
-    const { onClose, onCreated } = setup();
+    mockedCreate.mockResolvedValue(createdVaccine);
+    const { onCreated } = setup();
 
-    // Data futura para o agendamento.
-    const futura = new Date();
-    futura.setDate(futura.getDate() + 30);
-    const futuraStr = futura.toISOString().split("T")[0];
+    // Data no passado (registro histórico do tutor).
+    const passada = new Date();
+    passada.setDate(passada.getDate() - 30);
+    const passadaStr = passada.toISOString().split("T")[0];
 
     await user.type(screen.getByLabelText("Vacina"), "V10 (Polivalente)");
-    await user.clear(screen.getByLabelText("Data do agendamento"));
-    await user.type(screen.getByLabelText("Data do agendamento"), futuraStr);
-    await user.click(screen.getByRole("button", { name: "Agendar vacina" }));
+    await user.clear(screen.getByLabelText("Data de aplicação"));
+    await user.type(screen.getByLabelText("Data de aplicação"), passadaStr);
+    // Salva sem preencher data de reforço.
+    await user.click(screen.getByRole("button", { name: "Salvar vacina" }));
 
     await waitFor(() => {
       expect(mockedCreate).toHaveBeenCalledWith(
@@ -112,14 +113,33 @@ describe("VaccineFormModal", () => {
           pet_id: "pet-1",
           tipo: "V10 (Polivalente)",
           origem_registro: "TUTOR",
-          status: "AGENDADA",
-          data_agendada: futuraStr,
+          data_aplicacao: passadaStr,
+          intervalo_reforco_dias: null,
+          data_proxima_dose: null,
         }),
       );
     });
 
     expect(onCreated).toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("bloqueia o registro do tutor com data futura", async () => {
+    const user = userEvent.setup();
+    setup();
+
+    const futura = new Date();
+    futura.setDate(futura.getDate() + 30);
+    const futuraStr = futura.toISOString().split("T")[0];
+
+    await user.type(screen.getByLabelText("Vacina"), "V10 (Polivalente)");
+    await user.clear(screen.getByLabelText("Data de aplicação"));
+    await user.type(screen.getByLabelText("Data de aplicação"), futuraStr);
+    await user.click(screen.getByRole("button", { name: "Salvar vacina" }));
+
+    expect(
+      screen.getByText(/só registra vacinas já aplicadas/i),
+    ).toBeInTheDocument();
+    expect(mockedCreate).not.toHaveBeenCalled();
   });
 
   it("fecha ao clicar em cancelar sem gravar", async () => {

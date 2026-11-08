@@ -166,17 +166,16 @@ describe("VaccinesPage", () => {
     });
   });
 
-  it("o tutor agenda uma vacina futura e ela entra na lista", async () => {
+  it("o tutor registra uma vacina passada e ela entra na lista", async () => {
     mockedFetch.mockResolvedValue([]);
     const createdVaccine: Vaccine = {
       id: "vaccine-nova",
       pet_id: "pet-1",
       tipo: "Gripe canina",
-      data_aplicacao: "",
-      data_agendada: "2027-01-10",
+      data_aplicacao: "2026-01-10",
       origem_registro: "TUTOR",
       alerta_reforco: true,
-      status: "AGENDADA",
+      status: "APLICADA",
     };
     mockedCreate.mockResolvedValue(createdVaccine);
     const user = userEvent.setup();
@@ -186,17 +185,17 @@ describe("VaccinesPage", () => {
       expect(screen.getByText("Nenhuma vacina cadastrada.")).toBeInTheDocument();
     });
 
-    // Data futura para o agendamento (30 dias à frente).
-    const futura = new Date();
-    futura.setDate(futura.getDate() + 30);
-    const futuraStr = futura.toISOString().split("T")[0];
+    // Data no passado (registro histórico do tutor).
+    const passada = new Date();
+    passada.setDate(passada.getDate() - 30);
+    const passadaStr = passada.toISOString().split("T")[0];
 
     await user.click(screen.getByRole("button", { name: "+ Nova vacina" }));
     await user.type(screen.getByLabelText("Vacina"), "Gripe canina");
-    const dataInput = screen.getByLabelText("Data do agendamento");
+    const dataInput = screen.getByLabelText("Data de aplicação");
     await user.clear(dataInput);
-    await user.type(dataInput, futuraStr);
-    await user.click(screen.getByRole("button", { name: "Agendar vacina" }));
+    await user.type(dataInput, passadaStr);
+    await user.click(screen.getByRole("button", { name: "Salvar vacina" }));
 
     await waitFor(() => {
       expect(mockedCreate).toHaveBeenCalledWith(
@@ -204,10 +203,13 @@ describe("VaccinesPage", () => {
           pet_id: "pet-1",
           tipo: "Gripe canina",
           origem_registro: "TUTOR",
-          status: "AGENDADA",
+          data_aplicacao: passadaStr,
         }),
       );
     });
+
+    // Ao salvar, aparece o aviso do prazo de 24h; confirmar fecha o modal.
+    await user.click(screen.getByRole("button", { name: "Entendi" }));
 
     expect(screen.getByText("Gripe canina")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

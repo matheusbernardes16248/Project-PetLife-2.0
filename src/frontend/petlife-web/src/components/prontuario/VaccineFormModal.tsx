@@ -141,28 +141,26 @@ export default function VaccineFormModal({
 
   if (!isOpen) return null;
 
-  // O tutor não registra aplicação: ele agenda uma vacina futura.
-  const ehAgendamentoTutor = !isVet && !modoEdicao;
-
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
     if (!tipo.trim() || !dataAplicacao) {
-      setError(
-        ehAgendamentoTutor
-          ? "Preencha o tipo da vacina e a data do agendamento."
-          : "Preencha pelo menos o tipo da vacina e a data de aplicação.",
-      );
+      setError("Preencha pelo menos o tipo da vacina e a data de aplicação.");
       return;
     }
 
-    // Agendamento do tutor precisa ser para uma data futura (a partir de amanhã).
-    if (ehAgendamentoTutor) {
+    // O tutor só registra vacinas já aplicadas (histórico): a data de aplicação
+    // precisa ser anterior a hoje. O agendamento de vacinas futuras é feito na
+    // Agenda, não aqui no prontuário.
+    const registroTutor = !isVet && !modoEdicao;
+    if (registroTutor) {
       const hoje = new Date();
       hoje.setHours(0, 0, 0, 0);
       const escolhida = new Date(dataAplicacao + "T00:00:00");
-      if (escolhida.getTime() <= hoje.getTime()) {
-        setError("Escolha uma data futura para o agendamento da vacina.");
+      if (escolhida.getTime() >= hoje.getTime()) {
+        setError(
+          "O tutor só registra vacinas já aplicadas. Escolha uma data anterior a hoje.",
+        );
         return;
       }
     }
@@ -214,9 +212,7 @@ export default function VaccineFormModal({
           veterinario_id: isVet ? vetId ?? null : null,
           tipo: tipo.trim(),
           data_aplicacao: dataAplicacao,
-          // Tutor agenda: a vacina nasce AGENDADA com a data em data_agendada.
-          status: ehAgendamentoTutor ? "AGENDADA" : undefined,
-          data_agendada: ehAgendamentoTutor ? dataAplicacao : null,
+          // Reforço é opcional: fica null quando não informado.
           intervalo_reforco_dias: intervaloReforco ? Number(intervaloReforco) : null,
           data_proxima_dose: dataProximaDose || null,
           comprovante_url: comprovanteUrl.trim() || null,
@@ -235,12 +231,7 @@ export default function VaccineFormModal({
         onCreated(created);
       }
 
-      // O aviso de prazo de 24h vale só para registros (não para agendamento do tutor).
-      if (ehAgendamentoTutor) {
-        onClose();
-      } else {
-        setAvisoPrazo(true);
-      }
+      setAvisoPrazo(true);
     } catch (err) {
       console.error("Erro ao salvar vacina:", err);
       setErrorDialog(
@@ -277,7 +268,7 @@ export default function VaccineFormModal({
                   ? "Editar vacina"
                   : isVet
                     ? "Registrar vacinação"
-                    : "Agendar vacina"}
+                    : "Nova Vacina"}
             </h2>
             {petName && <p className={styles.subtitle}>Pet: {petName}</p>}
           </div>
@@ -310,7 +301,7 @@ export default function VaccineFormModal({
                 </div>
                 <div className={styles.fieldGroup}>
                   <label htmlFor="dataAplicacao" className={styles.label}>
-                    {ehAgendamentoTutor ? "Data do agendamento" : "Data de aplicação"}
+                    Data de aplicação
                   </label>
                   <input
                     id="dataAplicacao"
@@ -542,9 +533,7 @@ export default function VaccineFormModal({
                   ? "Concluir aplicação"
                   : modoEdicao
                     ? "Salvar alterações"
-                    : ehAgendamentoTutor
-                      ? "Agendar vacina"
-                      : "Salvar vacina"}
+                    : "Salvar vacina"}
             </button>
           </footer>
         </form>
