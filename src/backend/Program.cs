@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,13 +24,23 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseMongoDB(connectionString, appName);
 });
+// Origens permitidas no CORS. Em produção, defina a env var
+// Cors__AllowedOrigins__0, Cors__AllowedOrigins__1, ... com as URLs do frontend
+// (ex.: https://petlife-web.azurewebsites.net). Sem configuração, cai no
+// localhost do ambiente de desenvolvimento.
+var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+if (corsOrigins is null || corsOrigins.Length == 0)
+{
+    corsOrigins = new[] { "http://localhost:5173" };
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("PetLifeCorsPolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:5173") // Domínios permitidos, adicionar dominio do deploy
+        policy.WithOrigins(corsOrigins)
               .AllowAnyHeader()
-              .AllowAnyMethod(); 
+              .AllowAnyMethod();
     });
 });
 
@@ -84,6 +96,26 @@ builder.Services.AddControllers()
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
+
+// Rate limiting: limita requisições por IP para mitigar abuso/força bruta.
+// Janela fixa de 1 minuto; valores ajustáveis via config (RateLimiting:*).
+var rateLimitPermit = builder.Configuration.GetValue("RateLimiting:PermitLimit", 100);
+var rateLimitWindowSeconds = builder.Configuration.GetValue("RateLimiting:WindowSeconds", 60);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+    {
+        var chave = context.Connection.RemoteIpAddress?.ToString() ?? "desconhecido";
+        return RateLimitPartition.GetFixedWindowLimiter(chave, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = rateLimitPermit,
+            Window = TimeSpan.FromSeconds(rateLimitWindowSeconds),
+            QueueLimit = 0,
+        });
+    });
+});
+
 builder.Services.AddAuthorization();
 builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
 builder.Services.AddTransient<IMailService, MailService>();
@@ -141,6 +173,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("PetLifeCorsPolicy");
 app.UseHttpsRedirection();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

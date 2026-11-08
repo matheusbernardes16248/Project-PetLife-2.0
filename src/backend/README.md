@@ -19,3 +19,22 @@ Para manter a organização e a qualidade do projeto, garanta que:
 2. **Setup do Projeto**: `[npm install | dotnet restore]`
 3. **Execução**: `[npm run dev | dotnet run]`
 4. **Testes**: `[npm run test | dotnet test]`
+
+## 🔐 Configuração e Segredos
+
+A API lê suas configurações sensíveis (MongoDB, JWT, e-mail, Cloudinary) do sistema de
+configuração do ASP.NET Core. **Nunca** versione credenciais reais.
+
+- **Local**: copie `appsettings.example.json` para `appsettings.Development.json` e preencha
+  com os valores reais. Esse arquivo é ignorado pelo Git (ver `.gitignore`), então fica só na
+  sua máquina.
+- **Produção / Azure**: não use arquivo. Informe os valores como **variáveis de ambiente**,
+  usando `__` (duplo sublinhado) para aninhar as seções. Exemplos:
+  - `MongoDB__ConnectionString`
+  - `MongoDB__DatabaseName`
+  - `Jwt__Secret`
+  - `MailSettings__Password`
+  - `Cloudinary__ApiSecret`
+
+> ⚠️ Se alguma credencial já tiver sido exposta (compartilhada fora do time, por exemplo),
+> **rotacione-a** no provedor correspondente (Atlas, Gmail, Cloudinary) antes do deploy.
