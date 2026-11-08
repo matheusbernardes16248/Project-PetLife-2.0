@@ -102,8 +102,8 @@ describe("VetHomePage", () => {
 
     expect(screen.getByText("Início")).toBeInTheDocument();
     expect(screen.getByText("Pacientes")).toBeInTheDocument();
-    expect(screen.getByText("Novo Paciente")).toBeInTheDocument();
     expect(screen.getByText("Agenda")).toBeInTheDocument();
+    expect(screen.getByText("Notificações")).toBeInTheDocument();
     expect(screen.getByText("Perfil")).toBeInTheDocument();
     expect(screen.getAllByText("Paula Mendes").length).toBeGreaterThan(0);
     expect(screen.getByText("CRMV 12345")).toBeInTheDocument();
