@@ -29,3 +29,6 @@ src/backend/appsettings.development.json
 src/backend/appsettings.Production.json
 src/backend/appsettings.Local.json
 !src/backend/appsettings.example.json
+
+# Roteiro de deploy (uso interno, não versionar)
+docs/deploy-azure.md
