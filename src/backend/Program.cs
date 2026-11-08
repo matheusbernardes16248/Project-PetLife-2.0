@@ -17,6 +17,8 @@ builder.Services.AddOpenApi();
 
 string? connectionString = builder.Configuration["MongoDB:ConnectionString"];
 string? appName = builder.Configuration["MongoDB:DatabaseName"];
+string frontendUrl = builder.Configuration["FrontendSettings:BaseUrl"]
+                     ?? throw new InvalidOperationException("Frontend URL não foi configurada.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
@@ -26,7 +28,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("PetLifeCorsPolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:5173") // Domínios permitidos, adicionar dominio do deploy
+        policy.WithOrigins(frontendUrl)
               .AllowAnyHeader()
               .AllowAnyMethod(); 
     });
