@@ -1,5 +1,9 @@
-import { Play, Trash2, Pencil } from "lucide-react";
-import type { ReportTemplate } from "../../services/reportService";
+// src/components/vet/ReportCard.tsx
+import { Play, Trash2, Pencil, FileText } from "lucide-react";
+import {
+  getActiveModulesFromFilters,
+  type ReportTemplate,
+} from "../../services/reportService";
 import styles from "./ReportCard.module.css";
 
 interface ReportCardProps {
@@ -17,19 +21,20 @@ export default function ReportCard({
 }: ReportCardProps) {
   const { filtros } = template;
   const isProntuario = filtros.modoRelatorio === "prontuario_pet";
+  const activeModules = getActiveModulesFromFilters(filtros);
 
   const resumoPeriodo =
     filtros.tipoPeriodo === "personalizado"
       ? `${filtros.dataInicio || "Início"} até ${filtros.dataFim || "Hoje"}`
       : filtros.tipoPeriodo === "predefinido"
-      ? `Últimos ${filtros.periodoDias ?? 30} dias`
-      : "Todo o histórico";
+        ? `Últimos ${filtros.periodoDias ?? 30} dias`
+        : "Todo o histórico";
 
   return (
     <article className={styles.card}>
       <div className={styles.header}>
         <div className={styles.iconBox} aria-hidden="true">
-          📊
+          <FileText size={22} />
         </div>
         <div className={styles.headerInfo}>
           <h3 className={styles.title}>{template.nome}</h3>
@@ -39,10 +44,17 @@ export default function ReportCard({
 
       <div className={styles.badges}>
         {isProntuario ? (
-          <span className={styles.badge}>Prontuário Completo (Antigo → Recente)</span>
+          <span className={styles.badgePrimary}>Prontuário Completo</span>
+        ) : activeModules.length > 0 ? (
+          activeModules.map((mod) => (
+            <span key={mod} className={styles.badgePrimary}>
+              {mod}
+            </span>
+          ))
         ) : (
-          <span className={styles.badge}>Área: {filtros.tipoModulo ?? "Todos"}</span>
+          <span className={styles.badgePrimary}>Todos os dados</span>
         )}
+
         <span className={styles.badge}>Período: {resumoPeriodo}</span>
         {filtros.petNome && <span className={styles.badge}>Pet: {filtros.petNome}</span>}
         {filtros.tutorNome && <span className={styles.badge}>Tutor: {filtros.tutorNome}</span>}
@@ -50,9 +62,6 @@ export default function ReportCard({
           <span className={styles.badge}>Med.: {filtros.medicamento}</span>
         )}
         {filtros.vacinaTipo && <span className={styles.badge}>Vacina: {filtros.vacinaTipo}</span>}
-        {filtros.documentoTipo && filtros.documentoTipo !== "Todos" && (
-          <span className={styles.badge}>Doc.: {filtros.documentoTipo}</span>
-        )}
       </div>
 
       <div className={styles.actions}>

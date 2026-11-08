@@ -25,14 +25,13 @@ export default function TreatmentsPage() {
   const location = useLocation();
   const { user } = useAuth();
   const [treatments, setTreatments] = useState<TreatmentView[]>([]);
-  const [petSummary, setPetSummary] = useState("Lulu • Gato • Vira-lata");
-  const [petName, setPetName] = useState("Lulu");
+  const [petSummary, setPetSummary] = useState("");
+  const [petName, setPetName] = useState("");
   const [petPhoto, setPetPhoto] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTreatment, setEditingTreatment] = useState<TreatmentView | null>(null);
-
 
   const isVet =
     location.pathname.startsWith("/vet") || user?.role === "Veterinário";
@@ -69,16 +68,17 @@ export default function TreatmentsPage() {
     };
   }, [petId]);
 
-  
   const handleSaved = (savedTreatment: TreatmentView) => {
-   setTreatments((current) => {
-     const exists = current.some((item) => item.id === savedTreatment.id);
-     if (exists) {
-       return current.map((item) => (item.id === savedTreatment.id ? savedTreatment : item));
-     }
-     return [savedTreatment, ...current];
-   });
- };
+    setTreatments((current) => {
+      const exists = current.some((item) => item.id === savedTreatment.id);
+      if (exists) {
+        return current.map((item) =>
+          item.id === savedTreatment.id ? savedTreatment : item,
+        );
+      }
+      return [savedTreatment, ...current];
+    });
+  };
 
   const handleDelete = async (treatment: TreatmentView) => {
     try {
@@ -89,6 +89,11 @@ export default function TreatmentsPage() {
     } catch {
       setError("Não foi possível excluir o tratamento. Tente novamente.");
     }
+  };
+
+  const fecharModal = () => {
+    setIsModalOpen(false);
+    setEditingTreatment(null);
   };
 
   return (
@@ -105,7 +110,10 @@ export default function TreatmentsPage() {
         <button
           type="button"
           className={styles.newTreatmentBtn}
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => {
+            setEditingTreatment(null);
+            setIsModalOpen(true);
+          }}
         >
           + Novo tratamento
         </button>
@@ -120,7 +128,7 @@ export default function TreatmentsPage() {
       )}
 
       {!loading && !error && treatments.length > 0 && (
-        <div className={styles.treatmentsList}>
+        <div className={styles.treatmentsGrid}>
           {treatments.map((item) => (
             <TreatmentCard
               key={item.id}
@@ -141,10 +149,7 @@ export default function TreatmentsPage() {
 
       <TreatmentFormModal
         isOpen={isModalOpen}
-        onClose={() => {
-         setIsModalOpen(false);
-         setEditingTreatment(null);
-        }}
+        onClose={fecharModal}
         onSaved={handleSaved}
         petId={petId}
         petName={petName}
@@ -152,7 +157,6 @@ export default function TreatmentsPage() {
         vetId={user?.id}
         treatmentToEdit={editingTreatment}
       />
-      
     </ProntuarioLayout>
   );
 }

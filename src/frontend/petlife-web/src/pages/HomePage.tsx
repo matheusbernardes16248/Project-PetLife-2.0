@@ -15,6 +15,7 @@ import {
 import styles from "./HomePage.module.css";
 import { Link } from "react-router-dom";
 import SiteFooter from "../components/layout/SiteFooter";
+import { useAuth } from "../contexts/AuthContext";
 
 const features = [
   {
@@ -66,6 +67,9 @@ const testimonials = [
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isVet = user?.role === "Veterinário";
+  const isTutor = user?.role === "Tutor";
 
   return (
     <div className={styles.page}>
@@ -83,7 +87,10 @@ export default function HomePage() {
           <a href="#sobre">Sobre</a>
         </nav>
         <div className={styles.headerActions}>
-          <Link className={styles.btnOutline} to={"/login"}>
+          <Link
+            className={styles.btnOutline}
+            to={isVet ? "/vet" : isTutor ? "/tutor" : "/login"}
+          >
             Entrar
           </Link>
           <Link className={styles.btnPrimary} to={"/register"}>

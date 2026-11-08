@@ -12,6 +12,7 @@
   justify-content: space-between;
   margin-bottom: var(--space-lg);
   gap: var(--space-lg);
+  margin-top: var(--space-lg);
 }
 
 .titleGroup {
@@ -137,7 +138,11 @@
 }
 
 .viewBtnActive {
-  background: linear-gradient(90deg, var(--color-pink-medium), var(--color-purple-medium));
+  background: linear-gradient(
+    90deg,
+    var(--color-pink-medium),
+    var(--color-purple-medium)
+  );
   color: var(--color-white);
 }
 

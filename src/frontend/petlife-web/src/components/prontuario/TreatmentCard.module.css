@@ -1,102 +1,113 @@
 .card {
   background-color: var(--color-white);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 18px 22px;
+  border-radius: var(--radius-xl, 16px);
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 16px;
   box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .cardHead {
   display: flex;
-  align-items: center;
-  gap: var(--space-lg);
+  align-items: flex-start;
+  gap: var(--space-md, 14px);
 }
 
 .iconBox {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  background-color: #f3e8ff;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-md, 12px);
+  background-color: #fff1f2;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--font-size-xl);
+  font-size: 22px;
   flex-shrink: 0;
 }
 
 .info {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   flex: 1;
   min-width: 0;
 }
 
 .medicationName {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-primary);
-  color: var(--color-text);
+  font-size: var(--font-size-md, 16px);
+  font-weight: var(--font-weight-primary, 700);
+  color: var(--color-text, #0f172a);
   margin: 0;
 }
 
 .medicationMeta {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-secondary);
-  color: var(--color-text-muted);
+  font-size: var(--font-size-xs, 13px);
+  font-weight: var(--font-weight-secondary, 500);
+  color: var(--color-text-muted, #64748b);
+  line-height: 1.4;
 }
 
 .statusBadge {
   padding: 5px 14px;
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-primary);
+  border-radius: var(--radius-pill, 9999px);
+  font-size: var(--font-size-xs, 12px);
+  font-weight: var(--font-weight-primary, 700);
   white-space: nowrap;
 }
 
 .statusActive {
   background-color: #dcfce7;
-  color: var(--color-success);
+  color: var(--color-success, #15803d);
 }
 
 .statusCompleted {
   background-color: #f1f5f9;
-  color: var(--color-text-muted);
+  color: var(--color-text-muted, #64748b);
 }
 
 .actionsRow {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-sm);
-  border-top: 1px solid var(--color-border);
-  padding-top: 12px;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--color-border, #e2e8f0);
+  padding-top: 14px;
 }
 
 .editBtn,
 .deleteBtn {
-  background-color: var(--color-white);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 6px 14px;
+  background-color: var(--color-white, #ffffff);
+  border: 1px solid var(--color-border, #cbd5e1);
+  border-radius: var(--radius-pill, 9999px);
+  padding: 7px 16px;
   font-family: var(--font-family);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-primary);
+  font-size: var(--font-size-xs, 13px);
+  font-weight: var(--font-weight-primary, 600);
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .editBtn {
-  color: var(--color-text);
+  color: var(--color-text, #334155);
 }
 
 .editBtn:hover {
   background-color: #f8fafc;
+  border-color: #94a3b8;
 }
 
 .deleteBtn {
-  color: var(--color-danger);
+  border-color: #fecaca;
+  color: var(--color-danger, #dc2626);
 }
 
 .deleteBtn:hover {

@@ -1,4 +1,5 @@
 .sectionHeader {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -37,14 +38,17 @@
   color: var(--color-white);
 }
 
+.treatmentsGrid,
 .treatmentsList {
-  display: flex;
-  flex-direction: column;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 16px;
 }
 
 .emptyState,
 .statusMessage {
+  width: 100%;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   padding: var(--space-2xl) 0;
@@ -52,6 +56,7 @@
 }
 
 .errorMessage {
+  width: 100%;
   font-size: var(--font-size-sm);
   color: #b91c1c;
   background: #fef2f2;
@@ -65,9 +70,15 @@
   .sectionHeader {
     flex-wrap: wrap;
   }
+
+  .treatmentsGrid,
+  .treatmentsList {
+    grid-template-columns: 1fr;
+  }
 }
 
 .footerWrapper {
+  width: calc(100% + 96px);
   margin-top: auto;
   margin-left: -48px;
   margin-right: -48px;
@@ -76,6 +87,7 @@
 
 @media (max-width: 640px) {
   .footerWrapper {
+    width: calc(100% + 32px);
     margin-left: -16px;
     margin-right: -16px;
   }

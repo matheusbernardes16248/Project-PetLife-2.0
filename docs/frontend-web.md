@@ -35,7 +35,7 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 |      **H37b**      |  `T3.2`   |     `ATV3.1`      | Estilização Global, Layout Base Responsivo e Temas (CSS)                                                               | [Nome do Aluno 2]     |   `username2`   | `⌛ Não Iniciado` | [Seção 1.2](#12-estilizacao-e-design-sistema)                               |     [ ]     |
 |      **H37b**      |  `T3.3`   |     `ATV3.1`      | Desenvolvimento das Telas (Home Page de Tutor e veterinário, CRUD completo de Pet, Listagem de Pets de um veterinário) | Lucas Costa           | `Lucasmirandac` |   `✔️ Entregue`   | [Seção 2.1](#21-telas-implementadas)                                        |     [X]     |
 |      **H35b**      |  `T3.4`   |     `ATV3.1`      | Consumo Assíncrono da API backend (Services HTTP / Axios)                                                              | [Nome do Aluno 4]     |   `username4`   | `⌛ Não Iniciado` | [Seção 3.2](#32-servicos-de-chamada-a-api)                                  |     [ ]     |
-|      **H37b**      |  `T3.5`   |     `ATV3.1`      | Gerenciamento de Estado Global do Cliente (Auth, Rotas Privadas)                                                       | [Nome do Aluno 5]     |   `username5`   | `⌛ Não Iniciado` | [Seção 2.2](#22-rotas-e-estado-de-autenticacao)                             |     [ ]     |
+|      **H37b**      |  `T3.5`   |     `ATV3.1`      | Gerenciamento de Estado Global do Cliente (Auth, Rotas Privadas)                                                       | Erison Guimarães      |   `erisoff`   | ` ✔️ Entregue` | [Seção 2.2](#22-rotas-e-estado-de-autenticação)                             |     [X]     |
 |      **H37c**      |  `T3.6`   |     `ATV3.2`      | Desenvolvimento de Testes Modernos (Jest / Testing Library / Cypress)                                                  | [Nome do Aluno 6]     |   `username6`   | `⌛ Não Iniciado` | [Seção 4.1](#41-arquivos-de-testes)                                         |     [ ]     |
 |      **H35c**      |  `T3.7`   |     `ATV3.1`      | Configuração de Build, Otimização (Assets, Caching) e Docker                                                           | [Nome do Aluno 1]     |   `username1`   | `⌛ Não Iniciado` | [Seção 5.1](#51-conteinerisacao-da-aplicacao-web)                           |     [ ]     |
 |      **H37c**      |  `T3.8`   |     `ATV3.2`      | Proposta de Implantação e Pipeline de CI/CD Web                                                                        | [Nome do Aluno 5]     |   `username5`   | `⌛ Não Iniciado` | [Seção 5.2](#52-proposta-de-infraestrutura-de-deploy-e-automacao-de-builds) |     [ ]     |
@@ -100,15 +100,77 @@ Abaixo estão detalhadas as telas chaves desenvolvidas para os dois perfis da ap
     - Menu de navegação com indicação visual de rota ativa.
     - Rodapé integrado com avatar do usuário, nome, perfil/CRMV e **botão de Logout universal** com confirmação de limpeza de sessão.
 
+- **Tela de Tratamentos (TreatmentsPage — /vet/tratamentos ou /tutor/tratamentos):**
+  <img width="1347" height="589" alt="image" src="https://github.com/user-attachments/assets/760e4459-419c-40dd-bd59-8c2508212f15" />
+  <img width="1345" height="632" alt="image" src="https://github.com/user-attachments/assets/e639a3db-2bc4-45d1-a4d1-d6fb7dabe1d1" />
+
+- **Objetivo** Centralizar o acompanhamento, controle e histórico de prescrições, medicamentos ativos e procedimentos terapêuticos vinculados aos pets.
+- **Controles e Recursos**:
+  -Banner superior indicando o módulo ativo com métricas rápidas de tratamentos em curso.
+
+  -Filtros dinâmicos por status (Ativos, Concluídos, Suspensos) e por pet responsável.
+
+  -Lista ou grade de Tratamentos Ativos exibindo o nome do medicamento/procedimento, dosagem, frequência, data de início e término previsto.
+
+  -Ação rápida para registrar novas interações ou evolução clínica no tratamento.
+
+  -Botão de cadastro de novo tratamento integrando os campos de prescrição com o backend.
+
+-**Tela de Relatórios (ReportsPage — /vet/relatorios):**
+<img width="1359" height="600" alt="image" src="https://github.com/user-attachments/assets/1f8d113e-cb57-4c28-a732-5096c76cd0bf" />
+
+- **Objetivo**: Centralizar a emissão, filtragem e exportação de documentos clínicos, prontuários completos e histórico de atendimento em formato PDF.
+- **Controles e Recursos**:
+  -Banner superior com identidade visual da Área do Veterinário ("Central de Relatórios e Prontuários").
+
+  -Botão de emissão rápida (Gerar Prontuário de Pet ou Emitir sem modelo).
+
+  -Gerenciamento de Modelos de Relatório personalizados salvos no sistema (com opções para criar novo modelo, editar ou excluir).
+
+  -Área de filtros avançados por período, ordem dos registros e módulos clínicos específicos (como Consultas, Vacinas e Agenda).
+
+  -Ferramenta de exportação automatizada e visualização de dados compilados para download imediato em PDF.
+
+- **Tela de login (LoginPage — /login):**
+  ![alt text](Login.png)
+  **Objetivo**: Realizar login
+  - **Controles e Recursos**:
+    - Form para login.
+    - Link para página de esqueci a senha.
+
+- **Tela de cadastro (RegisterPage — /register):**
+  ![alt text](Cadastro.png)
+  **Objetivo**: Cadastrar usuários
+  - **Controles e Recursos**:
+    - Form para cadastro.
+    - Link para página login
+
+- **Tela de esqueci a senha (ForgotPasswordPage — /forgot-password):**
+  ![alt text](<Esqueci a senha.png>)
+  - **Controles e Recursos**:
+    - Form para envio de email de recuperação.
+    - Link para tela de login.
+
+- **Tela de perfil (ProfilePage — /vet/profile ou /tutor/profile):**
+  ![alt text](Perfil.png)
+  - **Controles e Recursos**:
+    - Form para atualizar informações de usuário
+    - Form para atualizar senha
+
+- **Tela de redefinição de senha (ResetPasswordPage — /reset-password):**  
+  ![alt text](<Redefinição de senha.png>)
+  - **Controles e Recursos**:
+    - Form para redefinir senha, utilizando token enviado por email
+
 - **Tela 4: Agenda do Tutor (`CalendarPage` — `/tutor/agenda`)**:
   ![Agenda do tutor](img/web/agenda-tutor.png)
   - **Objetivo**: Reunir em um só calendário os agendamentos de rotina, as consultas e as vacinas dos pets do tutor.
   - **Controles e Recursos**:
-    - Visões **Mês**, **Semana** e **Dia**, com botão **Hoje** e legenda de cores por tipo (consulta, vacina, vermífugo, antipulgas, tosa e cancelado).
-    - Botão **Novo agendamento**: o tipo escolhido define os campos do formulário.
+    - Grade de calendário reutilizável (`AgendaGrade`) com visões **Mês**, **Semana** e **Dia**, botão **Hoje** e legenda de cores por tipo (consulta, vacina, vermífugo, antipulgas, tosa e cancelado).
+    - Botão **Novo agendamento**, que abre o formulário (`NewEventModal`); o tipo escolhido define os campos exibidos.
     - Consulta: o tutor escolhe o veterinário do pet e o pedido fica **Solicitado** até o veterinário confirmar.
     - Vacina: o tutor agenda uma vacina **a partir de amanhã** (vacina, data, horário e veterinário). Ela aparece no prontuário e fica aguardando a confirmação do veterinário.
-    - Consultas e vacinas são as mesmas do prontuário do pet (`/api/consultas` e `/api/vaccines`).
+    - Consultas e vacinas são as mesmas do prontuário do pet, consumidas de forma assíncrona (`/api/consultas`, `/api/vaccines` e `/api/EventosRotina`).
 
 - **Tela 5: Agenda do Veterinário (`VetAgendaPage` — `/vet/agenda`)**:
   ![Agenda do veterinário](img/web/agenda-vet.png)
@@ -117,6 +179,7 @@ Abaixo estão detalhadas as telas chaves desenvolvidas para os dois perfis da ap
     - Aviso com a quantidade de pedidos de tutores aguardando confirmação.
     - Cores por status: Solicitada, Confirmada, Realizada, Não compareceu e Vacina.
     - Ao abrir um pedido, o veterinário pode **confirmar** ou **recusar** a consulta e **confirmar** a vacina; o tutor é avisado.
+    - Consulta confirmada: botão **Iniciar atendimento**, que abre o mesmo formulário do prontuário (`ConsultaFormModal`).
     - Botão **Novo agendamento**: o veterinário agenda uma consulta ou uma vacina para um paciente, que já fica confirmada.
     - Opção **Mostrar rotina dos pacientes**, com os agendamentos de rotina feitos pelos tutores.
 
@@ -126,9 +189,9 @@ Abaixo estão detalhadas as telas chaves desenvolvidas para os dois perfis da ap
   - **Objetivo**: Avisar o tutor e o veterinário sobre o que acontece com os pets.
   - **Controles e Recursos**:
     - Filtros **Todas** e **Não lidas**, com contador, e botão **Marcar todas como lidas**.
-    - Botão **Preferências** para escolher quais avisos receber.
+    - Botão **Preferências** (`PreferenciasNotificacaoModal`) para escolher quais avisos receber.
     - Avisos de consultas (pedido, confirmação, recusa, remarcação e cancelamento), vacinas (pedido, agendamento, confirmação e registro), documentos e compartilhamento de pets.
-    - Cada aviso tem ícone e cor conforme o assunto e leva à tela relacionada.
+    - Cada aviso tem ícone e cor conforme o assunto; ao clicar, ele é marcado como lido.
 
 ## 2.2. Rotas e Estado de Autenticação
 
@@ -287,18 +350,28 @@ _(Esta seção atende diretamente à rubrica **H37c**)_
 
 ### Tabela de Cobertura de Testes Web (Telas Chaves e Componentes de Layout):
 
-| Componente Web / Página        | Tipo de Teste         | Cenário de Teste Validado                                                                                                                                      |   Status da Suíte    |
-| :----------------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------: |
-| **`RegisterPage`**             | Integração            | Cadastra usuário e segue para seleção de perfil                                                                                                                | ✔️ Passou (1 teste)  |
-| **`LoginPage`**                | Integração            | Faz login e direciona usuário sem perfil selecionado                                                                                                           | ✔️ Passou (1 teste)  |
-| **`RegisterRole`**             | Integração            | Seleciona Tutor e abre a área do tutor                                                                                                                         | ✔️ Passou (1 teste)  |
-| **`SearchPage` (Tutor)**       | Integração            | Pesquisa veterinários e atualiza os resultados                                                                                                                 | ✔️ Passou (1 teste)  |
-| **`ProfilePage`**              | Integração            | Salva dados do perfil do tutor                                                                                                                                 | ✔️ Passou (1 teste)  |
-| **`TutorHomePage`**            | Unitário / Integração | Renderização de sidebar, saudação personalizada, badge de notificações, card de destaque do pet e feeds de alertas e atualizações                              | ✔️ Passou (6 testes) |
-| **`VetHomePage`**              | Unitário / Integração | Exibição de cabeçalho com CRMV, estatística total de pacientes sob cuidados, barra de busca com filtragem dinâmica e listagem de pacientes                     | ✔️ Passou (7 testes) |
-| **`VetPatientsPage`**          | Unitário / Integração | Tabela de pacientes com busca por nome/espécie/tutor, link para prontuário, abertura e validação de modal com código de compartilhamento e tratamento de erros | ✔️ Passou (7 testes) |
-| **`Sidebar` (Tutor)**          | Unitário              | Navegação completa por links ativos, renderização do avatar/nome do tutor e disparo da rotina de encerramento de sessão (Logout)                               | ✔️ Passou (2 testes) |
-| **`VetSidebar` (Veterinário)** | Unitário              | Links de navegação clínica, dados profissionais (CRMV) e disparo da função de Logout e redirecionamento para login                                             | ✔️ Passou (2 testes) |
+| Componente Web / Página          | Tipo de Teste         | Cenário de Teste Validado                                                                                                                                                                                   |   Status da Suíte    |
+| :------------------------------- | :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------: |
+| **`RegisterPage`**               | Integração            | Cadastra usuário e segue para seleção de perfil                                                                                                                                                             | ✔️ Passou (1 teste)  |
+| **`LoginPage`**                  | Integração            | Faz login e direciona usuário sem perfil selecionado                                                                                                                                                        | ✔️ Passou (1 teste)  |
+| **`RegisterRole`**               | Integração            | Seleciona Tutor e abre a área do tutor                                                                                                                                                                      | ✔️ Passou (1 teste)  |
+| **`SearchPage` (Tutor)**         | Integração            | Pesquisa veterinários e atualiza os resultados                                                                                                                                                              | ✔️ Passou (1 teste)  |
+| **`ProfilePage`**                | Integração            | Salva dados do perfil do tutor                                                                                                                                                                              | ✔️ Passou (1 teste)  |
+| **`TutorHomePage`**              | Unitário / Integração | Renderização de sidebar, saudação personalizada, badge de notificações, card de destaque do pet e feeds de alertas e atualizações                                                                           | ✔️ Passou (6 testes) |
+| **`VetHomePage`**                | Unitário / Integração | Exibição de cabeçalho com CRMV, estatística total de pacientes sob cuidados, barra de busca com filtragem dinâmica e listagem de pacientes                                                                  | ✔️ Passou (7 testes) |
+| **`VetPatientsPage`**            | Unitário / Integração | Tabela de pacientes com busca por nome/espécie/tutor, link para prontuário, abertura e validação de modal com código de compartilhamento e tratamento de erros                                              | ✔️ Passou (7 testes) |
+| **`Sidebar` (Tutor)**            | Unitário              | Navegação completa por links ativos, renderização do avatar/nome do tutor e disparo da rotina de encerramento de sessão (Logout)                                                                            | ✔️ Passou (2 testes) |
+| **`VetSidebar` (Veterinário)**   | Unitário              | Links de navegação clínica, dados profissionais (CRMV) e disparo da função de Logout e redirecionamento para login                                                                                          | ✔️ Passou (2 testes) |
+| **`ConsultasPage` (Prontuário)** | Unitário / Integração | Listagem de consultas, estado vazio e erro, cadastro pelo veterinário, aceitar/recusar agendamento do tutor e visibilidade de ações e selos de status por papel (tutor x vet)                               | ✔️ Passou (9 testes) |
+| **`ConsultaCard`**               | Unitário              | Exibição de tipo, clínica, data e selo de status; ações de aceitar/recusar (SOLICITADA) e iniciar (CONFIRMADA); ocultação do selo e rótulo customizado                                                      | ✔️ Passou (8 testes) |
+| **`ConsultaDetailsModal`**       | Unitário              | Exibição dos detalhes da consulta e dos documentos vinculados em modo somente leitura                                                                                                                       | ✔️ Passou (4 testes) |
+| **`VaccinesPage` (Prontuário)**  | Unitário / Integração | Listagem de vacinas, estado vazio e erro, agendamento futuro pelo tutor, cadastro pelo veterinário, abertura dos detalhes e botão de registrar reforço                                                      | ✔️ Passou (9 testes) |
+| **`VaccineCard`**                | Unitário              | Exibição de tipo, detalhes e datas; selo por status (Agendada/Reforço); disparo das ações Ver detalhes e Registrar reforço                                                                                  | ✔️ Passou (5 testes) |
+| **`VaccineFormModal`**           | Unitário / Integração | Agendamento pelo tutor (status AGENDADA) e registro pelo veterinário, validação de campos obrigatórios e abertura/fechamento do modal                                                                       | ✔️ Passou (6 testes) |
+| **`DocumentsPage` (Prontuário)** | Unitário / Integração | Listagem de documentos, estado vazio, abertura do modal de novo documento e exclusão da lista                                                                                                               | ✔️ Passou (4 testes) |
+| **`DocumentCard`**               | Unitário              | Exibição de título/tipo/data de upload e vínculo com consulta; abertura do arquivo pelo link e disparo da ação de excluir                                                                                   | ✔️ Passou (3 testes) |
+| **`TreatmentsPage`**             | Unitário / Integração | Renderização de banner dinâmico com métricas, aplicação de filtros por status (ativos, concluídos, suspensos) e pet, listagem detalhada de tratamentos e abertura de modal para cadastro de nova prescrição | ✔️ Passou (5 testes) |
+| **`ReportsPage` (Veterinário)**  | Unitário /Integração  | Exibição de banner customizado da área do veterinário, botões de ação rápida para geração de prontuários avulsos ou estruturados, gerenciamento de modelos salvos e exportação automatizada em PDF          | ✔️ Passou (6 testes) |
 
 ---
 
@@ -308,19 +381,23 @@ _(Esta seção atende diretamente à rubrica **H35c**)_
 
 ## 5.1. Conteinerização da Aplicação Web
 
-[Descreva se o projeto conta com dockerização para servir a interface Web. Por exemplo, uso de imagens multi-stage contendo a etapa de geração de build node e a etapa final rodando um proxy reverso estático como o Nginx para melhor performance.]
+O frontend Web é conteinerizado com um `Dockerfile` **multi-stage**, separando a geração do build estático da entrega em produção:
 
-- **Caminho do Dockerfile do Frontend Web**: `[src/frontend/Dockerfile](src/frontend/Dockerfile)`
+- **Estágio `build`** (`node:20-alpine`): instala as dependências com `npm ci` e gera o build de produção com `npm run build` (Vite → pasta `dist`). A variável `VITE_API_URL` é recebida como _build arg_ e embutida no bundle nesse momento.
+- **Estágio `runtime`** (`nginx:alpine`): copia apenas o `dist` gerado e o serve por um Nginx estático (configurado em `nginx.conf`), expondo a porta `80`. Servir os arquivos estáticos pelo Nginx dá mais performance e mantém a imagem final enxuta (sem Node em produção).
+
+- **Caminho do Dockerfile do Frontend Web**: [src/frontend/petlife-web/Dockerfile](../src/frontend/petlife-web/Dockerfile)
+- **Orquestração local**: o serviço `web` do [docker-compose.yml](../docker-compose.yml) sobe o frontend junto da API e do MongoDB, passando `VITE_API_URL` como argumento de build.
 
 ---
 
-## 5.2. Proposta de Infraestrutura de Deploy e Automação de Builds
+## 5.2. Infraestrutura de Deploy e Automação de Builds
 
-Abaixo, apresente a proposta teórica de como o build de produção seria gerido e publicado. **Nota:** Não há cobrança de deploy prático na nuvem para esta disciplina; a avaliação consiste na demonstração teórica do plano de implantação/hospedagem e nos testes de interface executados localmente.
+**Nota:** Não há cobrança de deploy prático na nuvem para esta disciplina; a avaliação consiste na demonstração do plano de implantação/hospedagem e nos testes de interface executados localmente.
 
-- **Serviço de Hospedagem Planejado**: (Ex: `Vercel`, `Netlify`, `GitHub Pages`).
-- **Proposta de Fluxo Contínuo**: Explique como o build estático de produção seria planejado de forma automatizada no repositório (ex: GitHub Actions disparando build/teste a cada push).
-- **Tratamento de Variáveis e Integração**: Descreva de forma textual como o frontend web se comunicaria com as URLs de variáveis de ambiente secretas em produção para apontar para as APIs distribuídas sem hardcode.
+- **Automação de build e testes (CI)**: o repositório conta com o workflow [.github/workflows/frontend-ci.yml](../.github/workflows/frontend-ci.yml), que roda no GitHub Actions a cada _push_ e _pull request_ que toquem em `src/frontend/**`. O pipeline executa, em sequência: `npm ci` → **lint** (`npm run lint`) → **build** (`npm run build`) → **testes unitários** (`npm run test:run`, Vitest). Um segundo job executa os **testes E2E** com Playwright e publica o relatório como artefato.
+- **Serviço de Hospedagem Planejado**: por se tratar de um build estático (Vite), a publicação se encaixa em serviços de site estático como **GitHub Pages**, **Vercel** ou **Netlify**. A proposta é que o mesmo pipeline que valida o build (acima) gere e publique o `dist` após o merge na `main`.
+- **Tratamento de Variáveis e Integração**: o frontend não usa URLs _hardcoded_ — a comunicação com a API distribuída é feita via `VITE_API_URL`, lida em tempo de build. Em desenvolvimento, usa-se o arquivo `.env` (modelo em [.env.example](../src/frontend/petlife-web/.env.example)); em produção/conteiner, o valor é injetado como _build arg_/variável de ambiente (ou _secret_ do CI), apontando para a URL pública do backend sem expor o valor no código-fonte.
 
 ---
 
