@@ -2,9 +2,10 @@
 
 Aplicativo móvel do PetLife, construído com **React Native + Expo** e rotas via
 [Expo Router](https://docs.expo.dev/router/introduction/). As telas foram trazidas
-do projeto mobile do eixo 3 e passarão a consumir o backend .NET deste repositório
-(hoje ainda apontam para um `json-server` de desenvolvimento; a migração para a API
-em [`../backend`](../backend) está em andamento).
+do projeto mobile do eixo 3 e passarão a consumir o backend .NET deste repositório.
+A dependência `json-server` (banco fake do eixo 3) foi removida; a camada `lib/`
+ainda usa o formato de rotas antigo e será migrada para a API em
+[`../backend`](../backend) de forma incremental.
 
 ---
 
@@ -83,11 +84,12 @@ máquina, por exemplo no `.env`:
 EXPO_PUBLIC_JSON_SERVER_URL=http://192.168.0.10:3000
 ```
 
-## � Notas de migração (eixo 3 → eixo 4)
+## 📌 Notas de migração (eixo 3 → eixo 4)
 
 - O código foi trazido 1:1 do app Expo original, preservando as telas.
-- A camada `lib/` ainda aponta para o `json-server`. A troca pelo backend .NET
-  (em `../backend`) será feita de forma incremental.
+- A dependência `json-server` foi removida do `package.json`. A camada `lib/` ainda
+  usa o formato de rotas do servidor antigo; a troca pelo backend .NET (em
+  `../backend`) será feita de forma incremental.
 - Erros de typecheck herdados do projeto original (pré-existentes, não introduzidos
   na migração): `components/ui/utils.tsx` importa `clsx`/`tailwind-merge` (não listados
   no `package.json` — arquivo utilitário não utilizado) e `HomeHeader` recebe uma prop
