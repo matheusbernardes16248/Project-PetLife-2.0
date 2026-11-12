@@ -1,20 +1,102 @@
 # 📱 Módulo Mobile (Aplicação Móvel)
 
-Este diretório deve conter todo o código-fonte da aplicação móvel do projeto desenvolvida para smartphones.
+Aplicativo móvel do PetLife, construído com **React Native + Expo** e rotas via
+[Expo Router](https://docs.expo.dev/router/introduction/). As telas foram trazidas
+do projeto mobile do eixo 3 e passarão a consumir o backend .NET deste repositório.
+A dependência `json-server` (banco fake do eixo 3) foi removida; a camada `lib/`
+ainda usa o formato de rotas antigo e será migrada para a API em
+[`../backend`](../backend) de forma incremental.
 
 ---
 
-## 🚀 Orientações de Desenvolvimento
+## 🧱 Estrutura
 
-Para manter a organização e a qualidade do projeto, garanta que:
-1. O código use as lógicas do ecossistema mobile (ex: React Native via Expo, Flutter) consumindo os endpoints da sua API em [backend](../../src/backend).
-2. O aplicativo seja responsivo, de acordo com os fluxos e wireframes desenhados em [docs/frontend-mobile.md](../../docs/frontend-mobile.md).
-3. Seja descrita a configuração de compilação ou build necessária.
+- `app/` — telas e rotas (Expo Router). Inclui fluxos de login/registro, onboarding
+  (tutor/vet), abas (calendário, notificações, perfil, busca) e áreas de tutor, vet
+  e pets compartilhados (histórico clínico, diário, tratamentos, vacinas).
+- `components/` — componentes de UI reutilizáveis.
+- `contexts/` — contextos React (usuário, notificações).
+- `lib/` — clientes de API e utilitários (ex.: `jsonServerBaseUrl.ts`, `cloudinary.ts`).
+- `data/` — dados estáticos de exemplo.
+- `hooks/`, `constants/`, `assets/`, `scripts/` — apoio.
 
-## 🛠️ Como Executar a Aplicação (Preencher)
+## 🛠️ Requisitos
 
-*[Estudantes: substituam esta seção pelas instruções reais de emulação e carregamento do aplicativo]*
+- Node.js (versão compatível com o Expo SDK do `package.json`)
+- npm
+- Para dispositivo físico: app **Expo Go**, ou um build de desenvolvimento
 
-1. **Requisitos Prévios**: [Instalar Expo CLI, Flutter SDK, etc]
-2. **Setup do Projeto**: `[npm install | flutter pub get]`
-3. **Execução**: `[npx expo start | flutter run]`
+## 🚀 Como executar
+
+Na pasta deste módulo:
+
+```bash
+cd src/mobile
+npm install
+```
+
+### Variáveis de ambiente
+
+Copie `.env.example` para `.env` e preencha os valores:
+
+```bash
+cp .env.example .env
+```
+
+Variáveis usadas (todas com prefixo `EXPO_PUBLIC_`):
+
+| Variável | Uso |
+|----------|-----|
+| `EXPO_PUBLIC_JSON_SERVER_URL` | URL base da API de desenvolvimento (json-server legado) |
+| `EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME` | Cloudinary — nome do cloud (upload de imagens) |
+| `EXPO_PUBLIC_CLOUDINARY_API_KEY` | Cloudinary — API key |
+| `EXPO_PUBLIC_CLOUDINARY_API_SECRET` | Cloudinary — API secret (NÃO use segredo de produção no cliente) |
+
+> ⚠️ Variáveis `EXPO_PUBLIC_` são embutidas no bundle e ficam legíveis no pacote do app.
+> Para produção, a assinatura de upload deve ser feita por um endpoint no backend.
+
+### Subir o app
+
+```bash
+npm run start
+```
+
+No terminal do Expo, escolha:
+
+- **a** — emulador Android
+- **i** — simulador iOS (macOS)
+- **w** — navegador (web)
+- ou leia o QR code com o **Expo Go** no celular
+
+Outros scripts (`package.json`):
+
+```bash
+npm run android   # build/run nativo Android (requer ambiente configurado)
+npm run ios       # build/run nativo iOS (macOS)
+npm run web       # Expo na web
+npm run lint      # ESLint (Expo)
+```
+
+**Dispositivo físico (celular na mesma rede Wi-Fi):** aponte a API para o IP da sua
+máquina, por exemplo no `.env`:
+
+```
+EXPO_PUBLIC_JSON_SERVER_URL=http://192.168.0.10:3000
+```
+
+## 📌 Notas de migração (eixo 3 → eixo 4)
+
+- O código foi trazido 1:1 do app Expo original, preservando as telas.
+- A dependência `json-server` foi removida do `package.json`. A camada `lib/` ainda
+  usa o formato de rotas do servidor antigo; a troca pelo backend .NET (em
+  `../backend`) será feita de forma incremental.
+- Erros de typecheck herdados do projeto original (pré-existentes, não introduzidos
+  na migração): `components/ui/utils.tsx` importa `clsx`/`tailwind-merge` (não listados
+  no `package.json` — arquivo utilitário não utilizado) e `HomeHeader` recebe uma prop
+  `notificationCount` não declarada. Não afetam a execução; serão tratados na limpeza.
+
+## 🔗 Referências
+
+- [Documentação Expo](https://docs.expo.dev/)
+- [Expo Router](https://docs.expo.dev/router/introduction/)
+- Fluxos e wireframes: [`docs/frontend-mobile.md`](../../docs/frontend-mobile.md)
