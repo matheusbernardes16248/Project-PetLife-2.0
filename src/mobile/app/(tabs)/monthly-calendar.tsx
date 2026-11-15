@@ -13,7 +13,15 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HomeHeader } from "@/components/home-header";
 import { UserContext } from '@/contexts/userContext';
-import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
+import {
+  buscarEventosDoUsuario,
+  buscarNomesDosPets,
+  formatarHora,
+  lerDataHora,
+  obterIdUsuario,
+  tituloDoEvento,
+  type EventoRotina,
+} from '@/lib/agendaApi';
 
 import {
   Colors,
@@ -24,15 +32,6 @@ import {
   Shadows,
   IconSize,
 } from '@/constants/theme';
-
-type Evento = {
-  id: string;
-  servico: string;
-  data_hora: string;
-  recorrente: boolean;
-  intervalo_dias: number | null;
-  pet_id: string | null;
-};
 
 const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -47,10 +46,9 @@ function getDiasDoMes(ano: number, mes: number) {
   return { primeiro, total };
 }
 
+// A API devolve a data em UTC; aqui vira o horário do celular.
 function getDataLocal(dataHora: string) {
-  const d = new Date(dataHora);
-  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-  return local;
+  return lerDataHora(dataHora);
 }
 
 function isSameDay(a: Date, b: Date) {
@@ -70,33 +68,34 @@ export default function MonthlyCalendarScreen() {
   const [ano, setAno] = useState(hoje.getFullYear());
   const [mes, setMes] = useState(hoje.getMonth());
   const [diaSelecionado, setDiaSelecionado] = useState<Date>(hoje);
-  const [eventos, setEventos] = useState<Evento[]>([]);
+  const [eventos, setEventos] = useState<EventoRotina[]>([]);
   const [petsMap, setPetsMap] = useState<Record<string, string>>({});
 
   useFocusEffect(
     useCallback(() => {
-      if (!user?.id) return;
-
-      const base = getJsonServerBaseUrl();
+      let ativo = true;
 
       const agora = new Date();
       setAno(agora.getFullYear());
       setMes(agora.getMonth());
       setDiaSelecionado(agora);
 
-      fetch(`${base}/eventos_rotina?tutor_id=${user.id}`)
-        .then((r) => r.json())
-        .then(setEventos)
-        .catch(() => {});
+      (async () => {
+        const userId = await obterIdUsuario(user?.id);
+        if (!userId) return;
 
-      fetch(`${base}/pets?tutor_id=${user.id}`)
-        .then((r) => r.json())
-        .then((pets) => {
-          const map: Record<string, string> = {};
-          pets.forEach((p: any) => { map[p.id] = p.nome; });
-          setPetsMap(map);
-        })
-        .catch(() => {});
+        const [lista, pets] = await Promise.all([
+          buscarEventosDoUsuario(userId).catch(() => [] as EventoRotina[]),
+          buscarNomesDosPets().catch(() => ({} as Record<string, string>)),
+        ]);
+        if (!ativo) return;
+        setEventos(lista);
+        setPetsMap(pets);
+      })();
+
+      return () => {
+        ativo = false;
+      };
     }, [user?.id]),
   );
 
@@ -119,7 +118,7 @@ export default function MonthlyCalendarScreen() {
 
   const diasComEvento = new Set(
     eventos.map((e) => {
-      const local = getDataLocal(e.data_hora);
+      const local = getDataLocal(e.dataHora);
       return `${local.getFullYear()}-${local.getMonth()}-${local.getDate()}`;
     }),
   );
@@ -128,7 +127,7 @@ export default function MonthlyCalendarScreen() {
     diasComEvento.has(`${ano}-${mes}-${dia}`);
 
   const eventosDoDia = eventos.filter((e) =>
-    isSameDay(getDataLocal(e.data_hora), diaSelecionado),
+    isSameDay(getDataLocal(e.dataHora), diaSelecionado),
   );
 
   const { primeiro, total } = getDiasDoMes(ano, mes);
@@ -262,7 +261,7 @@ export default function MonthlyCalendarScreen() {
             </View>
           ) : (
             eventosDoDia.map((ev) => {
-              const hora = ev.data_hora?.split('T')[1]?.slice(0, 5) ?? '';
+              const hora = formatarHora(getDataLocal(ev.dataHora));
 
               return (
                 <View key={ev.id} style={styles.eventoCard}>
@@ -273,12 +272,12 @@ export default function MonthlyCalendarScreen() {
                   <View style={styles.eventoBarra} />
 
                   <View style={styles.eventoInfo}>
-                    <Text style={styles.eventoNome}>{ev.servico}</Text>
+                    <Text style={styles.eventoNome}>{tituloDoEvento(ev)}</Text>
 
                     {/* BUG-06: mostrar nome do pet em vez do ID */}
-                    {ev.pet_id && (
+                    {!!ev.petId && (
                       <Text style={styles.eventoPet}>
-                        🐾 {petsMap[ev.pet_id] ?? 'Pet'}
+                        🐾 {petsMap[ev.petId] ?? 'Pet'}
                       </Text>
                     )}
                   </View>

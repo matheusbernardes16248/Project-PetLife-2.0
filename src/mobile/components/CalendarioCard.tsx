@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
   StyleSheet,
   Text,
@@ -15,9 +15,7 @@ import {
   FontFamily,
 } from "@/constants/theme";
 import { PencilIcon, TrashIcon } from "@/components/icons";
-import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
-
-const BASE_URL = getJsonServerBaseUrl();
+import { apagarEvento } from '@/lib/agendaApi';
 
 const getTipoMeta = (tipo: string) => {
   switch (tipo?.toLowerCase()) {
@@ -41,6 +39,7 @@ const getTipoMeta = (tipo: string) => {
 type Props = {
   eventoId: string;
   titulo: string;
+  /** Nome do pet (a tela da agenda já busca os nomes). */
   pet: string;
   data: string;
   hora: string;
@@ -59,15 +58,7 @@ const CalendarioCard = ({
 }: Props) => {
   const router = useRouter();
   const { accentColor, iconBg } = getTipoMeta(tipo);
-  const [petNome, setPetNome] = useState<string>('');
-
-  useEffect(() => {
-    if (!pet) return;
-    fetch(`${BASE_URL}/pets/${pet}`)
-      .then(r => r.json())
-      .then(data => setPetNome(data?.nome ?? ''))
-      .catch(() => setPetNome(''));
-  }, [pet]);
+  const petNome = pet;
 
   const handleEdit = () => {
     router.push(`/add-evento?eventoId=${eventoId}`);
@@ -81,13 +72,9 @@ const CalendarioCard = ({
         style: "destructive",
         onPress: async () => {
           try {
-            const response = await fetch(
-              `${BASE_URL}/eventos_rotina/${eventoId}`,
-              { method: "DELETE" }
-            );
-            if (!response.ok) throw new Error("Erro ao deletar");
+            await apagarEvento(eventoId);
             await onDelete?.();
-          } catch (e) {
+          } catch {
             Alert.alert("Erro", "Não foi possível excluir o evento.");
           }
         },

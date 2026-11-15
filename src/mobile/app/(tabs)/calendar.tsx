@@ -10,69 +10,70 @@ import { HomeHeader } from "@/components/home-header";
 import { Colors, Spacing, FontFamily } from "@/constants/theme";
 import { UserContext } from '@/contexts/userContext';
 import { useRouter } from 'expo-router';
-import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
-
-const BASE_URL = getJsonServerBaseUrl();
-
-type Evento = {
-  id: string;
-  servico: string;
-  data_hora: string;
-  recorrente: boolean;
-  intervalo_dias: number | null;
-  pet_id: string | null;
-};
+import {
+  buscarEventosDoUsuario,
+  buscarNomesDosPets,
+  formatarData,
+  formatarHora,
+  lerDataHora,
+  obterIdUsuario,
+  tituloDoEvento,
+  type EventoRotina,
+} from '@/lib/agendaApi';
 
 const CalendarioScreen = () => {
 
   const router = useRouter();
-  const [eventos, setEventos] = useState<Evento[]>([]);
+  const [eventos, setEventos] = useState<EventoRotina[]>([]);
+  const [nomesPets, setNomesPets] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const { user } = useContext(UserContext);
 
   const buscarEventos = async () => {
-    if (!user?.id) return;
-
     try {
       setLoading(true);
       setError(null);
-console.log('ID do usuário:', user?.id); // ← adiciona essa linha
-    console.log('URL chamada:', `${BASE_URL}/eventos_rotina?tutor_id=${user.id}`);
-      const res = await fetch(`${BASE_URL}/eventos_rotina?tutor_id=${user.id}`);
-      if (!res.ok) throw new Error();
-      const dados = await res.json();
-      setEventos(dados);
+
+      const userId = await obterIdUsuario(user?.id);
+      if (!userId) {
+        setError('Faça login para ver sua agenda.');
+        return;
+      }
+
+      const [lista, pets] = await Promise.all([
+        buscarEventosDoUsuario(userId),
+        buscarNomesDosPets().catch(() => ({} as Record<string, string>)),
+      ]);
+
+      // Próximos primeiro (ordem de data)
+      lista.sort(
+        (a, b) => lerDataHora(a.dataHora).getTime() - lerDataHora(b.dataHora).getTime(),
+      );
+      setEventos(lista);
+      setNomesPets(pets);
     } catch {
       setError('Não foi possível carregar os eventos.');
     } finally {
       setLoading(false);
     }
   };
+
   useFocusEffect(
     useCallback(() => {
       buscarEventos();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user?.id])
   );
 
-  const formatarTipo = (evento: Evento) => {
+  const formatarTipo = (evento: EventoRotina) => {
     if (!evento.recorrente) return 'único';
-    if (evento.intervalo_dias === 1) return 'diário';
-    if (evento.intervalo_dias === 7) return 'semanal';
-    if (evento.intervalo_dias === 15) return 'quinzenal';
-    if (evento.intervalo_dias === 30) return 'mensal';
+    if (evento.intervaloDias === 1) return 'diário';
+    if (evento.intervaloDias === 7) return 'semanal';
+    if (evento.intervaloDias === 15) return 'quinzenal';
+    if (evento.intervaloDias === 30) return 'mensal';
     return 'sem recorrência';
-  };
-
-const formatarData = (dataHora: string) => {
-  const parts = dataHora?.split('T')[0]?.split('-');
-  if (!parts || parts.length !== 3) return '';
-  const [ano, mes, dia] = parts;
-  return `${dia}/${mes}/${ano}`;
-};
-  const formatarHora = (dataHora: string) => {
-    return dataHora?.split('T')[1]?.slice(0, 5) ?? '';
   };
 
   return (
@@ -115,18 +116,21 @@ const formatarData = (dataHora: string) => {
             <Text style={styles.emptyText}>Nenhum evento cadastrado ainda.</Text>
           )}
 
-          {!loading && eventos.map((evento) => (
-            <CalendarioCard
-              key={evento.id}
-              eventoId={evento.id}
-              titulo={evento.servico}
-              pet={evento.pet_id ?? ''}
-              data={formatarData(evento.data_hora)}
-              hora={formatarHora(evento.data_hora)}
-              tipo={formatarTipo(evento)}
-               onDelete={buscarEventos}
-            />
-          ))}
+          {!loading && eventos.map((evento) => {
+            const quando = lerDataHora(evento.dataHora);
+            return (
+              <CalendarioCard
+                key={evento.id}
+                eventoId={evento.id}
+                titulo={tituloDoEvento(evento)}
+                pet={evento.petId ? nomesPets[evento.petId] ?? '' : ''}
+                data={formatarData(quando)}
+                hora={formatarHora(quando)}
+                tipo={formatarTipo(evento)}
+                onDelete={buscarEventos}
+              />
+            );
+          })}
 
         </View>
       </ScrollView>

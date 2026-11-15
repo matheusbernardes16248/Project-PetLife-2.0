@@ -19,30 +19,30 @@ import { ArrowLeft, Calendar, Clock } from '@/lib/lucide';
 import { Colors, Radius, Spacing, Typography, FontFamily } from '@/constants/theme';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
+import {
+  TIPOS_EVENTO,
+  atualizarEvento,
+  buscarEvento,
+  buscarPetsDoTutor,
+  chaveDoTipo,
+  criarEvento,
+  formatarData,
+  formatarHora,
+  lerDataHora,
+  montarDataHora,
+  nomeDoTipo,
+  type EventoRotinaPayload,
+  type PetDoTutor,
+} from '@/lib/agendaApi';
 
-const BASE_URL = getJsonServerBaseUrl();
-
-const TIPOS = ['Lembrete', 'Cuidado', 'Banho', 'Tosa', 'Medicamento'];
+const TIPOS = TIPOS_EVENTO;
 const RECORRENCIAS = ['Sem recorrência', 'Diário', 'Semanal', 'Quinzenal', 'Mensal'];
 
-type Pet = { id: string; nome: string; especie: string };
+type Pet = PetDoTutor;
 
-type Evento = {
-  id?: string;
-  pet_id: string | null;
-  servico: string;
-  tipo: string;
-  data_hora: string;
-  recorrente: boolean;
-  intervalo_dias: number | null;
-};
-
+// Usa o horário do celular (antes usava UTC e, à noite, podia cair no dia seguinte).
 function formatDateBrInput(date: Date) {
-  const day = String(date.getUTCDate()).padStart(2, '0');
-  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const year = date.getUTCFullYear();
-  return `${day}/${month}/${year}`;
+  return formatarData(date);
 }
 
 function formatDateMask(value: string) {
@@ -62,29 +62,26 @@ function getDatePickerValue(dateValue: string) {
   const parts = String(dateValue).split('/');
   if (parts.length === 3) {
     const [day, month, year] = parts;
-    const parsed = new Date(`${year}-${month}-${day}T00:00:00Z`);
+    const parsed = new Date(Number(year), Number(month) - 1, Number(day));
     if (!Number.isNaN(parsed.getTime())) return parsed;
   }
   return new Date();
 }
 
+// A API devolve a data em UTC; aqui vira o horário do celular.
 function extractDateFromIso(iso: string) {
   if (!iso) return '';
-  const parts = iso.split('T')[0].split('-');
-  if (parts.length !== 3) return '';
-  const [ano, mes, dia] = parts;
-  return `${dia}/${mes}/${ano}`;
+  const date = lerDataHora(iso);
+  return Number.isNaN(date.getTime()) ? '' : formatarData(date);
 }
 
 function extractTimeFromIso(iso: string) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const h = String(date.getUTCHours()).padStart(2, '0');
-  const m = String(date.getUTCMinutes()).padStart(2, '0');
-  return `${h}:${m}`;
+  if (!iso) return '';
+  const date = lerDataHora(iso);
+  return Number.isNaN(date.getTime()) ? '' : formatarHora(date);
 }
 
-function extractRecorrencia(recorrente: boolean, intervalo: number | null) {
+function extractRecorrencia(recorrente?: boolean, intervalo?: number | null) {
   if (!recorrente || !intervalo) return 'Sem recorrência';
   if (intervalo === 1) return 'Diário';
   if (intervalo === 7) return 'Semanal';
@@ -146,6 +143,8 @@ const AddCalendarioScreen = () => {
   const [tipo, setTipo] = useState('Lembrete');
   const [recorrencia, setRecorrencia] = useState('Sem recorrência');
   const [saving, setSaving] = useState(false);
+  // Status original do evento: a API substitui o status ao editar, então mandamos o mesmo de volta.
+  const [statusOriginal, setStatusOriginal] = useState('agendado');
 
   const [pets, setPets] = useState<Pet[]>([]);
   const [petSelecionado, setPetSelecionado] = useState<Pet | null>(null);
@@ -160,11 +159,8 @@ const AddCalendarioScreen = () => {
   useFocusEffect(
     useCallback(() => {
       const buscarPets = async () => {
-        if (!user?.id) return;
         try {
-          const res = await fetch(`${BASE_URL}/pets?tutor_id=${user.id}`);
-          const dados = await res.json();
-          setPets(dados);
+          setPets(await buscarPetsDoTutor());
         } catch {
           console.log('Erro ao buscar pets');
         }
@@ -176,25 +172,26 @@ const AddCalendarioScreen = () => {
   useEffect(() => {
     if (!isEditMode) {
       resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
+      setStatusOriginal('agendado');
       return;
     }
 
     const carregarEvento = async () => {
       try {
-        const res = await fetch(`${BASE_URL}/eventos_rotina/${eventoId}`);
-        const evento: Evento = await res.json();
+        const evento = await buscarEvento(String(eventoId));
 
-        setTitulo(evento.servico ?? '');
-        setTipo(evento.tipo ?? 'Lembrete');
-        setData(extractDateFromIso(evento.data_hora));
-        setHora(extractTimeFromIso(evento.data_hora));
-        setRecorrencia(extractRecorrencia(evento.recorrente, evento.intervalo_dias));
+        // Eventos criados na web não têm título: usa o nome do tipo.
+        setTitulo(evento.observacoes?.trim() || nomeDoTipo(evento.tipo));
+        setTipo(nomeDoTipo(evento.tipo));
+        setData(extractDateFromIso(evento.dataHora));
+        setHora(extractTimeFromIso(evento.dataHora));
+        setRecorrencia(extractRecorrencia(evento.recorrente, evento.intervaloDias));
+        setStatusOriginal(evento.status || 'agendado');
         setDateTouched(true);
 
-        if (evento.pet_id) {
-          const resPet = await fetch(`${BASE_URL}/pets/${evento.pet_id}`);
-          const petData = await resPet.json();
-          setPetSelecionado(petData ?? null);
+        if (evento.petId) {
+          const lista = await buscarPetsDoTutor();
+          setPetSelecionado(lista.find((p) => p.id === evento.petId) ?? null);
         } else {
           setPetSelecionado(null);
         }
@@ -214,28 +211,23 @@ const AddCalendarioScreen = () => {
     setShowRecorrenciaDropdown(false);
   };
 
-  const buildEvento = () => {
-    const parts = data.split('/');
-    const [dia, mes, ano] = parts;
-    const dataFormatada = `${ano}-${mes}-${dia}`;
-
-    return {
-      pet_id: petSelecionado ? petSelecionado.id : null,
-      tutor_id: user?.id,
-      servico: titulo.trim(),
-      tipo,
-      data_hora: hora
-        ? `${dataFormatada}T${hora}:00.000Z`
-        : `${dataFormatada}T00:00:00.000Z`,
-      recorrente: recorrencia !== 'Sem recorrência',
-      intervalo_dias:
-        recorrencia === 'Diário' ? 1
-        : recorrencia === 'Semanal' ? 7
-        : recorrencia === 'Quinzenal' ? 15
-        : recorrencia === 'Mensal' ? 30
-        : null,
-    };
-  };
+  // Formato da API (mesmo que a web usa):
+  // tipo = categoria em minúsculo, observacoes = título digitado,
+  // dataHora no horário de Brasília sem fuso (o backend converte para UTC).
+  const buildEvento = (): EventoRotinaPayload => ({
+    petId: petSelecionado ? petSelecionado.id : '',
+    tipo: chaveDoTipo(tipo),
+    observacoes: titulo.trim(),
+    dataHora: montarDataHora(data, hora),
+    recorrente: recorrencia !== 'Sem recorrência',
+    intervaloDias:
+      recorrencia === 'Diário' ? 1
+      : recorrencia === 'Semanal' ? 7
+      : recorrencia === 'Quinzenal' ? 15
+      : recorrencia === 'Mensal' ? 30
+      : null,
+    status: isEditMode ? statusOriginal : 'agendado',
+  });
 
   const handleSave = async () => {
     if (saving) return;
@@ -269,26 +261,14 @@ const AddCalendarioScreen = () => {
     }
 
     try {
-      console.log('EVENTO ENVIADO:', buildEvento());
-
       if (isEditMode) {
-        const response = await fetch(`${BASE_URL}/eventos_rotina/${eventoId}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(buildEvento()),
-        });
-
-        if (!response.ok) throw new Error('Erro ao atualizar evento');
+        await atualizarEvento(String(eventoId), buildEvento());
 
         Alert.alert('Sucesso', 'Evento atualizado com sucesso!', [
           { text: 'OK', onPress: () => router.push('/(tabs)/calendar') },
         ]);
       } else {
-        await fetch(`${BASE_URL}/eventos_rotina`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(buildEvento()),
-        });
+        await criarEvento(buildEvento());
 
         Alert.alert('Sucesso', 'Evento salvo com sucesso!', [
           {
