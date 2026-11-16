@@ -15,13 +15,11 @@ import { HomeHeader } from "@/components/home-header";
 import { UserContext } from '@/contexts/userContext';
 import {
   buscarEventosDoUsuario,
-  buscarNomesDosPets,
+  buscarPetsDoTutor,
   formatarHora,
-  lerDataHora,
   obterIdUsuario,
-  tituloDoEvento,
-  type EventoRotina,
 } from '@/lib/agendaApi';
+import { buscarItensDaAgenda, corDoTipo, type ItemAgenda } from '@/lib/agendaSaudeApi';
 
 import {
   Colors,
@@ -46,11 +44,6 @@ function getDiasDoMes(ano: number, mes: number) {
   return { primeiro, total };
 }
 
-// A API devolve a data em UTC; aqui vira o horário do celular.
-function getDataLocal(dataHora: string) {
-  return lerDataHora(dataHora);
-}
-
 function isSameDay(a: Date, b: Date) {
   return (
     a.getDate() === b.getDate() &&
@@ -68,8 +61,8 @@ export default function MonthlyCalendarScreen() {
   const [ano, setAno] = useState(hoje.getFullYear());
   const [mes, setMes] = useState(hoje.getMonth());
   const [diaSelecionado, setDiaSelecionado] = useState<Date>(hoje);
-  const [eventos, setEventos] = useState<EventoRotina[]>([]);
-  const [petsMap, setPetsMap] = useState<Record<string, string>>({});
+  // Rotina, consultas e vacinas (as mesmas da web e do prontuário).
+  const [eventos, setEventos] = useState<ItemAgenda[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -84,13 +77,12 @@ export default function MonthlyCalendarScreen() {
         const userId = await obterIdUsuario(user?.id);
         if (!userId) return;
 
-        const [lista, pets] = await Promise.all([
-          buscarEventosDoUsuario(userId).catch(() => [] as EventoRotina[]),
-          buscarNomesDosPets().catch(() => ({} as Record<string, string>)),
-        ]);
+        const pets = await buscarPetsDoTutor().catch(() => []);
+        const lista = await buscarItensDaAgenda(userId, buscarEventosDoUsuario, pets).catch(
+          () => [] as ItemAgenda[],
+        );
         if (!ativo) return;
         setEventos(lista);
-        setPetsMap(pets);
       })();
 
       return () => {
@@ -118,7 +110,7 @@ export default function MonthlyCalendarScreen() {
 
   const diasComEvento = new Set(
     eventos.map((e) => {
-      const local = getDataLocal(e.dataHora);
+      const local = e.quando;
       return `${local.getFullYear()}-${local.getMonth()}-${local.getDate()}`;
     }),
   );
@@ -127,7 +119,7 @@ export default function MonthlyCalendarScreen() {
     diasComEvento.has(`${ano}-${mes}-${dia}`);
 
   const eventosDoDia = eventos.filter((e) =>
-    isSameDay(getDataLocal(e.dataHora), diaSelecionado),
+    isSameDay(e.quando, diaSelecionado),
   );
 
   const { primeiro, total } = getDiasDoMes(ano, mes);
@@ -261,27 +253,33 @@ export default function MonthlyCalendarScreen() {
             </View>
           ) : (
             eventosDoDia.map((ev) => {
-              const hora = formatarHora(getDataLocal(ev.dataHora));
+              const hora = ev.temHora ? formatarHora(ev.quando) : '--:--';
+              const { cor } = corDoTipo(ev.tipo);
 
               return (
-                <View key={ev.id} style={styles.eventoCard}>
+                <Pressable
+                  key={ev.chave}
+                  style={[styles.eventoCard, ev.cancelado && { opacity: 0.55 }]}
+                  onPress={() => router.push(ev.rota as never)}
+                >
                   <View style={styles.eventoHoraCol}>
                     <Text style={styles.eventoHora}>{hora}</Text>
                   </View>
 
-                  <View style={styles.eventoBarra} />
+                  {/* Cor por tipo, igual à legenda da Agenda da web */}
+                  <View style={[styles.eventoBarra, { backgroundColor: cor }]} />
 
                   <View style={styles.eventoInfo}>
-                    <Text style={styles.eventoNome}>{tituloDoEvento(ev)}</Text>
-
-                    {/* BUG-06: mostrar nome do pet em vez do ID */}
-                    {!!ev.petId && (
-                      <Text style={styles.eventoPet}>
-                        🐾 {petsMap[ev.petId] ?? 'Pet'}
-                      </Text>
-                    )}
+                    <Text
+                      style={[styles.eventoNome, ev.cancelado && { textDecorationLine: 'line-through' }]}
+                    >
+                      {ev.titulo}
+                    </Text>
+                    <Text style={styles.eventoPet}>
+                      {ev.petNome ? `🐾 ${ev.petNome} • ` : ''}{ev.selo}
+                    </Text>
                   </View>
-                </View>
+                </Pressable>
               );
             })
           )}

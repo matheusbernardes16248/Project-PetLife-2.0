@@ -79,7 +79,17 @@ export function montarDataHora(dataBr: string, hora: string): string {
 // ---------- Tipos de evento ----------
 // A web grava o tipo em minúsculo (vacina, tosa...). O app mostra com letra maiúscula.
 
-export const TIPOS_EVENTO = ["Lembrete", "Cuidado", "Banho", "Tosa", "Medicamento"];
+// Tipos de rotina (os mesmos da web + os que o app já tinha).
+// Consulta e vacina não são rotina: vão para o prontuário (ver lib/agendaSaudeApi.ts).
+export const TIPOS_EVENTO = [
+  "Vermífugo",
+  "Antipulgas",
+  "Tosa",
+  "Banho",
+  "Medicamento",
+  "Cuidado",
+  "Lembrete",
+];
 
 const NOMES_TIPOS: Record<string, string> = {
   lembrete: "Lembrete",

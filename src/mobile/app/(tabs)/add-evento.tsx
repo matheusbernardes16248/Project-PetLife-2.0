@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useContext } from 'react';
 import {
   View,
   StyleSheet,
@@ -14,11 +14,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams, Stack, useFocusEffect } from 'expo-router';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { HomeHeader } from '@/components/home-header';
-import { UserContext } from '@/contexts/userContext';
 import { ArrowLeft, Calendar, Clock } from '@/lib/lucide';
 import { Colors, Radius, Spacing, Typography, FontFamily } from '@/constants/theme';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { UserContext } from '@/contexts/userContext';
 import {
   TIPOS_EVENTO,
   atualizarEvento,
@@ -31,14 +31,46 @@ import {
   lerDataHora,
   montarDataHora,
   nomeDoTipo,
+  obterIdUsuario,
   type EventoRotinaPayload,
   type PetDoTutor,
 } from '@/lib/agendaApi';
+import {
+  STATUS_CONSULTA_LABEL,
+  STATUS_VACINA_LABEL,
+  TIPOS_DE_CONSULTA,
+  agendarVacina,
+  amanhaIso,
+  atualizarConsulta,
+  atualizarVacina,
+  brParaIso,
+  buscarConsulta,
+  buscarVacina,
+  buscarVeterinariosDosPets,
+  consultaSomenteLeitura,
+  criarConsulta,
+  dataDaVacina,
+  isoParaBr,
+  mensagemDeErro,
+  statusPermitidos,
+  vacinaEstaAgendada,
+  vacinaSomenteLeitura,
+  type Consulta,
+  type StatusConsulta,
+  type Vacina,
+  type VeterinariosPorPet,
+} from '@/lib/agendaSaudeApi';
 
-const TIPOS = TIPOS_EVENTO;
+// Tela de Novo/Editar evento da Agenda.
+// Além da rotina (vermífugo, tosa...), agenda Consulta e Vacina igual à Agenda da web:
+// consultas e vacinas são as mesmas do prontuário (/api/consultas e /api/vaccines).
+
+// Consulta e Vacina só aparecem ao criar; na edição o tipo já vem definido.
+const TIPOS_NOVO = ['Consulta', 'Vacina', ...TIPOS_EVENTO];
 const RECORRENCIAS = ['Sem recorrência', 'Diário', 'Semanal', 'Quinzenal', 'Mensal'];
 
 type Pet = PetDoTutor;
+type Origem = 'rotina' | 'consulta' | 'vacina';
 
 // Usa o horário do celular (antes usava UTC e, à noite, podia cair no dia seguinte).
 function formatDateBrInput(date: Date) {
@@ -130,12 +162,115 @@ function resetForm(
   setDateTouched(false);
 }
 
+/** Campo de escolha (lista que abre ao tocar), no mesmo visual dos outros do formulário. */
+function Seletor({
+  label,
+  valor,
+  placeholder,
+  aberto,
+  aoAbrir,
+  opcoes,
+  aoEscolher,
+  bloqueado,
+}: {
+  label: string;
+  valor: string;
+  placeholder?: string;
+  aberto: boolean;
+  aoAbrir: () => void;
+  opcoes: { valor: string; rotulo: string }[];
+  aoEscolher: (valor: string) => void;
+  bloqueado?: boolean;
+}) {
+  const atual = opcoes.find((o) => o.valor === valor);
+  return (
+    <Card>
+      <CardContent style={styles.sectionContent}>
+        <Text style={styles.label}>{label}</Text>
+        <View style={styles.selectWrapper}>
+          <Pressable
+            style={[styles.selectField, bloqueado && styles.campoBloqueado]}
+            onPress={() => { if (!bloqueado) aoAbrir(); }}
+            accessibilityLabel={label}
+          >
+            <Text style={[styles.selectFieldText, !atual && styles.selectPlaceholderText]}>
+              {atual ? atual.rotulo : placeholder ?? 'Selecione'}
+            </Text>
+            {!bloqueado && <Text style={styles.selectArrow}>{aberto ? '▲' : '▼'}</Text>}
+          </Pressable>
+
+          {aberto && !bloqueado && (
+            <View style={styles.dropdown}>
+              {opcoes.map((o) => {
+                const selected = o.valor === valor;
+                return (
+                  <Pressable
+                    key={o.valor || 'vazio'}
+                    style={[styles.dropdownItem, selected && styles.dropdownItemSelected]}
+                    onPress={() => aoEscolher(o.valor)}
+                  >
+                    <Text style={[styles.dropdownItemText, selected && styles.dropdownItemTextSelected]}>
+                      {o.rotulo}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+        </View>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Campo de texto simples dentro de um Card. */
+function CampoTexto({
+  label,
+  valor,
+  aoMudar,
+  placeholder,
+  bloqueado,
+  multiline,
+  teclado,
+}: {
+  label: string;
+  valor: string;
+  aoMudar: (v: string) => void;
+  placeholder?: string;
+  bloqueado?: boolean;
+  multiline?: boolean;
+  teclado?: 'default' | 'numeric' | 'decimal-pad';
+}) {
+  return (
+    <Card>
+      <CardContent style={styles.sectionContent}>
+        <Text style={styles.label}>{label}</Text>
+        <TextInput
+          placeholder={placeholder}
+          placeholderTextColor={Colors.textLight}
+          style={[styles.input, multiline && styles.textArea, bloqueado && styles.campoBloqueado]}
+          value={valor}
+          onChangeText={aoMudar}
+          editable={!bloqueado}
+          multiline={multiline}
+          keyboardType={teclado ?? 'default'}
+          accessibilityLabel={label}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
 const AddCalendarioScreen = () => {
   const router = useRouter();
   const { user } = useContext(UserContext);
-  const { eventoId } = useLocalSearchParams<{ eventoId?: string }>();
+  const { eventoId, consultaId, vacinaId } = useLocalSearchParams<{
+    eventoId?: string;
+    consultaId?: string;
+    vacinaId?: string;
+  }>();
 
-  const isEditMode = !!eventoId;
+  const isEditMode = !!(eventoId || consultaId || vacinaId);
 
   const [titulo, setTitulo] = useState('');
   const [data, setData] = useState('');
@@ -149,35 +284,140 @@ const AddCalendarioScreen = () => {
   const [pets, setPets] = useState<Pet[]>([]);
   const [petSelecionado, setPetSelecionado] = useState<Pet | null>(null);
 
+  // ---- Consulta e vacina (iguais à Agenda da web) ----
+  const [userId, setUserId] = useState<string | null>(null);
+  const [veterinarios, setVeterinarios] = useState<VeterinariosPorPet>({});
+  const [veterinarioId, setVeterinarioId] = useState('');
+  const [consultaOriginal, setConsultaOriginal] = useState<Consulta | null>(null);
+  const [vacinaOriginal, setVacinaOriginal] = useState<Vacina | null>(null);
+  const [tipoConsulta, setTipoConsulta] = useState('Rotina');
+  const [statusConsulta, setStatusConsulta] = useState<StatusConsulta>('SOLICITADA');
+  const [clinica, setClinica] = useState('');
+  const [motivo, setMotivo] = useState('');
+  const [valor, setValor] = useState('');
+  const [observacoes, setObservacoes] = useState('');
+  const [nomeVacina, setNomeVacina] = useState('');
+  const [dataProximaDose, setDataProximaDose] = useState('');
+  const [lote, setLote] = useState('');
+  const [fabricante, setFabricante] = useState('');
+
   const [showPetDropdown, setShowPetDropdown] = useState(false);
   const [showTipoDropdown, setShowTipoDropdown] = useState(false);
   const [showRecorrenciaDropdown, setShowRecorrenciaDropdown] = useState(false);
+  const [aberto, setAberto] = useState<'' | 'vet' | 'tipoConsulta' | 'status'>('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [dateTouched, setDateTouched] = useState(false);
+  // Só o setter é usado (marca que a data foi mexida); o valor não é lido.
+  const [, setDateTouched] = useState(false);
+
+  // De onde vem o item: na edição, pela rota; ao criar, pelo tipo escolhido.
+  const origem: Origem = consultaId
+    ? 'consulta'
+    : vacinaId
+      ? 'vacina'
+      : eventoId
+        ? 'rotina'
+        : tipo === 'Consulta'
+          ? 'consulta'
+          : tipo === 'Vacina'
+            ? 'vacina'
+            : 'rotina';
+
+  // Vacina já aplicada (registrada pelo tutor) usa os campos do prontuário;
+  // vacina nova ou agendada usa o formulário simples (vacina, data e horário).
+  const vacinaAplicada = !!vacinaOriginal && !vacinaEstaAgendada(vacinaOriginal);
+
+  // O tutor só vê: consulta registrada por outra pessoa, vacina do vet ou vacina agendada.
+  const somenteLeitura =
+    (!!consultaOriginal && consultaSomenteLeitura(consultaOriginal, userId)) ||
+    (!!vacinaOriginal && vacinaSomenteLeitura(vacinaOriginal));
 
   useFocusEffect(
     useCallback(() => {
-      const buscarPets = async () => {
+      const buscarDados = async () => {
         try {
           setPets(await buscarPetsDoTutor());
         } catch {
           console.log('Erro ao buscar pets');
         }
+        // Se não der para saber os veterinários, o formulário continua funcionando.
+        buscarVeterinariosDosPets().then(setVeterinarios).catch(() => setVeterinarios({}));
+        setUserId(await obterIdUsuario(user?.id));
       };
-      buscarPets();
+      buscarDados();
     }, [user?.id])
   );
 
+  const limparConsultaVacina = () => {
+    setConsultaOriginal(null);
+    setVacinaOriginal(null);
+    setVeterinarioId('');
+    setTipoConsulta('Rotina');
+    setStatusConsulta('SOLICITADA');
+    setClinica('');
+    setMotivo('');
+    setValor('');
+    setObservacoes('');
+    setNomeVacina('');
+    setDataProximaDose('');
+    setLote('');
+    setFabricante('');
+    setAberto('');
+  };
+
   useEffect(() => {
+    limparConsultaVacina();
+
     if (!isEditMode) {
       resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
       setStatusOriginal('agendado');
       return;
     }
 
-    const carregarEvento = async () => {
+    const escolherPet = async (petId?: string | null) => {
+      if (!petId) {
+        setPetSelecionado(null);
+        return;
+      }
+      const lista = await buscarPetsDoTutor();
+      setPetSelecionado(lista.find((p) => p.id === petId) ?? null);
+    };
+
+    const carregar = async () => {
       try {
+        if (consultaId) {
+          const c = await buscarConsulta(String(consultaId));
+          setConsultaOriginal(c);
+          setTipo('Consulta');
+          setData(isoParaBr(c.data));
+          setHora(c.hora ?? '');
+          setVeterinarioId(c.veterinario_id ?? '');
+          setTipoConsulta(c.tipo_atendimento || 'Rotina');
+          setStatusConsulta(c.status);
+          setClinica(c.clinica ?? '');
+          setMotivo(c.motivo ?? '');
+          setValor(c.valor === null || c.valor === undefined ? '' : String(c.valor));
+          setObservacoes(c.observacoes ?? '');
+          await escolherPet(c.pet_id);
+          return;
+        }
+
+        if (vacinaId) {
+          const v = await buscarVacina(String(vacinaId));
+          setVacinaOriginal(v);
+          setTipo('Vacina');
+          setNomeVacina(v.tipo ?? '');
+          setData(isoParaBr(dataDaVacina(v)));
+          setHora(v.hora ?? '');
+          setVeterinarioId(v.veterinario_id ?? '');
+          setDataProximaDose(isoParaBr(v.data_proxima_dose));
+          setLote(v.lote ?? '');
+          setFabricante(v.fabricante ?? '');
+          setObservacoes(v.observacoes ?? '');
+          await escolherPet(v.pet_id);
+          return;
+        }
+
         const evento = await buscarEvento(String(eventoId));
 
         // Eventos criados na web não têm título: usa o nome do tipo.
@@ -188,27 +428,72 @@ const AddCalendarioScreen = () => {
         setRecorrencia(extractRecorrencia(evento.recorrente, evento.intervaloDias));
         setStatusOriginal(evento.status || 'agendado');
         setDateTouched(true);
-
-        if (evento.petId) {
-          const lista = await buscarPetsDoTutor();
-          setPetSelecionado(lista.find((p) => p.id === evento.petId) ?? null);
-        } else {
-          setPetSelecionado(null);
-        }
+        await escolherPet(evento.petId);
       } catch {
-        Alert.alert('Erro', 'Não foi possível carregar o evento para edição.');
+        Alert.alert('Erro', 'Não foi possível carregar o item para edição.');
       }
     };
 
-    carregarEvento();
-  }, [isEditMode, eventoId]);
+    carregar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditMode, eventoId, consultaId, vacinaId]);
 
-  const canSubmit = titulo.trim().length > 0 && data.trim().length >= 10;
+  // ---- Regras da consulta (iguais à web) ----
+  const dataIsoAtual = validarData(data) ? brParaIso(data) : '';
+  // Com um veterinário do PetLife escolhido, quem confirma é ele (o tutor é avisado).
+  const vetConfirma = !!veterinarioId && consultaOriginal?.origem_registro !== 'VETERINARIO';
+  const opcoesStatusConsulta = statusPermitidos(consultaOriginal, vetConfirma, dataIsoAtual);
+
+  // Mudar data, hora ou vet de uma consulta confirmada pede nova confirmação.
+  const remarcandoConfirmada =
+    vetConfirma &&
+    consultaOriginal?.status === 'CONFIRMADA' &&
+    (dataIsoAtual !== consultaOriginal.data.split('T')[0] ||
+      hora !== (consultaOriginal.hora ?? '') ||
+      veterinarioId !== (consultaOriginal.veterinario_id ?? ''));
+
+  const vetsDoPet = petSelecionado ? veterinarios[petSelecionado.id] ?? [] : [];
+  // Mantém na lista o vet atual mesmo que o pet não esteja mais compartilhado com ele.
+  const opcoesVeterinario = [
+    { valor: '', rotulo: 'Sem veterinário do PetLife' },
+    ...vetsDoPet.map((v) => ({ valor: v.id, rotulo: v.crmv ? `${v.nome} • CRMV ${v.crmv}` : v.nome })),
+    ...(veterinarioId && !vetsDoPet.some((v) => v.id === veterinarioId)
+      ? [{ valor: veterinarioId, rotulo: 'Veterinário atual' }]
+      : []),
+  ];
+
+  const escolherVeterinario = (id: string) => {
+    setVeterinarioId(id);
+    setAberto('');
+    const comVet = !!id && consultaOriginal?.origem_registro !== 'VETERINARIO';
+    const permitidos = statusPermitidos(consultaOriginal, comVet, dataIsoAtual);
+    if (!permitidos.includes(statusConsulta)) setStatusConsulta(permitidos[0]);
+  };
+
+  // Ao trocar o pet, se ele tem um único veterinário, já vem escolhido.
+  const trocarPet = (pet: Pet | null) => {
+    setPetSelecionado(pet);
+    setShowPetDropdown(false);
+    if (origem === 'rotina') return;
+    const lista = pet ? veterinarios[pet.id] ?? [] : [];
+    escolherVeterinario(lista.length === 1 ? lista[0].id : '');
+  };
+
+  const canSubmit = (() => {
+    if (somenteLeitura) return false;
+    if (origem === 'consulta') return !!petSelecionado && data.length >= 10 && hora.length === 5;
+    if (origem === 'vacina') {
+      if (vacinaAplicada) return nomeVacina.trim().length > 0 && data.length >= 10;
+      return !!petSelecionado && nomeVacina.trim().length > 0 && data.length >= 10 && hora.length === 5;
+    }
+    return titulo.trim().length > 0 && data.trim().length >= 10;
+  })();
 
   const closeAllDropdowns = () => {
     setShowPetDropdown(false);
     setShowTipoDropdown(false);
     setShowRecorrenciaDropdown(false);
+    setAberto('');
   };
 
   // Formato da API (mesmo que a web usa):
@@ -229,64 +514,174 @@ const AddCalendarioScreen = () => {
     status: isEditMode ? statusOriginal : 'agendado',
   });
 
-  const handleSave = async () => {
-    if (saving) return;
-    setSaving(true);
-
-    if (!titulo.trim()) {
-      setSaving(false);
-      Alert.alert('Campo obrigatório', 'Informe um título para o evento.');
+  const salvarConsulta = async () => {
+    const valorNumero = valor.trim() ? Number(valor.replace(',', '.')) : null;
+    const dados = {
+      clinica: clinica.trim() || null,
+      data: brParaIso(data),
+      hora: hora || null,
+      tipo_atendimento: tipoConsulta,
+      motivo: motivo.trim() || null,
+      observacoes: observacoes.trim() || null,
+      valor: valorNumero,
+      status: statusConsulta,
+    };
+    if (consultaOriginal) {
+      await atualizarConsulta(consultaOriginal.id, {
+        ...dados,
+        veterinario_id: veterinarioId,
+        solicitante_id: userId,
+      });
       return;
     }
-    if (!data.trim()) {
-      setSaving(false);
-      Alert.alert('Campo obrigatório', 'Informe a data do evento.');
+    await criarConsulta({
+      ...dados,
+      pet_id: petSelecionado ? petSelecionado.id : '',
+      autor_id: userId ?? '',
+      tutor_id: userId,
+      // Com o veterinário escolhido, ele recebe o aviso do pedido.
+      veterinario_id: veterinarioId || null,
+    });
+  };
+
+  const salvarVacina = async () => {
+    // Vacina nova na Agenda: fica agendada para o futuro e o vet confirma.
+    if (!vacinaOriginal) {
+      await agendarVacina({
+        pet_id: petSelecionado ? petSelecionado.id : '',
+        tipo: nomeVacina.trim(),
+        data: brParaIso(data),
+        hora,
+        veterinario_id: veterinarioId || null,
+        observacoes: observacoes.trim() || null,
+      });
       return;
+    }
+    // Vacina já aplicada registrada pelo tutor: campos do prontuário.
+    await atualizarVacina(vacinaOriginal.id, {
+      tipo: nomeVacina.trim(),
+      data_aplicacao: brParaIso(data),
+      data_proxima_dose: validarData(dataProximaDose) ? brParaIso(dataProximaDose) : null,
+      lote: lote.trim() || null,
+      fabricante: fabricante.trim() || null,
+      observacoes: observacoes.trim() || null,
+    });
+  };
+
+  const handleSave = async () => {
+    if (saving || somenteLeitura) return;
+    setSaving(true);
+
+    const parar = (tituloAlerta: string, texto: string) => {
+      setSaving(false);
+      Alert.alert(tituloAlerta, texto);
+    };
+
+    if (origem === 'rotina' && !titulo.trim()) {
+      return parar('Campo obrigatório', 'Informe um título para o evento.');
+    }
+    if (origem !== 'rotina' && !petSelecionado && !vacinaAplicada) {
+      return parar('Campo obrigatório', 'Escolha um pet.');
+    }
+    if (origem === 'vacina' && !nomeVacina.trim()) {
+      return parar('Campo obrigatório', 'Informe o nome da vacina.');
+    }
+    if (!data.trim()) {
+      return parar('Campo obrigatório', 'Informe a data.');
     }
     const parts = data.split('/');
     if (parts.length !== 3 || parts[2].length !== 4) {
-      setSaving(false);
-      Alert.alert('Data inválida', 'Preencha a data no formato DD/MM/AAAA.');
-      return;
+      return parar('Data inválida', 'Preencha a data no formato DD/MM/AAAA.');
     }
     if (!validarData(data)) {
-      setSaving(false);
-      Alert.alert('Data inválida', 'Verifique se a data existe no calendário.');
-      return;
+      return parar('Data inválida', 'Verifique se a data existe no calendário.');
     }
     if (hora && !validarHora(hora)) {
-      setSaving(false);
-      Alert.alert('Hora inválida', 'Informe um horário válido entre 00:00 e 23:59.');
-      return;
+      return parar('Hora inválida', 'Informe um horário válido entre 00:00 e 23:59.');
+    }
+    if ((origem === 'consulta' || (origem === 'vacina' && !vacinaAplicada)) && !hora) {
+      return parar('Campo obrigatório', 'Escolha o horário.');
+    }
+    // Na Agenda, o tutor só agenda vacinas futuras (igual à web).
+    if (origem === 'vacina' && !vacinaOriginal && brParaIso(data) < amanhaIso()) {
+      return parar(
+        'Data inválida',
+        'Escolha uma data a partir de amanhã. Vacinas já tomadas são registradas no prontuário.',
+      );
+    }
+    if (dataProximaDose && !validarData(dataProximaDose)) {
+      return parar('Data inválida', 'Verifique a data da próxima dose.');
+    }
+    if (origem === 'consulta' && valor.trim()) {
+      const numero = Number(valor.replace(',', '.'));
+      if (Number.isNaN(numero) || numero < 0) {
+        return parar('Valor inválido', 'O valor não pode ser negativo.');
+      }
     }
 
+    const nome = origem === 'consulta' ? 'Consulta' : origem === 'vacina' ? 'Vacina' : 'Evento';
     try {
-      if (isEditMode) {
+      if (origem === 'consulta') {
+        await salvarConsulta();
+      } else if (origem === 'vacina') {
+        await salvarVacina();
+      } else if (isEditMode) {
         await atualizarEvento(String(eventoId), buildEvento());
-
-        Alert.alert('Sucesso', 'Evento atualizado com sucesso!', [
-          { text: 'OK', onPress: () => router.push('/(tabs)/calendar') },
-        ]);
       } else {
         await criarEvento(buildEvento());
-
-        Alert.alert('Sucesso', 'Evento salvo com sucesso!', [
-          {
-            text: 'OK',
-            onPress: () => {
-              resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
-              router.push('/(tabs)/calendar');
-            },
-          },
-        ]);
       }
+
+      const mensagens = {
+        Consulta: isEditMode ? 'Consulta atualizada com sucesso!' : 'Consulta solicitada com sucesso!',
+        Vacina: isEditMode ? 'Vacina atualizada com sucesso!' : 'Vacina agendada com sucesso!',
+        Evento: isEditMode ? 'Evento atualizado com sucesso!' : 'Evento salvo com sucesso!',
+      };
+      Alert.alert('Sucesso', mensagens[nome], [
+        {
+          text: 'OK',
+          onPress: () => {
+            if (!isEditMode) {
+              resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
+              limparConsultaVacina();
+            }
+            router.push('/(tabs)/calendar');
+          },
+        },
+      ]);
     } catch (error) {
       console.log('ERRO REAL:', error);
-      Alert.alert('Erro', 'Não foi possível salvar o evento.');
+      Alert.alert('Erro', mensagemDeErro(error, 'Não foi possível salvar. Tente novamente.'));
     } finally {
       setSaving(false);
     }
   };
+
+  const voltar = () => {
+    resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
+    limparConsultaVacina();
+    router.push('/(tabs)/calendar');
+  };
+
+  const tituloTela = (() => {
+    if (origem === 'consulta') return somenteLeitura ? 'Consulta' : consultaOriginal ? 'Editar Consulta' : 'Nova Consulta';
+    if (origem === 'vacina') return somenteLeitura ? 'Vacina' : vacinaOriginal ? 'Editar Vacina' : 'Agendar Vacina';
+    return isEditMode ? 'Editar Evento' : 'Novo Evento';
+  })();
+
+  const avisoSomenteLeitura = (() => {
+    if (!somenteLeitura) return '';
+    if (consultaOriginal) return 'Esta consulta foi registrada por outra pessoa. Você pode só visualizar.';
+    if (vacinaOriginal && vacinaOriginal.origem_registro !== 'TUTOR') {
+      return 'Esta vacina foi registrada pelo veterinário. Você pode só visualizar.';
+    }
+    const status = vacinaOriginal?.status ? STATUS_VACINA_LABEL[vacinaOriginal.status] : '';
+    return `Vacina agendada (${status}). O veterinário confirma e registra a aplicação.`;
+  })();
+
+  // Tipo: ao criar, todos; na edição de rotina, só os de rotina; consulta/vacina ficam fixas.
+  const opcoesTipo = (isEditMode ? TIPOS_EVENTO : TIPOS_NOVO).map((t) => ({ valor: t, rotulo: t }));
+  if (!opcoesTipo.some((o) => o.valor === tipo)) opcoesTipo.push({ valor: tipo, rotulo: tipo });
+  const tipoBloqueado = origem !== 'rotina' && isEditMode;
 
   return (
     <>
@@ -304,21 +699,18 @@ const AddCalendarioScreen = () => {
           <View style={styles.container}>
             <View style={styles.header}>
               <View style={styles.headerTop}>
-                <Pressable style={styles.backButton} onPress={() => {
-                  resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
-                  router.push('/(tabs)/calendar');
-                }}>
+                <Pressable style={styles.backButton} onPress={voltar} accessibilityLabel="Voltar">
                   <ArrowLeft size={20} color="black" />
                 </Pressable>
               </View>
 
               <View>
                 <View style={styles.titleRow}>
-                  <Text style={styles.headerTitle}>
-                    {isEditMode ? 'Editar Evento' : 'Novo Evento'}
-                  </Text>
+                  <Text style={styles.headerTitle}>{tituloTela}</Text>
                 </View>
-                <Text style={styles.headerSubtitle}>Calendário de rotina</Text>
+                <Text style={styles.headerSubtitle}>
+                  {origem === 'rotina' ? 'Calendário de rotina' : 'Mesma do prontuário do pet'}
+                </Text>
               </View>
             </View>
 
@@ -327,29 +719,59 @@ const AddCalendarioScreen = () => {
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
-              {/* Título */}
-              <Card>
-                <CardContent style={styles.sectionContent}>
-                  <Text style={styles.label}>Título</Text>
-                  <TextInput
-                    placeholder="Ex: Banho e Tosa"
-                    placeholderTextColor={Colors.textLight}
-                    style={styles.input}
-                    value={titulo}
-                    onChangeText={setTitulo}
-                    autoCapitalize="sentences"
-                  />
-                </CardContent>
-              </Card>
+              {!!avisoSomenteLeitura && (
+                <View style={styles.aviso}>
+                  <Text style={styles.avisoTexto}>{avisoSomenteLeitura}</Text>
+                </View>
+              )}
+
+              {/* Tipo (define os campos do formulário) */}
+              <Seletor
+                label="Tipo"
+                valor={tipo}
+                aberto={showTipoDropdown}
+                aoAbrir={() => { const a = showTipoDropdown; closeAllDropdowns(); setShowTipoDropdown(!a); }}
+                opcoes={opcoesTipo}
+                aoEscolher={(t) => { setTipo(t); setShowTipoDropdown(false); }}
+                bloqueado={tipoBloqueado}
+              />
+
+              {/* Título (rotina) */}
+              {origem === 'rotina' && (
+                <CampoTexto
+                  label="Título"
+                  valor={titulo}
+                  aoMudar={setTitulo}
+                  placeholder="Ex: Banho e Tosa"
+                />
+              )}
+
+              {/* Nome da vacina */}
+              {origem === 'vacina' && (
+                <CampoTexto
+                  label="Vacina"
+                  valor={nomeVacina}
+                  aoMudar={setNomeVacina}
+                  placeholder="Ex: V10, Antirrábica"
+                  bloqueado={somenteLeitura}
+                />
+              )}
 
               {/* Pet */}
               <Card>
                 <CardContent style={styles.sectionContent}>
-                  <Text style={styles.label}>Pet (opcional)</Text>
+                  <Text style={styles.label}>{origem === 'rotina' ? 'Pet (opcional)' : 'Pet'}</Text>
                   <View style={styles.selectWrapper}>
                     <Pressable
-                      style={styles.selectField}
-                      onPress={() => { closeAllDropdowns(); setShowPetDropdown((p) => !p); }}
+                      style={[styles.selectField, (somenteLeitura || (isEditMode && origem !== 'rotina')) && styles.campoBloqueado]}
+                      onPress={() => {
+                        // Na edição de consulta/vacina o pet não muda (igual à web).
+                        if (somenteLeitura || (isEditMode && origem !== 'rotina')) return;
+                        const a = showPetDropdown;
+                        closeAllDropdowns();
+                        setShowPetDropdown(!a);
+                      }}
+                      accessibilityLabel="Pet"
                     >
                       <Text style={[styles.selectFieldText, !petSelecionado && styles.selectPlaceholderText]}>
                         {petSelecionado ? `${petSelecionado.nome} • ${petSelecionado.especie}` : 'Selecione um pet'}
@@ -359,12 +781,11 @@ const AddCalendarioScreen = () => {
 
                     {showPetDropdown && (
                       <View style={styles.dropdown}>
-                        <Pressable
-                          style={styles.dropdownItem}
-                          onPress={() => { setPetSelecionado(null); setShowPetDropdown(false); }}
-                        >
-                          <Text style={styles.selectPlaceholderText}>Nenhum pet</Text>
-                        </Pressable>
+                        {origem === 'rotina' && (
+                          <Pressable style={styles.dropdownItem} onPress={() => trocarPet(null)}>
+                            <Text style={styles.selectPlaceholderText}>Nenhum pet</Text>
+                          </Pressable>
+                        )}
 
                         {pets.length === 0 && (
                           <Text style={[styles.selectPlaceholderText, { padding: Spacing.md }]}>
@@ -378,7 +799,7 @@ const AddCalendarioScreen = () => {
                             <Pressable
                               key={item.id}
                               style={[styles.dropdownItem, selected && styles.dropdownItemSelected]}
-                              onPress={() => { setPetSelecionado(item); setShowPetDropdown(false); }}
+                              onPress={() => trocarPet(item)}
                             >
                               <Text style={[styles.dropdownItemText, selected && styles.dropdownItemTextSelected]}>
                                 {item.nome} • {item.especie}
@@ -392,12 +813,25 @@ const AddCalendarioScreen = () => {
                 </CardContent>
               </Card>
 
+              {/* Veterinário (consulta e vacina nova/agendada) */}
+              {(origem === 'consulta' || (origem === 'vacina' && !vacinaAplicada)) && (
+                <Seletor
+                  label="Veterinário"
+                  valor={veterinarioId}
+                  aberto={aberto === 'vet'}
+                  aoAbrir={() => { const a = aberto === 'vet'; closeAllDropdowns(); setAberto(a ? '' : 'vet'); }}
+                  opcoes={opcoesVeterinario}
+                  aoEscolher={escolherVeterinario}
+                  bloqueado={somenteLeitura || (origem === 'vacina' && !!vacinaOriginal)}
+                />
+              )}
+
               {/* Data e Hora */}
               <View style={styles.row}>
                 <Card style={styles.halfCard}>
                   <CardContent style={styles.sectionContent}>
-                    <Text style={styles.label}>Data</Text>
-                    <View style={styles.inputWithIcon}>
+                    <Text style={styles.label}>{vacinaAplicada ? 'Aplicação' : 'Data'}</Text>
+                    <View style={[styles.inputWithIcon, somenteLeitura && styles.campoBloqueado]}>
                       <TextInput
                         placeholder="DD/MM/AAAA"
                         placeholderTextColor={Colors.textLight}
@@ -407,131 +841,182 @@ const AddCalendarioScreen = () => {
                         onFocus={() => setDateTouched(true)}
                         keyboardType="numeric"
                         maxLength={10}
+                        editable={!somenteLeitura}
+                        accessibilityLabel="Data"
                       />
-                      <Pressable onPress={() => setShowDatePicker(true)} style={styles.inputIconButton}>
-                        <Calendar size={18} color={Colors.textMuted} />
-                      </Pressable>
+                      {!somenteLeitura && (
+                        <Pressable onPress={() => setShowDatePicker(true)} style={styles.inputIconButton}>
+                          <Calendar size={18} color={Colors.textMuted} />
+                        </Pressable>
+                      )}
                     </View>
                   </CardContent>
                 </Card>
 
-                <Card style={styles.halfCard}>
-                  <CardContent style={styles.sectionContent}>
-                    <Text style={styles.label}>Horário</Text>
-                    <View style={styles.inputWithIcon}>
-                      <TextInput
-                        placeholder="HH:mm"
-                        placeholderTextColor={Colors.textLight}
-                        style={styles.inputWithIconField}
-                        value={hora}
-                        onChangeText={(text) => setHora(formatTimeMask(text))}
-                        keyboardType="numeric"
-                        maxLength={5}
-                      />
-                      <Pressable onPress={() => setShowTimePicker(true)} style={styles.inputIconButton}>
-                        <Clock size={18} color={Colors.textMuted} />
-                      </Pressable>
-                    </View>
-                  </CardContent>
-                </Card>
+                {!vacinaAplicada && (
+                  <Card style={styles.halfCard}>
+                    <CardContent style={styles.sectionContent}>
+                      <Text style={styles.label}>Horário</Text>
+                      <View style={[styles.inputWithIcon, somenteLeitura && styles.campoBloqueado]}>
+                        <TextInput
+                          placeholder="HH:mm"
+                          placeholderTextColor={Colors.textLight}
+                          style={styles.inputWithIconField}
+                          value={hora}
+                          onChangeText={(text) => setHora(formatTimeMask(text))}
+                          keyboardType="numeric"
+                          maxLength={5}
+                          editable={!somenteLeitura}
+                          accessibilityLabel="Horário"
+                        />
+                        {!somenteLeitura && (
+                          <Pressable onPress={() => setShowTimePicker(true)} style={styles.inputIconButton}>
+                            <Clock size={18} color={Colors.textMuted} />
+                          </Pressable>
+                        )}
+                      </View>
+                    </CardContent>
+                  </Card>
+                )}
               </View>
 
-              {/* Tipo */}
-              <Card>
-                <CardContent style={styles.sectionContent}>
-                  <Text style={styles.label}>Tipo</Text>
-                  <View style={styles.selectWrapper}>
-                    <Pressable
-                      style={styles.selectField}
-                      onPress={() => { closeAllDropdowns(); setShowTipoDropdown((p) => !p); }}
-                    >
-                      <Text style={styles.selectFieldText}>{tipo}</Text>
-                      <Text style={styles.selectArrow}>{showTipoDropdown ? '▲' : '▼'}</Text>
-                    </Pressable>
+              {origem === 'vacina' && !vacinaOriginal && (
+                <Text style={styles.dica}>
+                  A vacina fica agendada a partir de amanhã e o veterinário confirma.
+                  Vacinas já tomadas são registradas no prontuário.
+                </Text>
+              )}
 
-                    {showTipoDropdown && (
-                      <View style={styles.dropdown}>
-                        {TIPOS.map((item) => {
-                          const selected = tipo === item;
-                          return (
-                            <Pressable
-                              key={item}
-                              style={[styles.dropdownItem, selected && styles.dropdownItemSelected]}
-                              onPress={() => { setTipo(item); setShowTipoDropdown(false); }}
-                            >
-                              <Text style={[styles.dropdownItemText, selected && styles.dropdownItemTextSelected]}>
-                                {item}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    )}
-                  </View>
-                </CardContent>
-              </Card>
+              {/* Campos da consulta */}
+              {origem === 'consulta' && (
+                <>
+                  <Seletor
+                    label="Tipo de atendimento"
+                    valor={tipoConsulta}
+                    aberto={aberto === 'tipoConsulta'}
+                    aoAbrir={() => { const a = aberto === 'tipoConsulta'; closeAllDropdowns(); setAberto(a ? '' : 'tipoConsulta'); }}
+                    opcoes={(TIPOS_DE_CONSULTA.includes(tipoConsulta)
+                      ? TIPOS_DE_CONSULTA
+                      : [...TIPOS_DE_CONSULTA, tipoConsulta]
+                    ).map((t) => ({ valor: t, rotulo: t }))}
+                    aoEscolher={(t) => { setTipoConsulta(t); setAberto(''); }}
+                    bloqueado={somenteLeitura}
+                  />
 
-              {/* Recorrência */}
-              <Card>
-                <CardContent style={styles.sectionContent}>
-                  <Text style={styles.label}>Recorrência (opcional)</Text>
-                  <View style={styles.selectWrapper}>
-                    <Pressable
-                      style={styles.selectField}
-                      onPress={() => { closeAllDropdowns(); setShowRecorrenciaDropdown((p) => !p); }}
-                    >
-                      <Text style={styles.selectFieldText}>{recorrencia}</Text>
-                      <Text style={styles.selectArrow}>{showRecorrenciaDropdown ? '▲' : '▼'}</Text>
-                    </Pressable>
+                  <Seletor
+                    label="Status"
+                    valor={statusConsulta}
+                    aberto={aberto === 'status'}
+                    aoAbrir={() => { const a = aberto === 'status'; closeAllDropdowns(); setAberto(a ? '' : 'status'); }}
+                    opcoes={(somenteLeitura || opcoesStatusConsulta.includes(statusConsulta)
+                      ? somenteLeitura ? [statusConsulta] : opcoesStatusConsulta
+                      : [...opcoesStatusConsulta, statusConsulta]
+                    ).map((st) => ({ valor: st, rotulo: STATUS_CONSULTA_LABEL[st] }))}
+                    aoEscolher={(st) => { setStatusConsulta(st as StatusConsulta); setAberto(''); }}
+                    bloqueado={somenteLeitura}
+                  />
 
-                    {showRecorrenciaDropdown && (
-                      <View style={styles.dropdown}>
-                        {RECORRENCIAS.map((item) => {
-                          const selected = recorrencia === item;
-                          return (
-                            <Pressable
-                              key={item}
-                              style={[styles.dropdownItem, selected && styles.dropdownItemSelected]}
-                              onPress={() => { setRecorrencia(item); setShowRecorrenciaDropdown(false); }}
-                            >
-                              <Text style={[styles.dropdownItemText, selected && styles.dropdownItemTextSelected]}>
-                                {item}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    )}
-                  </View>
-                </CardContent>
-              </Card>
+                  {vetConfirma && !consultaOriginal && (
+                    <Text style={styles.dica}>
+                      O veterinário recebe o pedido e confirma a consulta. Você é avisado.
+                    </Text>
+                  )}
+                  {remarcandoConfirmada && (
+                    <View style={styles.aviso}>
+                      <Text style={styles.avisoTexto}>
+                        Mudar data, horário ou veterinário de uma consulta confirmada pede uma nova
+                        confirmação do veterinário.
+                      </Text>
+                    </View>
+                  )}
+
+                  <CampoTexto label="Clínica (opcional)" valor={clinica} aoMudar={setClinica} bloqueado={somenteLeitura} />
+                  <CampoTexto label="Motivo (opcional)" valor={motivo} aoMudar={setMotivo} bloqueado={somenteLeitura} />
+                  <CampoTexto
+                    label="Valor (opcional)"
+                    valor={valor}
+                    aoMudar={setValor}
+                    placeholder="Ex: 150,00"
+                    teclado="decimal-pad"
+                    bloqueado={somenteLeitura}
+                  />
+                </>
+              )}
+
+              {/* Campos do prontuário: vacina já aplicada registrada pelo tutor */}
+              {origem === 'vacina' && vacinaAplicada && (
+                <>
+                  <CampoTexto
+                    label="Próxima dose (opcional)"
+                    valor={dataProximaDose}
+                    aoMudar={(t) => setDataProximaDose(formatDateMask(t))}
+                    placeholder="DD/MM/AAAA"
+                    teclado="numeric"
+                    bloqueado={somenteLeitura}
+                  />
+                  <CampoTexto label="Lote (opcional)" valor={lote} aoMudar={setLote} bloqueado={somenteLeitura} />
+                  <CampoTexto label="Fabricante (opcional)" valor={fabricante} aoMudar={setFabricante} bloqueado={somenteLeitura} />
+                </>
+              )}
+
+              {/* Observações (consulta e vacina) */}
+              {origem !== 'rotina' && (
+                <CampoTexto
+                  label="Observações (opcional)"
+                  valor={observacoes}
+                  aoMudar={setObservacoes}
+                  multiline
+                  bloqueado={somenteLeitura}
+                />
+              )}
+
+              {/* Recorrência (só rotina) */}
+              {origem === 'rotina' && (
+                <Seletor
+                  label="Recorrência (opcional)"
+                  valor={recorrencia}
+                  aberto={showRecorrenciaDropdown}
+                  aoAbrir={() => { const a = showRecorrenciaDropdown; closeAllDropdowns(); setShowRecorrenciaDropdown(!a); }}
+                  opcoes={RECORRENCIAS.map((r) => ({ valor: r, rotulo: r }))}
+                  aoEscolher={(r) => { setRecorrencia(r); setShowRecorrenciaDropdown(false); }}
+                />
+              )}
 
               {/* Botões */}
               <View style={styles.actions}>
                 <View style={styles.actionItem}>
                   <Button
-                    title="Cancelar"
-                    onPress={() => {
-                      resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
-                      router.push('/(tabs)/calendar');
-                    }}
+                    title={somenteLeitura ? 'Voltar' : 'Cancelar'}
+                    onPress={voltar}
                     variant="outline"
                     size="sm"
                   />
                 </View>
 
-                <View style={styles.actionItem}>
-                  <Button
-                    title={saving ? 'Salvando...' : isEditMode ? 'Atualizar' : 'Salvar Evento'}
-                    onPress={handleSave}
-                    variant="default"
-                    size="sm"
-                    fullWidth={false}
-                    disabled={!canSubmit || saving}
-                    style={{ backgroundColor: saving ? Colors.textMuted : Colors.blueMedium }}
-                    textStyle={{ color: Colors.white }}
-                  />
-                </View>
+                {!somenteLeitura && (
+                  <View style={styles.actionItem}>
+                    <Button
+                      title={
+                        saving
+                          ? 'Salvando...'
+                          : isEditMode
+                            ? 'Atualizar'
+                            : origem === 'consulta'
+                              ? 'Solicitar Consulta'
+                              : origem === 'vacina'
+                                ? 'Agendar Vacina'
+                                : 'Salvar Evento'
+                      }
+                      onPress={handleSave}
+                      variant="default"
+                      size="sm"
+                      fullWidth={false}
+                      disabled={!canSubmit || saving}
+                      style={{ backgroundColor: saving ? Colors.textMuted : Colors.blueMedium }}
+                      textStyle={{ color: Colors.white }}
+                    />
+                  </View>
+                )}
               </View>
             </ScrollView>
           </View>
@@ -757,5 +1242,29 @@ const styles = StyleSheet.create({
   },
   actionItem: {
     flex: 1,
+  },
+  // Campo que o tutor só pode ver (consulta de outro, vacina do vet ou agendada).
+  campoBloqueado: {
+    opacity: 0.6,
+  },
+  textArea: {
+    minHeight: 80,
+    textAlignVertical: 'top',
+  },
+  aviso: {
+    backgroundColor: '#FEF3C7',
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+  },
+  avisoTexto: {
+    fontFamily: FontFamily.secondary,
+    fontSize: Typography.sm,
+    color: '#92400E',
+  },
+  dica: {
+    fontFamily: FontFamily.secondary,
+    fontSize: Typography.xs,
+    color: Colors.textMuted,
+    paddingHorizontal: Spacing.xs,
   },
 });

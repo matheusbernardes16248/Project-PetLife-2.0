@@ -3,29 +3,25 @@ import { View, StyleSheet, ScrollView, Text, ActivityIndicator } from 'react-nat
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Chip } from 'react-native-paper';
 import { Calendar } from '@/lib/lucide';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import CalendarioCard from '@/components/CalendarioCard';
 import BotaoNovoEvento from '@/components/BotaoNovoEvento';
 import { HomeHeader } from "@/components/home-header";
-import { Colors, Spacing, FontFamily } from "@/constants/theme";
+import { Colors, FontFamily } from "@/constants/theme";
 import { UserContext } from '@/contexts/userContext';
-import { useRouter } from 'expo-router';
 import {
   buscarEventosDoUsuario,
-  buscarNomesDosPets,
-  formatarData,
-  formatarHora,
-  lerDataHora,
+  buscarPetsDoTutor,
   obterIdUsuario,
-  tituloDoEvento,
-  type EventoRotina,
 } from '@/lib/agendaApi';
+import { buscarItensDaAgenda, type ItemAgenda } from '@/lib/agendaSaudeApi';
 
 const CalendarioScreen = () => {
 
   const router = useRouter();
-  const [eventos, setEventos] = useState<EventoRotina[]>([]);
-  const [nomesPets, setNomesPets] = useState<Record<string, string>>({});
+  // Rotina, consultas e vacinas dos pets (as mesmas da web e do prontuário).
+  const [itens, setItens] = useState<ItemAgenda[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,23 +32,15 @@ const CalendarioScreen = () => {
       setLoading(true);
       setError(null);
 
-      const userId = await obterIdUsuario(user?.id);
-      if (!userId) {
+      const id = await obterIdUsuario(user?.id);
+      setUserId(id);
+      if (!id) {
         setError('Faça login para ver sua agenda.');
         return;
       }
 
-      const [lista, pets] = await Promise.all([
-        buscarEventosDoUsuario(userId),
-        buscarNomesDosPets().catch(() => ({} as Record<string, string>)),
-      ]);
-
-      // Próximos primeiro (ordem de data)
-      lista.sort(
-        (a, b) => lerDataHora(a.dataHora).getTime() - lerDataHora(b.dataHora).getTime(),
-      );
-      setEventos(lista);
-      setNomesPets(pets);
+      const pets = await buscarPetsDoTutor().catch(() => []);
+      setItens(await buscarItensDaAgenda(id, buscarEventosDoUsuario, pets));
     } catch {
       setError('Não foi possível carregar os eventos.');
     } finally {
@@ -66,15 +54,6 @@ const CalendarioScreen = () => {
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user?.id])
   );
-
-  const formatarTipo = (evento: EventoRotina) => {
-    if (!evento.recorrente) return 'único';
-    if (evento.intervaloDias === 1) return 'diário';
-    if (evento.intervaloDias === 7) return 'semanal';
-    if (evento.intervaloDias === 15) return 'quinzenal';
-    if (evento.intervaloDias === 30) return 'mensal';
-    return 'sem recorrência';
-  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -112,25 +91,18 @@ const CalendarioScreen = () => {
             <Text style={styles.errorText}>{error}</Text>
           )}
 
-          {!loading && !error && eventos.length === 0 && (
+          {!loading && !error && itens.length === 0 && (
             <Text style={styles.emptyText}>Nenhum evento cadastrado ainda.</Text>
           )}
 
-          {!loading && eventos.map((evento) => {
-            const quando = lerDataHora(evento.dataHora);
-            return (
-              <CalendarioCard
-                key={evento.id}
-                eventoId={evento.id}
-                titulo={tituloDoEvento(evento)}
-                pet={evento.petId ? nomesPets[evento.petId] ?? '' : ''}
-                data={formatarData(quando)}
-                hora={formatarHora(quando)}
-                tipo={formatarTipo(evento)}
-                onDelete={buscarEventos}
-              />
-            );
-          })}
+          {!loading && itens.map((item) => (
+            <CalendarioCard
+              key={item.chave}
+              item={item}
+              userId={userId}
+              onDelete={buscarEventos}
+            />
+          ))}
 
         </View>
       </ScrollView>

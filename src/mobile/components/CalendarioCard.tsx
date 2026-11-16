@@ -16,66 +16,48 @@ import {
 } from "@/constants/theme";
 import { PencilIcon, TrashIcon } from "@/components/icons";
 import { apagarEvento } from '@/lib/agendaApi';
+import { apagarItem, corDoTipo, type ItemAgenda } from '@/lib/agendaSaudeApi';
 
-const getTipoMeta = (tipo: string) => {
-  switch (tipo?.toLowerCase()) {
-    case "mensal":
-      return { accentColor: Colors.purpleMedium, iconBg: "#F3E8FF" };
-    case "semanal":
-      return { accentColor: Colors.blueMedium, iconBg: "#E0F2FE" };
-    case "quinzenal":
-      return { accentColor: '#0891B2', iconBg: '#CFFAFE' };
-    case "diário":
-    case "diario":
-      return { accentColor: '#16A34A', iconBg: '#DCFCE7' };
-    case "único":
-    case "unico":
-      return { accentColor: '#D97706', iconBg: '#FEF3C7' };
-    default:
-      return { accentColor: Colors.textMuted, iconBg: "#F3F4F6" };
-  }
-};
-
+// Card de um item da Agenda: rotina, consulta ou vacina (mesmas cores da web).
 type Props = {
-  eventoId: string;
-  titulo: string;
-  /** Nome do pet (a tela da agenda já busca os nomes). */
-  pet: string;
-  data: string;
-  hora: string;
-  tipo: string;
+  item: ItemAgenda;
+  /** Id do tutor logado (a API pede quem está apagando a consulta). */
+  userId: string | null;
   onDelete?: () => void;
 };
 
-const CalendarioCard = ({
-  eventoId,
-  titulo,
-  pet,
-  data,
-  hora,
-  tipo,
-  onDelete,
-}: Props) => {
+const NOMES_ORIGEM = {
+  rotina: "evento",
+  consulta: "consulta",
+  vacina: "vacina",
+} as const;
+
+const CalendarioCard = ({ item, userId, onDelete }: Props) => {
   const router = useRouter();
-  const { accentColor, iconBg } = getTipoMeta(tipo);
-  const petNome = pet;
+  const { cor: accentColor, fundo: iconBg } = corDoTipo(item.tipo);
+  const nome = NOMES_ORIGEM[item.origem];
+
+  const data = item.quando.toLocaleDateString("pt-BR");
+  const hora = item.temHora
+    ? `${String(item.quando.getHours()).padStart(2, "0")}:${String(item.quando.getMinutes()).padStart(2, "0")}`
+    : "";
 
   const handleEdit = () => {
-    router.push(`/add-evento?eventoId=${eventoId}`);
+    router.push(item.rota as never);
   };
 
   const handleDelete = () => {
-    Alert.alert("Excluir evento", "Tem certeza que deseja excluir?", [
+    Alert.alert(`Excluir ${nome}`, "Tem certeza que deseja excluir?", [
       { text: "Cancelar", style: "cancel" },
       {
         text: "Excluir",
         style: "destructive",
         onPress: async () => {
           try {
-            await apagarEvento(eventoId);
+            await apagarItem(item, userId, apagarEvento);
             await onDelete?.();
           } catch {
-            Alert.alert("Erro", "Não foi possível excluir o evento.");
+            Alert.alert("Erro", "Não foi possível excluir. Tente novamente.");
           }
         },
       },
@@ -83,35 +65,49 @@ const CalendarioCard = ({
   };
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, item.cancelado && styles.cardCancelado]}>
       <View style={[styles.iconWrapper, { backgroundColor: iconBg }]}>
         <Calendar size={18} color={accentColor} />
       </View>
 
       <View style={styles.content}>
-        <Text style={styles.titulo}>{titulo}</Text>
-        {!!petNome && <Text style={styles.pet}>{petNome}</Text>}
+        <Text style={[styles.titulo, item.cancelado && styles.tituloCancelado]}>{item.titulo}</Text>
+        {!!item.petNome && <Text style={styles.pet}>{item.petNome}</Text>}
 
         <View style={styles.dateTimeRow}>
           <Text style={styles.dateTime}>{data}</Text>
-          <Clock size={12} color={Colors.textMuted} style={styles.clockIcon} />
-          <Text style={styles.dateTime}>{hora}</Text>
+          {!!hora && (
+            <>
+              <Clock size={12} color={Colors.textMuted} style={styles.clockIcon} />
+              <Text style={styles.dateTime}>{hora}</Text>
+            </>
+          )}
         </View>
 
         <View style={[styles.badge, { backgroundColor: iconBg }]}>
           <Text style={[styles.badgeText, { color: accentColor }]}>
-            {tipo}
+            {item.selo}
           </Text>
         </View>
       </View>
 
       <View style={styles.actions}>
-        <Pressable onPress={handleEdit} style={styles.actionButton}>
+        <Pressable
+          onPress={handleEdit}
+          style={styles.actionButton}
+          accessibilityLabel={`Abrir ${nome}`}
+        >
           <PencilIcon size={18} color={Colors.info} />
         </Pressable>
-        <Pressable onPress={handleDelete} style={styles.actionButton}>
-          <TrashIcon size={18} color={Colors.danger} />
-        </Pressable>
+        {item.podeApagar && (
+          <Pressable
+            onPress={handleDelete}
+            style={styles.actionButton}
+            accessibilityLabel={`Excluir ${nome}`}
+          >
+            <TrashIcon size={18} color={Colors.danger} />
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -133,6 +129,13 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 1,
     position: "relative",
+  },
+  // Agendamento cancelado / vacina expirada fica apagado e riscado (igual à web).
+  cardCancelado: {
+    opacity: 0.55,
+  },
+  tituloCancelado: {
+    textDecorationLine: "line-through",
   },
   iconWrapper: {
     width: 36,
