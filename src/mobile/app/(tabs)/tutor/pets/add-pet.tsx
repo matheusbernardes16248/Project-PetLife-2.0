@@ -148,7 +148,7 @@ export default function AddPetScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={styles.homeHeaderWrapper}>
-          <HomeHeader notificationCount={4} />
+          <HomeHeader />
         </View>
 
         <Pressable

@@ -43,10 +43,12 @@ const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
     prevCountRef.current = notifications;
   }, [notifications]);
 
+  const currentUserId = user?.id ? String(user.id) : undefined;
+
   // Função para buscar notificações não lidas no backend/json-server
   const refreshNotifications = useCallback(async () => {
     try {
-      const activeUserId = user?.id ? String(user.id) : (await getUser())?.id;
+      const activeUserId = currentUserId || (await getUser())?.id;
       if (!activeUserId) {
         return;
       }
@@ -79,10 +81,10 @@ const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
           return unreadCount;
         });
       }
-    } catch (error) {
+    } catch {
       // Falha temporária de rede tratada silenciosamente
     }
-  }, [user?.id]);
+  }, [currentUserId]);
 
   // Sincronização periódica (polling) e ao retornar para o primeiro plano (foreground)
   useEffect(() => {
