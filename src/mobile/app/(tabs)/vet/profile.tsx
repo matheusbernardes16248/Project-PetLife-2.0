@@ -89,7 +89,7 @@ export default function ProfileVetScreen() {
   const handleLogout = () => {
     setUser(null);
     setShowLogoutModal(false);
-    router.replace("/");
+    router.replace("/login");
   };
 
   useFocusedReload(load, user?.id);
