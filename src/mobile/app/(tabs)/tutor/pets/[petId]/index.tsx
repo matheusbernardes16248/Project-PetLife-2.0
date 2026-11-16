@@ -8,7 +8,8 @@ import { LoadingFullscreen } from '@/components/state/loading-fullscreen';
 import { Colors, FontFamily } from '@/constants/theme';
 import { UserContext } from '@/contexts/userContext';
 import { type PetProfile } from "@/data/pets";
-import { deleteTutorPetCascade, fetchPetProfileDetail } from '@/lib/tutorHomeData';
+import { fetchPetProfileDetail } from '@/lib/tutorHomeData';
+import { deletePet, getPetApiErrorMessage, isForbiddenError } from '@/lib/petApi';
 import { useFocusEffect } from '@react-navigation/native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Share2, SquarePen, Trash2 } from '@/lib/lucide';
@@ -76,17 +77,19 @@ export default function TutorPetProfileScreen() {
             }
             setDeleting(true);
             try {
-              await deleteTutorPetCascade(resolvedPetId, String(user.id));
+              await deletePet(resolvedPetId);
               Alert.alert(
                 "Pet excluído",
-                "O pet e os registros relacionados foram removidos.",
+                "O cadastro do pet foi removido.",
                 [{ text: "OK", onPress: () => router.back() }],
               );
             } catch (error) {
-              const message =
-                error instanceof Error && error.message === "FORBIDDEN"
-                  ? "Você não tem permissão para excluir este pet."
-                  : "Não foi possível excluir o pet agora. Verifique se o json-server está rodando e tente novamente.";
+              const message = isForbiddenError(error)
+                ? "Você não tem permissão para excluir este pet."
+                : getPetApiErrorMessage(
+                    error,
+                    "Não foi possível excluir o pet agora. Tente novamente.",
+                  );
               Alert.alert("Erro ao excluir", message);
             } finally {
               setDeleting(false);

@@ -1,5 +1,6 @@
 import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
 import { createNotification } from "./createNotificationApi";
+import { listPets } from "./petApi";
 
 export type VeterinarianUser = {
   especialidade: any;
@@ -198,20 +199,13 @@ export async function getAddresses() {
   return response.json() as Promise<AddressRecord[]>;
 }
 
-export async function getPetsByTutor(tutorId: string) {
-  const base = getJsonServerBaseUrl();
-
-  const response = await fetch(`${base}/pets`);
-
-  if (!response.ok) {
-    throw new Error(`HTTP_${response.status}`);
-  }
-
-  const data = (await response.json()) as PetRecord[];
-
-  return (Array.isArray(data) ? data : []).filter(
-    (item) => String(item.tutor_id) === String(tutorId),
-  );
+export async function getPetsByTutor(_tutorId?: string): Promise<PetRecord[]> {
+  const pets = await listPets();
+  return pets.map((item) => ({
+    id: item.id,
+    tutor_id: item.tutor_id,
+    nome: item.nome,
+  }));
 }
 
 function createLocalId(prefix: string) {

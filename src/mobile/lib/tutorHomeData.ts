@@ -5,30 +5,15 @@ import api from "@/lib/api";
 import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
 import { loadTutorEnderecoResidencial } from "@/lib/tutorCompleteProfileApi";
 import { formatIsoDateToBr } from "@/lib/tutorCompleteProfileApi";
-import { createNotification } from "./createNotificationApi";
+import {
+  getPet,
+  isForbiddenError,
+  isNotFoundError,
+  listPets,
+  type PetDto,
+} from "@/lib/petApi";
 
-export type JsonPet = {
-  id: string | number;
-  tutor_id: string | number;
-  nome: string;
-  peso_kg?: number | null;
-  data_nascimento?: string | null;
-  especie: string;
-  raca?: string | null;
-  foto_url?: string | null;
-  microchip?: string | null;
-};
-
-/** Campos editáveis enviados no PATCH de /pets/:id (sem tutor_id / criado_at). */
-export type TutorPetUpdateBody = {
-  nome: string;
-  especie: string;
-  raca: string | null;
-  peso_kg: number | null;
-  data_nascimento: string | null;
-  microchip: string | null;
-  foto_url: string | null;
-};
+export type JsonPet = PetDto;
 
 type JsonVacina = {
   id: string | number;
@@ -46,27 +31,6 @@ type JsonTratamento = {
   dose: string;
   frequencia_horas?: number | null;
   ativo?: boolean;
-};
-
-type JsonDoseAdministrada = {
-  id: string | number;
-  tratamento_id: string | number;
-};
-
-type JsonEventoRotina = {
-  id: string | number;
-  pet_id: string | number;
-  servico: string;
-  data_hora: string;
-};
-
-type JsonEventoMedico = {
-  id: string | number;
-  pet_id: string | number;
-  veterinario_id?: string | number | null;
-  tipo: string;
-  descricao?: string | null;
-  data_evento: string;
 };
 
 type JsonDocumento = {
@@ -191,122 +155,13 @@ async function fetchJson<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-async function loadPetsForTutor(tutorId: string): Promise<JsonPet[]> {
-  const tid = nid(tutorId);
-  let pets = await fetchJson<JsonPet[]>(
-    `/pets?tutor_id=${encodeURIComponent(tid)}`,
-  );
-  if (!Array.isArray(pets)) {
-    pets = [];
-  }
-  if (pets.length === 0) {
-    const all = await fetchJson<JsonPet[]>("/pets");
-    pets = Array.isArray(all)
-      ? all.filter((p) => String(p.tutor_id) === tid)
-      : [];
-  }
-  return pets;
-}
-
-type JsonResourceIdRow = {
-  id: string | number;
-};
-
-async function deleteResourceRows(
-  base: string,
-  path: string,
-  rows: JsonResourceIdRow[],
-): Promise<void> {
-  for (const row of rows) {
-    const id = encodeURIComponent(nid(row.id));
-    const res = await fetch(`${base}${path}/${id}`, { method: "DELETE" });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
-  }
-}
-
-/** Exclui pet do tutor e seus registros relacionados no JSON Server. */
-export async function deleteTutorPetCascade(
-  petId: string,
-  tutorId: string,
-): Promise<void> {
-  const pid = nid(petId);
-  const tid = nid(tutorId);
-  const base = getJsonServerBaseUrl();
-
-  const petRes = await fetch(`${base}/pets/${encodeURIComponent(pid)}`);
-  if (!petRes.ok) {
-    throw new Error(`HTTP ${petRes.status}`);
-  }
-  const pet = (await petRes.json()) as JsonPet;
-  if (nid(pet.tutor_id) !== tid) {
-    throw new Error("FORBIDDEN");
-  }
-
-  const [
-    vacinasAll,
-    tratamentosAll,
-    diarioAll,
-    docsAll,
-    rotinaAll,
-    eventosAll,
-    compsAll,
-    dosesAll,
-  ] = await Promise.all([
-    fetchJson<JsonVacina[]>("/vacinas"),
-    fetchJson<JsonTratamento[]>("/tratamentos"),
-    fetchJson<JsonDiario[]>("/diario_pet"),
-    fetchJson<JsonDocumento[]>("/documentos"),
-    fetchJson<JsonEventoRotina[]>("/eventos_rotina"),
-    fetchJson<JsonEventoMedico[]>("/eventos_medicos"),
-    fetchJson<JsonCompart[]>("/compartilhamentos"),
-    fetchJson<JsonDoseAdministrada[]>("/doses_administradas"),
-  ]);
-
-  const tratamentos = tratamentosAll.filter((t) => nid(t.pet_id) === pid);
-  const tratamentoIds = new Set(tratamentos.map((t) => nid(t.id)));
-  const doses = dosesAll.filter((d) => tratamentoIds.has(nid(d.tratamento_id)));
-
-  await deleteResourceRows(
-    base,
-    "/vacinas",
-    vacinasAll.filter((v) => nid(v.pet_id) === pid),
-  );
-  await deleteResourceRows(base, "/doses_administradas", doses);
-  await deleteResourceRows(base, "/tratamentos", tratamentos);
-  await deleteResourceRows(
-    base,
-    "/diario_pet",
-    diarioAll.filter((d) => nid(d.pet_id) === pid),
-  );
-  await deleteResourceRows(
-    base,
-    "/documentos",
-    docsAll.filter((d) => nid(d.pet_id) === pid),
-  );
-  await deleteResourceRows(
-    base,
-    "/eventos_rotina",
-    rotinaAll.filter((e) => nid(e.pet_id) === pid),
-  );
-  await deleteResourceRows(
-    base,
-    "/eventos_medicos",
-    eventosAll.filter((e) => nid(e.pet_id) === pid),
-  );
-  await deleteResourceRows(
-    base,
-    "/compartilhamentos",
-    compsAll.filter((c) => nid(c.pet_id) === pid),
-  );
-
-  const deletePetRes = await fetch(`${base}/pets/${encodeURIComponent(pid)}`, {
-    method: "DELETE",
+function sortPets(pets: JsonPet[]): JsonPet[] {
+  return [...pets].sort((a, b) => {
+    const ta = a.criado_at ? new Date(a.criado_at).getTime() : 0;
+    const tb = b.criado_at ? new Date(b.criado_at).getTime() : 0;
+    if (ta !== tb) return ta - tb;
+    return String(a.nome ?? "").localeCompare(String(b.nome ?? ""), "pt-BR");
   });
-  if (!deletePetRes.ok) {
-    throw new Error(`HTTP ${deletePetRes.status}`);
-  }
 }
 
 export type TutorPetListRow = {
@@ -319,14 +174,11 @@ export type TutorPetListRow = {
   photo: ImageSource;
 };
 
-/** Lista de pets do tutor (JSON Server), para telas como “Meus Pets”. */
+/** Lista de pets do tutor autenticado (API .NET). */
 export async function fetchTutorPetsList(
-  tutorId: string,
+  _tutorId?: string,
 ): Promise<TutorPetListRow[]> {
-  const pets = await loadPetsForTutor(tutorId);
-  const petsSorted = [...pets].sort(
-    (a, b) => Number(nid(a.id)) - Number(nid(b.id)),
-  );
+  const petsSorted = sortPets(await listPets());
   return petsSorted.map((p, i) => {
     const age = ageLabelFromBirth(p.data_nascimento ?? undefined);
     const peso = p.peso_kg != null ? Number(p.peso_kg) : null;
@@ -445,6 +297,7 @@ type ApiConsulta = {
   veterinario_id?: string | null;
   data?: string;
   motivo?: string | null;
+  descricao_clinica?: string | null;
   criado_em?: string;
 };
 
@@ -464,8 +317,7 @@ export async function fetchTutorHomeData(tutorId: string): Promise<{
   alerts: HomeAlert[];
   vetUpdates: HomeVetUpdate[];
 }> {
-  const petsRes = await api.get<unknown>("/api/pets");
-  const pets = asArray<JsonPet>(petsRes.data);
+  const pets = await listPets();
   if (pets.length === 0) {
     return { pets: [], featured: null, alerts: [], vetUpdates: [] };
   }
@@ -496,9 +348,7 @@ export async function fetchTutorHomeData(tutorId: string): Promise<{
   const petById = new Map(pets.map((p) => [nid(p.id), p]));
   const petName = (pid: string) => petById.get(pid)?.nome ?? "Pet";
 
-  const petsSorted = [...pets].sort(
-    (a, b) => Number(nid(a.id)) - Number(nid(b.id)),
-  );
+  const petsSorted = sortPets(pets);
   const myPets = petsSorted.map((p, i) => mapPetToMyItem(p, i));
   const featured = buildFeatured(petsSorted[0], 0, vacinas, tratamentos);
 
@@ -690,63 +540,30 @@ type JsonDiario = {
   data_registro?: string;
 };
 
-type JsonCompart = {
-  id: string | number;
-  pet_id: string | number;
-  veterinario_id: string | number;
-};
-
-type JsonUserRow = {
-  id: string | number;
-  name?: string;
-  nome?: string;
-};
-
-async function assemblePetProfileFromJson(
-  p: JsonPet,
-  pid: string,
-): Promise<PetProfile> {
-  const [
-    vacinasAll,
-    tratamentosAll,
-    eventosAll,
-    diariosAll,
-    compsAll,
-    usersAll,
-  ] = await Promise.all([
-    fetchJson<JsonVacina[]>("/vacinas"),
-    fetchJson<JsonTratamento[]>("/tratamentos"),
-    fetchJson<JsonEventoMedico[]>("/eventos_medicos"),
-    fetchJson<JsonDiario[]>("/diario_pet"),
-    fetchJson<JsonCompart[]>("/compartilhamentos"),
-    fetchJson<JsonUserRow[]>("/users"),
+async function assemblePetProfile(p: JsonPet): Promise<PetProfile> {
+  const pid = nid(p.id);
+  const [vacinas, tratamentos, consultas, diarios] = await Promise.all([
+    apiList<JsonVacina>("/api/vaccines", { params: { pet_id: pid } }),
+    apiList<JsonTratamento>(`/api/treatments/pet/${pid}`),
+    apiList<ApiConsulta>("/api/consultas", { params: { pet_id: pid } }),
+    apiList<JsonDiario>("/api/diario-pet", { params: { pet_id: pid } }),
   ]);
 
-  const vacinas = vacinasAll.filter((v) => nid(v.pet_id) === pid);
-  const tratamentos = tratamentosAll.filter((t) => nid(t.pet_id) === pid);
-  const eventos = eventosAll
-    .filter((e) => nid(e.pet_id) === pid)
-    .sort(
-      (a, b) =>
-        new Date(b.data_evento).getTime() - new Date(a.data_evento).getTime(),
-    );
-  const diarios = diariosAll
-    .filter((d) => nid(d.pet_id) === pid)
-    .sort((a, b) => {
-      const ta = new Date(a.data_registro ?? 0).getTime();
-      const tb = new Date(b.data_registro ?? 0).getTime();
-      return tb - ta;
-    });
-  const comps = compsAll.filter((c) => nid(c.pet_id) === pid);
+  const consultasSorted = [...consultas].sort((a, b) => {
+    const ta = new Date(a.criado_em ?? a.data ?? 0).getTime();
+    const tb = new Date(b.criado_em ?? b.data ?? 0).getTime();
+    return tb - ta;
+  });
+  const diariosSorted = [...diarios].sort((a, b) => {
+    const ta = new Date(a.data_registro ?? 0).getTime();
+    const tb = new Date(b.data_registro ?? 0).getTime();
+    return tb - ta;
+  });
 
-  const userById = new Map(
-    usersAll.map((u) => [nid(u.id), u.name ?? u.nome ?? "Profissional"]),
-  );
-  const firstVetId = comps[0]?.veterinario_id;
-  const vetName =
-    firstVetId != null
-      ? (userById.get(nid(firstVetId)) ?? "Veterinário")
-      : "Não vinculado";
+  const latestConsulta = consultasSorted[0];
+  const healthNote =
+    pickStr(latestConsulta?.descricao_clinica, latestConsulta?.motivo) ??
+    "Nenhum registro clínico recente.";
 
   const age = ageLabelFromBirth(p.data_nascimento ?? undefined);
   const breed = p.raca ?? "—";
@@ -754,11 +571,6 @@ async function assemblePetProfileFromJson(
   const peso = p.peso_kg != null ? Number(p.peso_kg) : null;
   const weightLabel =
     peso != null && !Number.isNaN(peso) ? `Peso: ${peso} kg` : "Peso: —";
-
-  const nPid = Number.parseInt(pid, 10);
-  const imgIdx = Number.isFinite(nPid)
-    ? Math.abs(nPid) % PLACEHOLDER_IMAGES.length
-    : 0;
 
   const chip =
     p.microchip != null && String(p.microchip).trim() !== ""
@@ -781,9 +593,6 @@ async function assemblePetProfileFromJson(
           : undefined,
     }));
 
-  const vaccineReminderCount = vacinas.filter((v) => v.alerta_reforco).length;
-  const diaryEntryCount = diarios.length;
-
   return {
     id: pid,
     name: p.nome,
@@ -792,130 +601,46 @@ async function assemblePetProfileFromJson(
     ageLabel: age.length > 0 ? age : "—",
     breedAge,
     weightLabel,
-    image: petImage(p, imgIdx) as ImageSourcePropType,
+    image: petImage(p, 0) as ImageSourcePropType,
     microchip: chip,
-    vetName,
+    vetName: "Não vinculado",
     vaccineCount: vacinas.length,
     medicineCount: tratamentos.filter((t) => t.ativo === true).length,
-    healthNote: eventos[0]?.descricao ?? "Nenhum registro clínico recente.",
-    routineNote: diarios[0]?.Registro ?? "Nenhuma anotação recente no diário.",
+    healthNote,
+    routineNote:
+      diariosSorted[0]?.Registro ?? "Nenhuma anotação recente no diário.",
     nextVaccineLine: nextVaccineLineForPet(pid, vacinas),
     medicationLine: medicationLineForPet(pid, tratamentos),
     vaccineList,
-    vaccineReminderCount,
-    diaryEntryCount,
+    vaccineReminderCount: vacinas.filter((v) => v.alerta_reforco).length,
+    diaryEntryCount: diarios.length,
   };
 }
 
-/** Linha bruta do pet no JSON Server (valida tutor_id). */
-export async function fetchTutorPetRow(
-  petId: string,
-  tutorId: string,
-): Promise<JsonPet | null> {
-  const pid = nid(petId);
-  const tid = nid(tutorId);
-  const base = getJsonServerBaseUrl();
-  const res = await fetch(`${base}/pets/${encodeURIComponent(pid)}`);
-  if (!res.ok) {
-    return null;
+async function loadPetProfileOrNull(petId: string): Promise<PetProfile | null> {
+  try {
+    const pet = await getPet(petId);
+    return assemblePetProfile(pet);
+  } catch (error) {
+    if (isForbiddenError(error) || isNotFoundError(error)) {
+      return null;
+    }
+    throw error;
   }
-  const p = (await res.json()) as JsonPet;
-  if (String(p.tutor_id) !== tid) {
-    return null;
-  }
-  return p;
 }
 
-/** Atualiza pet do tutor (confere tutor_id antes do PATCH). */
-export async function updateTutorPet(
-  petId: string,
-  tutorId: string,
-  body: TutorPetUpdateBody,
-): Promise<void> {
-  const pid = nid(petId);
-  const tid = nid(tutorId);
-  const base = getJsonServerBaseUrl();
-
-  const petRes = await fetch(`${base}/pets/${encodeURIComponent(pid)}`);
-  if (!petRes.ok) {
-    throw new Error(`HTTP ${petRes.status}`);
-  }
-  const existing = (await petRes.json()) as JsonPet;
-  if (String(existing.tutor_id) !== tid) {
-    throw new Error("FORBIDDEN");
-  }
-
-  const patch: Record<string, unknown> = {
-    nome: body.nome,
-    especie: body.especie,
-    raca: body.raca,
-    peso_kg: body.peso_kg,
-    data_nascimento: body.data_nascimento,
-    microchip: body.microchip,
-    foto_url: body.foto_url,
-  };
-
-  fetch(`${base}/pets/${encodeURIComponent(pid)}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(patch),
-  })
-    .then((res) => {
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-    })
-    .then(() => {
-      createNotification(
-        tutorId,
-        "Edição de pet",
-        `O cadastro do pet ${body.nome} foi editado`,
-        "pet",
-      );
-    });
-}
-
-/** Perfil completo de um pet a partir do JSON Server (valida tutor_id). */
+/** Perfil completo do pet a partir da API .NET (tutor dono ou vet com share). */
 export async function fetchPetProfileDetail(
   petId: string,
-  tutorId: string,
+  _tutorId?: string,
 ): Promise<PetProfile | null> {
-  const pid = nid(petId);
-  const tid = nid(tutorId);
-  const base = getJsonServerBaseUrl();
-  const res = await fetch(`${base}/pets/${encodeURIComponent(pid)}`);
-  if (!res.ok) {
-    return null;
-  }
-  const p = (await res.json()) as JsonPet;
-  if (String(p.tutor_id) !== tid) {
-    return null;
-  }
-
-  return assemblePetProfileFromJson(p, pid);
+  return loadPetProfileOrNull(petId);
 }
 
-/** Perfil do pet para veterinário (exige compartilhamento com veterinario_id). */
+/** Perfil do pet para veterinário (o backend exige compartilhamento). */
 export async function fetchPetProfileDetailForVet(
   petId: string,
-  vetId: string,
+  _vetId?: string,
 ): Promise<PetProfile | null> {
-  const pid = nid(petId);
-  const vid = nid(vetId);
-  const base = getJsonServerBaseUrl();
-  const res = await fetch(`${base}/pets/${encodeURIComponent(pid)}`);
-  if (!res.ok) {
-    return null;
-  }
-  const p = (await res.json()) as JsonPet;
-
-  const compsAll = await fetchJson<JsonCompart[]>("/compartilhamentos");
-  const allowed = compsAll.some(
-    (c) => nid(c.pet_id) === pid && nid(c.veterinario_id) === vid,
-  );
-  if (!allowed) {
-    return null;
-  }
-
-  return assemblePetProfileFromJson(p, pid);
+  return loadPetProfileOrNull(petId);
 }

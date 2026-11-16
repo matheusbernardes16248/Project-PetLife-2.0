@@ -25,6 +25,7 @@ import {
 } from "@/constants/theme";
 import { ShieldIcon } from "@/components/icons";
 import { deleteVaccine, getVaccinesByPet } from "@/lib/VaccineApi";
+import { getPet } from "@/lib/petApi";
 import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { UserContext } from "@/contexts/userContext";
@@ -44,12 +45,11 @@ export default function VaccinesScreen() {
         setLoading(true);
 
         try {
-          const petResponse = await fetch(
-            `${process.env.EXPO_PUBLIC_JSON_SERVER_URL}/pets/${petId}`,
-          );
-          if (petResponse.ok) {
-            const petData = await petResponse.json();
+          try {
+            const petData = await getPet(String(petId));
             setPetName(petData.nome);
+          } catch {
+            setPetName("");
           }
 
           const data = await getVaccinesByPet(String(petId));
