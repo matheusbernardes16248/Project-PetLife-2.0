@@ -1,15 +1,15 @@
 import { HapticTab } from '@/components/haptic-tab';
 import { Colors, FontFamily } from '@/constants/theme';
-import { Tabs, useSegments } from "expo-router";
+import { UserContext } from '@/contexts/userContext';
+import { Tabs } from "expo-router";
 import { Calendar, Home, Search, User, Plus } from '@/lib/lucide';
+import { useContext } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
-  const segments = useSegments();
-  const segmentPath = segments.join("/");
-  const isVetView =
-    segmentPath.includes("vet") || segmentPath.includes("profile-vet");
+  const { user } = useContext(UserContext);
+  const isVetView = user?.perfil === "veterinario";
 
   return (
     <Tabs

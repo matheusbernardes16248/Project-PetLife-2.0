@@ -1,4 +1,5 @@
 import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
+import { getPet } from '@/lib/petApi';
 
 export interface ClinicalHistoryPayload {
   pet_id: string | number;
@@ -49,15 +50,7 @@ export async function getClinicalHistoryById(eventId: string) {
 }
 
 export async function getPetById(petId: string) {
-  const base = getJsonServerBaseUrl();
-
-  const response = await fetch(`${base}/pets/${encodeURIComponent(petId)}`);
-
-  if (!response.ok) {
-    throw new Error(`HTTP_${response.status}`);
-  }
-
-  return response.json();
+  return getPet(petId);
 }
 
 export async function createClinicalHistory(data: ClinicalHistoryPayload) {

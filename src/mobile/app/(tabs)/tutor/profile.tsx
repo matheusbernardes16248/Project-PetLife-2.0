@@ -101,7 +101,7 @@ export default function ProfileScreen() {
   const handleLogout = () => {
     setUser(null);
     setShowLogoutModal(false);
-    router.replace("/");
+    router.replace("/login");
   };
 
   useFocusedReload(load, user?.id);

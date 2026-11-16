@@ -3,6 +3,7 @@
 
 import api from "@/lib/api";
 import { getUser } from "@/lib/authStorage";
+import { listPets } from "@/lib/petApi";
 
 /** Evento de rotina como a API devolve. */
 export type EventoRotina = {
@@ -150,10 +151,10 @@ export async function apagarEvento(id: string): Promise<void> {
   await api.delete(`/api/EventosRotina/${encodeURIComponent(id)}`);
 }
 
-/** Pets do tutor logado (GET /api/pets). */
+/** Pets do tutor logado. Usa o cliente de pets do projeto (lib/petApi.ts, GET /api/pets). */
 export async function buscarPetsDoTutor(): Promise<PetDoTutor[]> {
-  const resposta = await api.get<PetDoTutor[]>("/api/pets");
-  return asArray<PetDoTutor>(resposta.data);
+  const pets = await listPets();
+  return pets.map((p) => ({ id: p.id, nome: p.nome, especie: p.especie }));
 }
 
 /** Mapa petId -> nome, para mostrar o nome do pet nos cards. */

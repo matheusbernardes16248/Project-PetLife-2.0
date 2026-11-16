@@ -1,19 +1,63 @@
+import api from "./api";
+import { saveToken, saveUser } from "./authStorage";
 import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
 
 export type RegisteredUserJson = Record<string, unknown>;
 
 /**
- * Cadastro no json-server: verifica e-mail único e cria usuário (perfil inicial tutor).
+ * Cadastro de novo usuário: tenta primeiro a API .NET (PetLife.Api)
+ * e mantém fallback para o json-server legado.
  */
 export async function registerNewUser(input: {
   nome: string;
   email: string;
   password: string;
 }): Promise<RegisteredUserJson> {
-  const base = getJsonServerBaseUrl();
   const emailNorm = input.email.trim().toLowerCase();
   const nomeTrim = input.nome.trim();
 
+  // 1. Tenta registrar no backend .NET
+  try {
+    const response = await api.post("/api/users/register", {
+      email: emailNorm,
+      name: nomeTrim,
+      password: input.password,
+      confirmPassword: input.password,
+      role: "Tutor",
+    });
+
+    if (response.data?.user) {
+      if (response.data.token) {
+        await saveToken(response.data.token);
+      }
+      await saveUser(response.data.user);
+
+      return {
+        id: response.data.user.id,
+        nome: response.data.user.name,
+        name: response.data.user.name,
+        email: response.data.user.email,
+        perfil: "tutor",
+        isLoggedIn: true,
+      };
+    }
+  } catch (err: any) {
+    if (err.response?.status === 400) {
+      const msg = JSON.stringify(err.response?.data || "");
+      if (
+        msg.toLowerCase().includes("taken") ||
+        msg.toLowerCase().includes("duplicate") ||
+        msg.toLowerCase().includes("já")
+      ) {
+        throw new Error("EMAIL_TAKEN");
+      }
+      throw new Error(err.response?.data?.message || "VALIDATION");
+    }
+    // Falha de rede: segue para o fallback
+  }
+
+  // 2. Fallback para json-server
+  const base = getJsonServerBaseUrl();
   const checkRes = await fetch(
     `${base}/users?email=${encodeURIComponent(emailNorm)}`,
   );

@@ -1,6 +1,6 @@
 import React, { useCallback, useState, useContext } from "react";
 import { UserContext } from "@/contexts/userContext";
-import { useLocalSearchParams, useRouter, Stack } from "expo-router";
+import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from "expo-router";
 import { ArrowLeft, Plus, BookOpen } from "@/lib/lucide";
 import { EyeIcon, PencilIcon, TrashIcon } from "@/components/icons/index";
 import {
@@ -15,7 +15,6 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect } from "@react-navigation/native";
 import { HomeHeader } from "@/components/home-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

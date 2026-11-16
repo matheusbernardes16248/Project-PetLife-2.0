@@ -3,7 +3,7 @@ import React, { useState, useCallback, useContext } from "react";
 import NewVaccineButton from "@/components/new-vaccine-button";
 import VaccineCard from "@/components/vaccine-card";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter, Stack, useLocalSearchParams } from "expo-router";
+import { useRouter, Stack, useLocalSearchParams, useFocusEffect } from "expo-router";
 import {
   Pressable,
   ScrollView,
@@ -25,7 +25,7 @@ import {
 } from "@/constants/theme";
 import { ShieldIcon } from "@/components/icons";
 import { deleteVaccine, getVaccinesByPet } from "@/lib/VaccineApi";
-import { useFocusEffect } from "@react-navigation/native";
+import { getPet } from "@/lib/petApi";
 import { LinearGradient } from "expo-linear-gradient";
 import { UserContext } from "@/contexts/userContext";
 
@@ -44,12 +44,11 @@ export default function VaccinesScreen() {
         setLoading(true);
 
         try {
-          const petResponse = await fetch(
-            `${process.env.EXPO_PUBLIC_JSON_SERVER_URL}/pets/${petId}`,
-          );
-          if (petResponse.ok) {
-            const petData = await petResponse.json();
+          try {
+            const petData = await getPet(String(petId));
             setPetName(petData.nome);
+          } catch {
+            setPetName("");
           }
 
           const data = await getVaccinesByPet(String(petId));

@@ -11,14 +11,24 @@ Para manter a organização e a qualidade do projeto, garanta que:
 2. Não sejam utilizados dados estáticos ou JSONs simulados ("mocado") nas lógicas de resposta, as requisições devem persistir e consultar em seu Banco de Dados distribuído.
 3. Seus arquivos de testes unitários ou de integração residam nesta pasta.
 
-## 🛠️ Como Executar a Aplicação (Preencher)
+## 🛠️ Como Executar a Aplicação
 
-*[Estudantes: substituam esta seção pelas instruções reais de compilação, execução e testes do backend]*
+1. **Requisitos Prévios**: .NET 9 SDK, MongoDB Atlas (ou Mongo local via Docker Compose).
+2. **Setup**: copie `appsettings.example.json` para `appsettings.Development.json` e preencha as credenciais. Depois `dotnet restore`.
+3. **Execução**: `dotnet run` (perfil `http`, porta 5210).
+4. **Testes**: `dotnet test`.
 
-1. **Requisitos Prévios**: [Instalar Node.js, .NET SDK, etc]
-2. **Setup do Projeto**: `[npm install | dotnet restore]`
-3. **Execução**: `[npm run dev | dotnet run]`
-4. **Testes**: `[npm run test | dotnet test]`
+### Celular físico (Expo Go)
+
+O perfil HTTP escuta em **todas as interfaces** (`http://0.0.0.0:5210`) para o app no celular alcançar a API na mesma Wi‑Fi. No Mac, descubra o IPv4 (`ipconfig getifaddr en0`) e teste no Safari do aparelho:
+
+```text
+http://<IP-do-Mac>:5210/scalar/v1
+```
+
+Se a página não abrir, permita conexões de entrada para `dotnet` / porta 5210 no firewall do macOS. Em desenvolvimento a API **não** redireciona HTTP → HTTPS (isso quebraria o cliente no celular).
+
+Reinicie o processo (`dotnet run`) depois de alterar `Properties/launchSettings.json`.
 
 ## 🔐 Configuração e Segredos
 
@@ -32,6 +42,7 @@ configuração do ASP.NET Core. **Nunca** versione credenciais reais.
   usando `__` (duplo sublinhado) para aninhar as seções. Exemplos:
   - `MongoDB__ConnectionString`
   - `MongoDB__DatabaseName`
+  - `FrontendSettings__BaseUrl`
   - `Jwt__Secret`
   - `MailSettings__Password`
   - `Cloudinary__ApiSecret`

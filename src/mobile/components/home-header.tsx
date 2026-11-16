@@ -4,37 +4,15 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import Logo from "@/components/ui/logo"; //  Importei o componente de logo
 import { useRouter } from "expo-router";
 import { useContext, useEffect } from "react";
-import { UserContext } from "@/contexts/userContext";
-import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
 import { NotificationsContext } from "@/contexts/notificationsContext";
 
 export function HomeHeader() {
-  const { notifications, setNotifications } = useContext(NotificationsContext);
-
+  const { notifications, refreshNotifications } = useContext(NotificationsContext);
   const router = useRouter();
-  const { user } = useContext(UserContext);
-  const userId = String(user?.id);
-
-  const getNotificationsNumber = () => {
-    const base = getJsonServerBaseUrl();
-    fetch(`${base}/notificacoes?usuario_id=${userId}`)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`HomeHeader >>>>> HTTP: ${res.status}`);
-        }
-        return res.json();
-      })
-      .then((data) => {
-        const unreadNotificationsNumber = data.filter(
-          (item: { lida: boolean }) => item.lida === false,
-        ).length;
-        setNotifications(unreadNotificationsNumber);
-      });
-  };
 
   useEffect(() => {
-    getNotificationsNumber();
-  }, []);
+    refreshNotifications();
+  }, [refreshNotifications]);
 
   return (
     <View style={styles.header}>

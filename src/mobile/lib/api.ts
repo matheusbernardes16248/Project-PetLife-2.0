@@ -4,6 +4,7 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 import { Platform } from "react-native";
+import Constants from "expo-constants";
 import { clearAuth, getToken } from "./authStorage";
 
 const DEFAULT_PORT = 5210;
@@ -13,6 +14,14 @@ export function getApiBaseUrl(): string {
   if (fromEnv) {
     return fromEnv.replace(/\/$/, "");
   }
+
+  // Detecta automaticamente o IP do computador de desenvolvimento no Expo Go em celular físico
+  const hostUri = Constants.expoConfig?.hostUri;
+  const hostIp = hostUri ? hostUri.split(":")[0] : null;
+  if (hostIp && hostIp !== "localhost" && hostIp !== "127.0.0.1") {
+    return `http://${hostIp}:${DEFAULT_PORT}`;
+  }
+
   if (Platform.OS === "android") {
     return `http://10.0.2.2:${DEFAULT_PORT}`;
   }
