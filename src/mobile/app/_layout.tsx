@@ -1,6 +1,7 @@
 import "@/lib/setup-default-fonts";
 import AuthHandler from "@/components/auth-handler";
 import UserProvider from "@/contexts/userContext";
+import { AuthProvider } from "@/contexts/authContext";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import {
   Nunito_400Regular,
@@ -48,33 +49,35 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <UserProvider>
-        <NotificationsProvider>
-          <AuthHandler>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" options={{ headerShown: false }} />
-              <Stack.Screen name="login" options={{ headerShown: false }} />
-              <Stack.Screen name="register" options={{ headerShown: false }} />
+      <AuthProvider>
+        <UserProvider>
+          <NotificationsProvider>
+            <AuthHandler>
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="index" options={{ headerShown: false }} />
+                <Stack.Screen name="login" options={{ headerShown: false }} />
+                <Stack.Screen name="register" options={{ headerShown: false }} />
+                <Stack.Screen
+                  name="choose-profile"
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen
+                  name="onboarding"
+                  options={{ headerShown: false }}
+                />
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                {/*
               <Stack.Screen
-                name="choose-profile"
-                options={{ headerShown: false }}
+                name="modal"
+                options={{ presentation: "modal", title: "Modal" }}
               />
-              <Stack.Screen
-                name="onboarding"
-                options={{ headerShown: false }}
-              />
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              {/*
-            <Stack.Screen
-              name="modal"
-              options={{ presentation: "modal", title: "Modal" }}
-            />
-            */}
-            </Stack>
-            <StatusBar style="auto" />
-          </AuthHandler>
-        </NotificationsProvider>
-      </UserProvider>
+              */}
+              </Stack>
+              <StatusBar style="auto" />
+            </AuthHandler>
+          </NotificationsProvider>
+        </UserProvider>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

@@ -11,7 +11,7 @@ import {
 import { AppState, type AppStateStatus } from "react-native";
 import { UserContext } from "@/contexts/userContext";
 import { getUser } from "@/lib/authStorage";
-import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
+import api from "@/lib/api";
 import { triggerNotificationVibration } from "@/lib/vibration";
 
 interface NotificationsContextType {
@@ -45,7 +45,7 @@ const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
 
   const currentUserId = user?.id ? String(user.id) : undefined;
 
-  // Função para buscar notificações não lidas no backend/json-server
+  // Função para buscar notificações não lidas na API .NET
   const refreshNotifications = useCallback(async () => {
     try {
       const activeUserId = currentUserId || (await getUser())?.id;
@@ -59,13 +59,8 @@ const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
         prevCountRef.current = null;
       }
 
-      const base = getJsonServerBaseUrl();
-      const res = await fetch(`${base}/notificacoes?usuario_id=${activeUserId}`);
-      if (!res.ok) {
-        return;
-      }
-
-      const data = await res.json();
+      const res = await api.get<unknown>("/api/Notificacoes");
+      const data = Array.isArray(res.data) ? res.data : [];
       if (Array.isArray(data)) {
         const unreadCount = data.filter(
           (item: { lida?: boolean }) => item.lida === false,

@@ -47,6 +47,7 @@ Variáveis usadas (todas com prefixo `EXPO_PUBLIC_`):
 
 | Variável | Uso |
 |----------|-----|
+| `EXPO_PUBLIC_API_URL` | URL base do backend .NET (`PetLife.Api`). **Obrigatória no Expo Go em celular físico** (IP da LAN, não `localhost`) |
 | `EXPO_PUBLIC_JSON_SERVER_URL` | URL base da API de desenvolvimento (json-server legado) |
 | `EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME` | Cloudinary — nome do cloud (upload de imagens) |
 | `EXPO_PUBLIC_CLOUDINARY_API_KEY` | Cloudinary — API key |
@@ -77,12 +78,17 @@ npm run web       # Expo na web
 npm run lint      # ESLint (Expo)
 ```
 
-**Dispositivo físico (celular na mesma rede Wi-Fi):** aponte a API para o IP da sua
-máquina, por exemplo no `.env`:
+**Dispositivo físico (celular na mesma rede Wi-Fi):** `localhost` no `.env` aponta
+para o próprio celular. Descubra o IPv4 do Mac (`ipconfig getifaddr en0`), suba a
+API em `http://0.0.0.0:5210` e no `.env`:
 
 ```
+EXPO_PUBLIC_API_URL=http://192.168.0.10:5210
 EXPO_PUBLIC_JSON_SERVER_URL=http://192.168.0.10:3000
 ```
+
+Reinicie o Metro depois de alterar o `.env` (`npx expo start -c`). Confirme no Safari
+do celular: `http://<IP-do-Mac>:5210/scalar/v1`.
 
 ## 📌 Notas de migração (eixo 3 → eixo 4)
 

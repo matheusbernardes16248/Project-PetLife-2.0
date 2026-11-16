@@ -1,6 +1,7 @@
 import type { MyPetItem, PetProfile } from "@/data/pets";
 import type { ImageSource } from "expo-image";
 import type { ImageSourcePropType } from "react-native";
+import api from "@/lib/api";
 import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
 import { loadTutorEnderecoResidencial } from "@/lib/tutorCompleteProfileApi";
 import { formatIsoDateToBr } from "@/lib/tutorCompleteProfileApi";
@@ -418,33 +419,79 @@ function buildFeatured(
   };
 }
 
+function asArray<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
+}
+
+function pickStr(...values: unknown[]): string | undefined {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value;
+  }
+  return undefined;
+}
+
+async function apiList<T>(url: string, config?: object): Promise<T[]> {
+  try {
+    const res = await api.get<unknown>(url, config);
+    return asArray<T>(res.data);
+  } catch {
+    return [];
+  }
+}
+
+type ApiConsulta = {
+  id: string | number;
+  pet_id: string;
+  veterinario_id?: string | null;
+  data?: string;
+  motivo?: string | null;
+  criado_em?: string;
+};
+
+type ApiEventoRotina = {
+  id?: string;
+  petId?: string;
+  pet_id?: string;
+  tipo?: string;
+  dataHora?: string;
+  data_hora?: string;
+  servico?: string;
+};
+
 export async function fetchTutorHomeData(tutorId: string): Promise<{
   pets: MyPetItem[];
   featured: FeaturedPetHome | null;
   alerts: HomeAlert[];
   vetUpdates: HomeVetUpdate[];
 }> {
-  const pets = await loadPetsForTutor(tutorId);
+  const petsRes = await api.get<unknown>("/api/pets");
+  const pets = asArray<JsonPet>(petsRes.data);
   if (pets.length === 0) {
     return { pets: [], featured: null, alerts: [], vetUpdates: [] };
   }
 
-  const petIds = new Set(pets.map((p) => nid(p.id)));
+  const [rotinaAll, bundles] = await Promise.all([
+    apiList<ApiEventoRotina>(
+      `/api/EventosRotina/usuario/${encodeURIComponent(tutorId)}`,
+    ),
+    Promise.all(
+      pets.map(async (pet) => {
+        const id = nid(pet.id);
+        const [vaccines, treatments, consultas, documents] = await Promise.all([
+          apiList<JsonVacina>("/api/vaccines", { params: { pet_id: id } }),
+          apiList<JsonTratamento>(`/api/treatments/pet/${id}`),
+          apiList<ApiConsulta>("/api/consultas", { params: { pet_id: id } }),
+          apiList<JsonDocumento>("/api/documents", { params: { pet_id: id } }),
+        ]);
+        return { pet, vaccines, treatments, consultas, documents };
+      }),
+    ),
+  ]);
 
-  const [vacinasAll, tratamentosAll, rotinaAll, eventosAll, docsAll] =
-    await Promise.all([
-      fetchJson<JsonVacina[]>("/vacinas"),
-      fetchJson<JsonTratamento[]>("/tratamentos"),
-      fetchJson<JsonEventoRotina[]>("/eventos_rotina"),
-      fetchJson<JsonEventoMedico[]>("/eventos_medicos"),
-      fetchJson<JsonDocumento[]>("/documentos"),
-    ]);
-
-  const vacinas = vacinasAll.filter((v) => petIds.has(nid(v.pet_id)));
-  const tratamentos = tratamentosAll.filter((t) => petIds.has(nid(t.pet_id)));
-  const rotina = rotinaAll.filter((e) => petIds.has(nid(e.pet_id)));
-  const eventos = eventosAll.filter((e) => petIds.has(nid(e.pet_id)));
-  const docs = docsAll.filter((d) => petIds.has(nid(d.pet_id)));
+  const vacinas = bundles.flatMap((b) => b.vaccines);
+  const tratamentos = bundles.flatMap((b) => b.treatments);
+  const docs = bundles.flatMap((b) => b.documents);
+  const consultas = bundles.flatMap((b) => b.consultas);
 
   const petById = new Map(pets.map((p) => [nid(p.id), p]));
   const petName = (pid: string) => petById.get(pid)?.nome ?? "Pet";
@@ -487,12 +534,15 @@ export async function fetchTutorHomeData(tutorId: string): Promise<{
     }
   }
 
-  for (const r of rotina) {
-    if (!isInCurrentWeek(r.data_hora)) continue;
+  for (const r of rotinaAll) {
+    const dataHora = pickStr(r.dataHora, r.data_hora);
+    const petId = pickStr(r.petId, r.pet_id);
+    const tipo = pickStr(r.tipo, r.servico) ?? "Agendamento";
+    if (!dataHora || !isInCurrentWeek(dataHora)) continue;
     alerts.push({
-      id: `rot-${nid(r.id)}`,
-      pet: petName(nid(r.pet_id)),
-      message: `${r.servico} · ${formatDateTimePt(r.data_hora)}`,
+      id: `rot-${nid(r.id ?? petId ?? tipo)}`,
+      pet: petName(nid(petId ?? "")),
+      message: `${tipo} · ${formatDateTimePt(dataHora)}`,
       accent: "blue",
     });
   }
@@ -502,6 +552,7 @@ export async function fetchTutorHomeData(tutorId: string): Promise<{
   const vetRows: VetRow[] = [];
 
   for (const v of vacinas) {
+    if (!v.data_aplicacao) continue;
     const ms = new Date(v.data_aplicacao).getTime();
     vetRows.push({
       id: `vu-vac-${nid(v.id)}`,
@@ -513,40 +564,35 @@ export async function fetchTutorHomeData(tutorId: string): Promise<{
   }
 
   for (const d of docs) {
-    const ms = new Date(d.data_upload).getTime();
+    const upload = String(d.data_upload ?? "");
+    const ms = new Date(upload).getTime();
     vetRows.push({
       id: `vu-doc-${nid(d.id)}`,
       pet: petName(nid(d.pet_id)),
       description: `Documento: ${d.titulo}`,
-      date: formatDatePt(d.data_upload),
+      date: formatDatePt(upload),
       sortMs: Number.isNaN(ms) ? 0 : ms,
     });
   }
 
-  for (const ev of eventos) {
-    if (ev.veterinario_id == null) continue;
-    const ms = new Date(ev.data_evento).getTime();
-    const label =
-      ev.tipo === "consulta"
-        ? "Consulta"
-        : ev.tipo === "cirurgia"
-          ? "Cirurgia"
-          : ev.tipo === "internacao"
-            ? "Internação"
-            : "Registro clínico";
-    const desc = ev.descricao
-      ? `${label}: ${truncate(ev.descricao, 72)}`
-      : `${label} registrada`;
+  for (const c of consultas) {
+    if (c.veterinario_id == null || String(c.veterinario_id).trim() === "") {
+      continue;
+    }
+    const dateSrc = c.criado_em ?? c.data ?? "";
+    const ms = new Date(dateSrc).getTime();
+    const desc = c.motivo
+      ? `Consulta: ${truncate(c.motivo, 72)}`
+      : "Consulta registrada";
     vetRows.push({
-      id: `vu-ev-${nid(ev.id)}`,
-      pet: petName(nid(ev.pet_id)),
+      id: `vu-ev-${nid(c.id)}`,
+      pet: petName(nid(c.pet_id)),
       description: desc,
-      date: formatDatePt(ev.data_evento),
+      date: formatDatePt(dateSrc),
       sortMs: Number.isNaN(ms) ? 0 : ms,
     });
   }
 
-  // Limitar atualizações do veterinário aos últimos 3 meses.
   const threeMonthsAgo = new Date();
   threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
   const threeMonthsAgoMs = threeMonthsAgo.getTime();

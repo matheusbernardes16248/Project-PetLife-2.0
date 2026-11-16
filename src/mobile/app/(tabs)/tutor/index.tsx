@@ -63,7 +63,7 @@ export default function TutorHomeScreen() {
         setMyPets(data.pets);
       } catch {
         setError(
-          "Não foi possível carregar os dados. Verifique o json-server.",
+          "Não foi possível carregar os dados. Verifique se a API está em execução.",
         );
         setFeaturedPet(null);
         setAlerts([]);

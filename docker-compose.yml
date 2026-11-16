@@ -33,6 +33,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       MongoDB__ConnectionString: "mongodb://${MONGO_USER:-petlife}:${MONGO_PASSWORD:-petlife123}@mongo:27017/petlife?authSource=admin"
       MongoDB__DatabaseName: "petlife"
+      FrontendSettings__BaseUrl: "http://localhost:5173"
     ports:
       - "5210:8080"
     networks:
