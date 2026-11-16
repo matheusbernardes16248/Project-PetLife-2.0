@@ -6,14 +6,18 @@ import {
 } from '@/components/pet-form/pet-form-fields';
 import { PetPhotoPicker } from '@/components/pet-form/pet-photo-picker';
 import { UserContext } from '@/contexts/userContext';
-import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
 import { parseIdadeToDataNascimento, parsePesoKg } from '@/lib/petFormParse';
-import { uploadImageToCloudinary } from '@/lib/cloudinary';
+import {
+  createPet,
+  getPetApiErrorMessage,
+  uploadPetPhoto,
+} from '@/lib/petApi';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, Stack } from 'expo-router';
 import { ChevronLeft } from '@/lib/lucide';
 import { useCallback, useContext, useState } from 'react';
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -92,54 +96,43 @@ export default function AddPetScreen() {
     const dataNascimento = parseIdadeToDataNascimento(idade);
     const chip = microchip.trim();
 
-    const body: Record<string, unknown> = {
-      nome: nome.trim(),
-      tutor_id: user?.id,
-      especie: especie.trim(),
-      raca: raca.trim() || null,
-      foto_url: null,
-      criado_at: new Date().toISOString(),
-    };
-    if (pesoKg != null) body.peso_kg = pesoKg;
-    if (dataNascimento) body.data_nascimento = dataNascimento;
-    if (chip.length > 0) body.microchip = chip;
-
-    if (localPhoto) {
-      setUploading(true);
-      try {
-        const { secureUrl } = await uploadImageToCloudinary(localPhoto, {
-          folder: 'petlife/pets',
-        });
-        body.foto_url = secureUrl;
-      } catch {
-        setError(
-          'Não foi possível enviar a foto. Verifique as configurações do Cloudinary e tente novamente.',
-        );
-        setUploading(false);
-        return;
-      }
-      setUploading(false);
-    }
-
     setSaving(true);
     try {
-      const base = getJsonServerBaseUrl();
-      const res = await fetch(`${base}/pets`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+      const created = await createPet({
+        nome: nome.trim(),
+        especie: especie.trim(),
+        raca: raca.trim() || null,
+        peso_kg: pesoKg,
+        data_nascimento: dataNascimento,
+        microchip: chip.length > 0 ? chip : null,
       });
-      if (!res.ok) {
-        const msg = await res.text().catch(() => '');
-        throw new Error(msg || `HTTP ${res.status}`);
+
+      if (localPhoto) {
+        setUploading(true);
+        try {
+          await uploadPetPhoto(created.id, localPhoto);
+        } catch {
+          Alert.alert(
+            "Pet cadastrado",
+            "O pet foi salvo, mas a foto não foi enviada. Você pode adicioná-la ao editar o cadastro.",
+            [{ text: "OK", onPress: () => router.back() }],
+          );
+          return;
+        }
+        setUploading(false);
       }
+
       router.back();
-    } catch {
+    } catch (e) {
       setError(
-        'Não foi possível salvar. Verifique se o json-server está rodando.',
+        getPetApiErrorMessage(
+          e,
+          'Não foi possível salvar o pet. Verifique sua conexão e tente novamente.',
+        ),
       );
     } finally {
       setSaving(false);
+      setUploading(false);
     }
   };
 

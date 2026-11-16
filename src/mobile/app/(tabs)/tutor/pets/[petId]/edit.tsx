@@ -12,10 +12,14 @@ import {
   parsePesoKg,
 } from '@/lib/petFormParse';
 import {
-  fetchTutorPetRow,
-  updateTutorPet,
-} from '@/lib/tutorHomeData';
-import { uploadImageToCloudinary } from '@/lib/cloudinary';
+  getPet,
+  getPetApiErrorMessage,
+  isForbiddenError,
+  isNotFoundError,
+  updatePet,
+  uploadPetPhoto,
+} from '@/lib/petApi';
+import { createNotification } from '@/lib/createNotificationApi';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Bell, ChevronLeft, Heart } from '@/lib/lucide';
@@ -71,11 +75,7 @@ export default function EditPetScreen() {
     setLoading(true);
     setLoadError(false);
     try {
-      const row = await fetchTutorPetRow(resolvedPetId, String(user.id));
-      if (!row) {
-        setLoadError(true);
-        return;
-      }
+      const row = await getPet(resolvedPetId);
       setNome(String(row.nome ?? ""));
       setEspecie(String(row.especie ?? ""));
       setRaca(
@@ -101,7 +101,11 @@ export default function EditPetScreen() {
       const url = row.foto_url?.trim();
       setRemoteFotoUrl(url && url.length > 0 ? url : null);
       setLocalPhoto(null);
-    } catch {
+    } catch (e) {
+      if (isForbiddenError(e) || isNotFoundError(e)) {
+        setLoadError(true);
+        return;
+      }
       setLoadError(true);
     } finally {
       setLoading(false);
@@ -178,47 +182,51 @@ export default function EditPetScreen() {
     }
 
     const chip = microchip.trim();
-    let fotoUrl: string | null = remoteFotoUrl;
-
-    if (localPhoto) {
-      setUploading(true);
-      try {
-        const { secureUrl } = await uploadImageToCloudinary(localPhoto, {
-          folder: "petlife/pets",
-        });
-        fotoUrl = secureUrl;
-      } catch {
-        setError(
-          "Não foi possível enviar a foto. Verifique as configurações do Cloudinary e tente novamente.",
-        );
-        setUploading(false);
-        return;
-      }
-      setUploading(false);
-    }
 
     setSaving(true);
     try {
-      await updateTutorPet(resolvedPetId, String(user.id), {
+      await updatePet(resolvedPetId, {
         nome: nome.trim(),
         especie: especie.trim(),
         raca: raca.trim() ? raca.trim() : null,
         peso_kg: pesoKg,
         data_nascimento: dataNascimento,
         microchip: chip.length > 0 ? chip : null,
-        foto_url: fotoUrl,
-      }).then(() => {
-        setNotifications((prev) => prev + 1);
       });
+
+      if (localPhoto) {
+        setUploading(true);
+        try {
+          await uploadPetPhoto(resolvedPetId, localPhoto);
+        } catch {
+          setError(
+            "Alterações salvas, mas a foto não foi enviada. Tente novamente.",
+          );
+          setUploading(false);
+          setSaving(false);
+          return;
+        }
+        setUploading(false);
+      }
+
+      createNotification(
+        String(user.id),
+        "Edição de pet",
+        `O cadastro do pet ${nome.trim()} foi editado`,
+        "pet",
+      );
+      setNotifications((prev) => prev + 1);
       router.back();
     } catch (e) {
-      const message =
-        e instanceof Error && e.message === "FORBIDDEN"
-          ? "Você não tem permissão para editar este pet."
-          : "Não foi possível salvar. Verifique se o json-server está rodando.";
-      setError(message);
+      setError(
+        getPetApiErrorMessage(
+          e,
+          "Não foi possível salvar o pet. Verifique sua conexão e tente novamente.",
+        ),
+      );
     } finally {
       setSaving(false);
+      setUploading(false);
     }
   };
 

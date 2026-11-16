@@ -16,6 +16,7 @@ import {
 } from "@/constants/theme";
 import { PencilIcon, TrashIcon } from "@/components/icons";
 import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
+import { getPet } from '@/lib/petApi';
 
 const BASE_URL = getJsonServerBaseUrl();
 
@@ -63,9 +64,8 @@ const CalendarioCard = ({
 
   useEffect(() => {
     if (!pet) return;
-    fetch(`${BASE_URL}/pets/${pet}`)
-      .then(r => r.json())
-      .then(data => setPetNome(data?.nome ?? ''))
+    getPet(String(pet))
+      .then((data) => setPetNome(data.nome ?? ''))
       .catch(() => setPetNome(''));
   }, [pet]);
 
