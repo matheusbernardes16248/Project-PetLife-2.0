@@ -1,5 +1,6 @@
 import "@/lib/setup-default-fonts";
 import AuthHandler from "@/components/auth-handler";
+import { AuthProvider } from "@/contexts/authContext";
 import UserProvider from "@/contexts/userContext";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import {
@@ -11,6 +12,7 @@ import {
 import {
   DarkTheme,
   DefaultTheme,
+  NavigationContainer,
   ThemeProvider,
 } from "@react-navigation/native";
 import { Stack } from "expo-router";
@@ -49,31 +51,41 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
       <UserProvider>
-        <NotificationsProvider>
-          <AuthHandler>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" options={{ headerShown: false }} />
-              <Stack.Screen name="login" options={{ headerShown: false }} />
-              <Stack.Screen name="register" options={{ headerShown: false }} />
-              <Stack.Screen
-                name="choose-profile"
-                options={{ headerShown: false }}
-              />
-              <Stack.Screen
-                name="onboarding"
-                options={{ headerShown: false }}
-              />
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              {/*
+        <AuthProvider>
+          <NotificationsProvider>
+            <NavigationContainer>
+              <AuthHandler>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="index" options={{ headerShown: false }} />
+                  <Stack.Screen name="login" options={{ headerShown: false }} />
+                  <Stack.Screen
+                    name="register"
+                    options={{ headerShown: false }}
+                  />
+                  <Stack.Screen
+                    name="choose-profile"
+                    options={{ headerShown: false }}
+                  />
+                  <Stack.Screen
+                    name="onboarding"
+                    options={{ headerShown: false }}
+                  />
+                  <Stack.Screen
+                    name="(tabs)"
+                    options={{ headerShown: false }}
+                  />
+                  {/*
             <Stack.Screen
               name="modal"
               options={{ presentation: "modal", title: "Modal" }}
             />
             */}
-            </Stack>
-            <StatusBar style="auto" />
-          </AuthHandler>
-        </NotificationsProvider>
+                </Stack>
+                <StatusBar style="auto" />
+              </AuthHandler>
+            </NavigationContainer>
+          </NotificationsProvider>
+        </AuthProvider>
       </UserProvider>
     </ThemeProvider>
   );

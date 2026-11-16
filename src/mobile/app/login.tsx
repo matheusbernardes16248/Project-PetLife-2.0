@@ -3,17 +3,19 @@ import GradientBanner from "@/components/gradient-banner";
 import GradientButton from "@/components/gradient-button";
 import { FormInput } from "@/components/ui/input";
 import { Colors, FontFamily, Typography } from "@/constants/theme";
-import { User, UserContext } from "@/contexts/userContext";
-import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
+import { useAuth } from "@/contexts/authContext";
+import { api } from "@/lib/api";
+import type { AuthUser } from "@/lib/authStorage";
+import { isAxiosError } from "axios";
 import { useRouter } from "expo-router";
-import { useContext, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, View, Text } from "react-native";
 
 const MIN_PASSWORD_LEN = 5;
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { setUser } = useContext(UserContext);
+  const { signIn } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,45 +31,10 @@ export default function LoginScreen() {
       </View>
     );
 
-  const login = (data: User) => {
-    if (password !== data.password) {
-      setError("As informações de login que você inseriu estão incorretas.");
-      setLoading(false);
-      return;
-    }
-    const base = getJsonServerBaseUrl();
-    fetch(`${base}/users/${data.id}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        isLoggedIn: true,
-      }),
-    })
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        return res.json();
-      })
-      .then((data) => {
-        setUser(data);
-        const homeUrl = data.perfil === "tutor" ? "/tutor" : "/vet";
-        router.navigate(homeUrl);
-      })
-      .catch(() => {
-        setError(
-          "Não foi possível conectar ao servidor. Verifique se o json-server está rodando.",
-        );
-        setLoading(false);
-      });
-  };
-
-  const handleLogin = () => {
+  const handleLogin = async () => {
     setError(null);
 
-    if (!email) {
+    if (!email.trim()) {
       setError("O email é obrigatório.");
       return;
     }
@@ -77,31 +44,29 @@ export default function LoginScreen() {
     }
 
     setLoading(true);
-    const base = getJsonServerBaseUrl();
-    const q = encodeURIComponent(email);
-    fetch(`${base}/users?email=${q}`)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        return res.json();
-      })
-      .then((data) => {
-        if (data.length > 0) {
-          login(data[0]);
-        } else {
-          setLoading(false);
-          setError(
-            "As informações de login que você inseriu estão incorretas.",
-          );
-        }
-      })
-      .catch(() => {
-        setError(
-          "Não foi possível conectar ao servidor. Verifique se o json-server está rodando.",
-        );
-        setLoading(false);
+    try {
+      const response = await api.post<{
+        token: string;
+        user: AuthUser;
+      }>("/api/users/login", {
+        email: email.trim(),
+        password,
       });
+      await signIn(response.data.token, response.data.user);
+      router.replace(response.data.user.role === "Tutor" ? "/tutor" : "/vet");
+    } catch (requestError: unknown) {
+      const status = isAxiosError(requestError)
+        ? requestError.response?.status
+        : undefined;
+
+      setError(
+        status === 400 || status === 401
+          ? "As informações de login que você inseriu estão incorretas."
+          : "Não foi possível conectar ao servidor. Tente novamente.",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

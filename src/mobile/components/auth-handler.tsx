@@ -1,45 +1,65 @@
-import { User, UserContext } from "@/contexts/userContext";
-import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
+import { useAuth } from "@/contexts/authContext";
+import { api } from "@/lib/api";
+import { getToken, type AuthUser } from "@/lib/authStorage";
 import { useRouter } from "expo-router";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import Logo from "./ui/logo";
 
-interface AuthHandler {
+interface AuthHandlerProps {
   children: React.ReactNode;
 }
 
-const AuthHandler = ({ children }: AuthHandler) => {
+const AuthHandler = ({ children }: AuthHandlerProps) => {
   const router = useRouter();
   const [loading, setLoading] = useState<boolean>(true);
-  const { setUser } = useContext(UserContext);
+  const { signIn } = useAuth();
 
   useEffect(() => {
-    const base = getJsonServerBaseUrl();
-    fetch(`${base}/users`)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+    let active = true;
+
+    const restoreSession = async () => {
+      try {
+        const token = await getToken();
+        if (!token) {
+          return;
         }
-        return res.json();
-      })
-      .then((data) => {
-        const loggedUser = data.find((user: User) => user.isLoggedIn === true);
-        if (loggedUser) {
-          setUser(loggedUser);
-          const homeUrl = loggedUser.perfil === "tutor" ? "/tutor" : "/vet";
-          router.navigate(homeUrl);
-        } else {
-          router.navigate("/");
+
+        const response = await api.get<AuthUser>("/api/users/me");
+        if (!active) {
+          return;
         }
-      })
-      .catch(() => {
-        router.navigate("/");
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, []);
+
+        const user = response.data;
+        await signIn(token, user);
+        if (!active) {
+          return;
+        }
+
+        if (user.hasSelectedRole === false) {
+          router.replace("/choose-profile");
+        } else if (user.role === "Tutor") {
+          router.replace("/tutor");
+        } else if (user.role === "Veterinário") {
+          router.replace("/vet");
+        }
+      } catch (error) {
+        console.error("Não foi possível restaurar a sessão do usuário.", error);
+        if (active) {
+          router.replace("/");
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void restoreSession();
+    return () => {
+      active = false;
+    };
+  }, [router, signIn]);
 
   if (loading)
     return (
