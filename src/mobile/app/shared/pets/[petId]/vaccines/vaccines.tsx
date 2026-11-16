@@ -3,7 +3,7 @@ import React, { useState, useCallback, useContext } from "react";
 import NewVaccineButton from "@/components/new-vaccine-button";
 import VaccineCard from "@/components/vaccine-card";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter, Stack, useLocalSearchParams } from "expo-router";
+import { useRouter, Stack, useLocalSearchParams, useFocusEffect } from "expo-router";
 import {
   Pressable,
   ScrollView,
@@ -26,7 +26,6 @@ import {
 import { ShieldIcon } from "@/components/icons";
 import { deleteVaccine, getVaccinesByPet } from "@/lib/VaccineApi";
 import { getPet } from "@/lib/petApi";
-import { useFocusEffect } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { UserContext } from "@/contexts/userContext";
 

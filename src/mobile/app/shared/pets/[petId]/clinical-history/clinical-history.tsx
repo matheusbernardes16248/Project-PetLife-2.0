@@ -9,8 +9,7 @@ import {
   Modal,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { useLocalSearchParams, useRouter, Stack } from "expo-router";
-import { useFocusEffect } from "@react-navigation/native";
+import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from "expo-router";
 import {
   ArrowLeft,
   Plus,
