@@ -1,9 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { clearAuth, getToken, getUser, saveToken, saveUser } from "./authStorage";
+import { clearAuth, getToken, saveToken } from "./authStorage";
 
 describe("authStorage", () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
+  });
+
+  it("retorna null quando nao ha token salvo", async () => {
+    expect(await getToken()).toBeNull();
   });
 
   it("salva e le o token", async () => {
@@ -11,24 +15,9 @@ describe("authStorage", () => {
     expect(await getToken()).toBe("abc.123");
   });
 
-  it("salva e le o usuario", async () => {
-    const user = {
-      id: "1",
-      name: "Teste",
-      email: "teste@petlife.com",
-      role: "Tutor",
-    };
-    await saveUser(user);
-    expect(await getUser()).toEqual(user);
-  });
-
-  it("clearAuth remove token e usuario", async () => {
+  it("clearAuth remove o token", async () => {
     await saveToken("abc.123");
-    await saveUser({ id: "1", name: "T", email: "t@p.com", role: "Tutor" });
-
     await clearAuth();
-
     expect(await getToken()).toBeNull();
-    expect(await getUser()).toBeNull();
   });
 });
