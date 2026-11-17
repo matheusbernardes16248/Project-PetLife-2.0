@@ -9,7 +9,7 @@ import type { AuthUser } from "@/lib/authStorage";
 import { isAxiosError } from "axios";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View, Text } from "react-native";
+import { ActivityIndicator, StyleSheet, View, Text } from "react-native";
 
 const MIN_PASSWORD_LEN = 5;
 
