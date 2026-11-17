@@ -1,17 +1,17 @@
-import React, { useCallback, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   Platform,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -24,85 +24,89 @@ import {
 import { FormInput } from "@/components/form-input";
 import { HomeHeader } from "@/components/home-header";
 import { Button } from "@/components/ui/button";
-import { UserContext, type User } from "@/contexts/userContext";
-import { parseBirthBrToIso } from "@/lib/tutorCompleteProfileApi";
-import {
-  loadVetCompleteProfile,
-  saveVetCompleteProfile,
-} from "@/lib/vetCompleteProfileApi";
-import { fetchVetProfileScreenData } from "@/lib/vetHomeData";
-import DateTimePicker from "@react-native-community/datetimepicker";
-import { NotificationsContext } from "@/contexts/notificationsContext";
+import { useAuth } from "@/contexts/authContext";
+import { api } from "@/lib/api";
+import type { AuthUser } from "@/lib/authStorage";
 
 export default function ProfileVetScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const isEditing = params.isEditing === "true";
-  const { user, setUser } = useContext(UserContext);
-  const { setNotifications } = useContext(NotificationsContext);
+  const { user, updateUser } = useAuth();
 
-  const [nome, setNome] = useState("");
-  const [birthDateBr, setBirthDateBr] = useState("");
-  const [crmv, setCrmv] = useState("");
-  const [cnpj, setCnpj] = useState("");
-  const [logradouro, setLogradouro] = useState("");
-  const [enderecoId, setEnderecoId] = useState<string | null>(null);
-  const [telefone, setTelefone] = useState("");
+  const userId = user?.id;
+  const userRole = user?.role;
 
-  const [initialLoading, setInitialLoading] = useState(true);
+  const [nome, setNome] = useState(user?.name ?? "");
+  const [crmv, setCrmv] = useState(user?.crmv ?? "");
+  const [logradouro, setLogradouro] = useState(user?.endereço ?? "");
+  const [telefone, setTelefone] = useState(user?.telefone ?? "");
+
   const [saving, setSaving] = useState(false);
-
-  const [showDatePicker, setShowDatePicker] = useState(false);
-  const [dateObj, setDateObj] = useState(new Date());
-
-  const load = useCallback(async () => {
-    if (!user?.id || user.perfil !== "veterinario") {
-      setInitialLoading(false);
-      return;
-    }
-    setInitialLoading(true);
-    try {
-      const [form] = await Promise.all([
-        loadVetCompleteProfile(user.id),
-        fetchVetProfileScreenData(user.id),
-      ]);
-      setNome(form.nome);
-      setBirthDateBr(form.birthDateBr);
-      setCrmv(form.crmv);
-      setCnpj(form.cnpj);
-      setLogradouro(form.logradouro);
-      setEnderecoId(form.enderecoId);
-      setTelefone(form.telefone || "");
-    } catch {
-      Alert.alert(
-        "Erro",
-        "Não foi possível carregar seus dados. Verifique o json-server.",
-      );
-    } finally {
-      setInitialLoading(false);
-    }
-  }, [user?.id, user?.perfil]);
+  const [remoteFotoUrl, setRemoteFotoUrl] = useState<string | null>(
+    user?.imagem ?? null,
+  );
+  const [localPhotoUri, setLocalPhotoUri] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) {
-      router.replace("/");
+    if (!userId) {
+      router.replace("/login");
       return;
     }
-    if (user.perfil !== "veterinario") {
-      router.replace("/tutor");
+    if (userRole !== "Veterinário") {
+      router.replace(userRole === "Tutor" ? "/tutor" : "/choose-profile");
+    }
+  }, [userId, userRole, router]);
+
+  const pickFromLibrary = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        "Permissão",
+        "Permita o acesso às fotos nas configurações do dispositivo.",
+      );
       return;
     }
-    void load();
-  }, [user, load, router]);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (!result.canceled) {
+      setLocalPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const takePhoto = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        "Permissão",
+        "Permita o acesso à câmera nas configurações do dispositivo.",
+      );
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (!result.canceled) {
+      setLocalPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const openPhotoChooser = () => {
+    Alert.alert("Foto de perfil", undefined, [
+      { text: "Tirar foto", onPress: () => void takePhoto() },
+      { text: "Escolher da galeria", onPress: () => void pickFromLibrary() },
+      { text: "Cancelar", style: "cancel" },
+    ]);
+  };
 
   const validate = (): string | null => {
     if (!nome.trim()) return "Informe o nome completo.";
-    if (!birthDateBr.trim()) {
-      return "Informe a data de nascimento (dd/mm/aaaa).";
-    }
-    if (parseBirthBrToIso(birthDateBr) == null) {
-      return "Data inválida. Use o formato dd/mm/aaaa.";
-    }
     if (!crmv.trim()) return "Informe o CRMV.";
 
     const numerosCrmv = crmv.replace(/[^0-9]/g, "");
@@ -119,43 +123,37 @@ export default function ProfileVetScreen() {
       Alert.alert("Campos obrigatórios", err);
       return;
     }
-    if (!user?.id) return;
+    if (!user?.id || user.role !== "Veterinário") return;
 
     setSaving(true);
     try {
-      const { user: updated, enderecoId: nextEid } =
-        await saveVetCompleteProfile(
-          user.id,
+      const payload = new FormData();
+      payload.append("Name", nome.trim());
+      payload.append("Cpf", user.cpf ?? "");
+      payload.append("Crmv", crmv.trim());
+      payload.append("Telefone", telefone.trim());
+      payload.append("Endereço", logradouro.trim());
+      if (localPhotoUri) {
+        payload.append(
+          "Image",
           {
-            nome,
-            birthDateBr,
-            crmv,
-            cnpj,
-            logradouro,
-            telefone,
-          },
-          enderecoId,
-        ).then((data) => {
-          setNotifications((prev) => prev + 1);
-          return data;
-        });
-      setEnderecoId(nextEid);
-      setUser((prev) => {
-        if (prev == null) return prev;
-        const u = updated as {
-          nome?: string;
-          name?: string;
-          email?: string;
-          password?: string;
-        };
-        return {
-          ...prev,
-          ...updated,
-          name: String(u.nome ?? u.name ?? prev.name),
-          email: String(u.email ?? prev.email),
-          password: String(u.password ?? prev.password),
-        } as User;
-      });
+            uri: localPhotoUri,
+            name: "profile.jpg",
+            type: "image/jpeg",
+          } as unknown as Blob,
+        );
+      }
+
+      const response = await api.post<AuthUser>(
+        "/api/users/changeprofile",
+        payload,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+      const updatedUser = { ...user, ...response.data };
+      updateUser(updatedUser);
+      setRemoteFotoUrl(updatedUser.imagem ?? null);
+      setLocalPhotoUri(null);
+
       if (Platform.OS === "web") {
         window.alert("Perfil atualizado! Seus dados foram salvos.");
         if (isEditing) {
@@ -177,31 +175,17 @@ export default function ProfileVetScreen() {
           },
         ]);
       }
-    } catch {
+    } catch (saveError) {
+      console.error(
+        "Não foi possível atualizar o perfil do veterinário.",
+        saveError,
+      );
       Alert.alert(
         "Erro",
-        "Não foi possível salvar. Verifique a data (dd/mm/aaaa) e o json-server.",
+        "Não foi possível atualizar o perfil. Tente novamente.",
       );
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleDateChange = (event: any, selectedDate?: Date) => {
-    if (Platform.OS === "android") {
-      setShowDatePicker(false);
-    }
-
-    if (selectedDate && event.type !== "dismissed") {
-      setDateObj(selectedDate);
-      const dia = String(selectedDate.getDate()).padStart(2, "0");
-      const mes = String(selectedDate.getMonth() + 1).padStart(2, "0");
-      const ano = selectedDate.getFullYear();
-      setBirthDateBr(`${dia}/${mes}/${ano}`);
-    } else {
-      if (Platform.OS === "ios" && event.type === "dismissed") {
-        setShowDatePicker(false);
-      }
     }
   };
 
@@ -223,26 +207,6 @@ export default function ProfileVetScreen() {
     setTelefone(formatted);
   };
 
-  const handleCNPJInput = (text: string) => {
-    const cleaned = text.replace(/\D/g, "").slice(0, 14);
-    let formatted = cleaned;
-
-    if (cleaned.length > 2) {
-      formatted = `${cleaned.slice(0, 2)}.${cleaned.slice(2)}`;
-    }
-    if (cleaned.length > 5) {
-      formatted = `${cleaned.slice(0, 2)}.${cleaned.slice(2, 5)}.${cleaned.slice(5)}`;
-    }
-    if (cleaned.length > 8) {
-      formatted = `${cleaned.slice(0, 2)}.${cleaned.slice(2, 5)}.${cleaned.slice(5, 8)}/${cleaned.slice(8)}`;
-    }
-    if (cleaned.length > 12) {
-      formatted = `${cleaned.slice(0, 2)}.${cleaned.slice(2, 5)}.${cleaned.slice(5, 8)}/${cleaned.slice(8, 12)}-${cleaned.slice(12, 14)}`;
-    }
-
-    setCnpj(formatted);
-  };
-
   const handleCRMVInput = (text: string) => {
     const cleaned = text.replace(/[^a-zA-Z0-9]/g, "");
 
@@ -261,18 +225,8 @@ export default function ProfileVetScreen() {
     setCrmv(formatted);
   };
 
-  if (user?.perfil !== "veterinario") {
+  if (user?.role !== "Veterinário") {
     return null;
-  }
-
-  if (initialLoading) {
-    return (
-      <SafeAreaView style={styles.safe} edges={["top"]}>
-        <View style={styles.loadingWrap}>
-          <ActivityIndicator size="large" color={Colors.info} />
-        </View>
-      </SafeAreaView>
-    );
   }
 
   return (
@@ -296,14 +250,28 @@ export default function ProfileVetScreen() {
           </View>
 
           <View style={styles.photoContainer}>
-            <TouchableOpacity style={styles.photoCircle} activeOpacity={0.85}>
-              <Feather
-                name="camera"
-                size={IconSize.xl + 4}
-                color={Colors.textLight}
-              />
+            <TouchableOpacity
+              style={styles.photoCircle}
+              activeOpacity={0.85}
+              onPress={openPhotoChooser}
+              accessibilityRole="button"
+              accessibilityLabel="Alterar foto de perfil"
+            >
+              {localPhotoUri || remoteFotoUrl ? (
+                <Image
+                  source={{ uri: localPhotoUri ?? remoteFotoUrl ?? undefined }}
+                  style={styles.photoPreview}
+                  contentFit="cover"
+                />
+              ) : (
+                <Feather
+                  name="camera"
+                  size={IconSize.xl + 4}
+                  color={Colors.textLight}
+                />
+              )}
               <View style={styles.cameraBadge}>
-                <Feather name="camera" size={14} color={Colors.textLight} />
+                <Feather name="camera" size={IconSize.sm} color={Colors.white} />
               </View>
             </TouchableOpacity>
             <Text style={styles.photoLabel}>Foto (opcional)</Text>
@@ -315,76 +283,6 @@ export default function ProfileVetScreen() {
             value={nome}
             onChangeText={setNome}
           />
-
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Data de Nascimento *</Text>
-            <View style={styles.dateInput}>
-              <TextInput
-                style={styles.dateTextInput}
-                placeholder="dd/mm/aaaa"
-                placeholderTextColor={Colors.textLight}
-                value={birthDateBr}
-                onChangeText={setBirthDateBr}
-                keyboardType="numbers-and-punctuation"
-                maxLength={10}
-              />
-              {Platform.OS !== "web" && (
-                <TouchableOpacity onPress={() => setShowDatePicker(true)}>
-                  <Feather
-                    name="calendar"
-                    size={IconSize.md}
-                    color={Colors.textLight}
-                  />
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-
-          {/* Calendário atualizado para suportar o iOS corretamente */}
-          {showDatePicker && Platform.OS !== "web" && (
-            <View
-              style={{
-                backgroundColor: "white",
-                borderRadius: 10,
-                padding: 10,
-                marginBottom: 20,
-              }}
-            >
-              <DateTimePicker
-                value={dateObj}
-                mode="date"
-                display={Platform.OS === "ios" ? "inline" : "default"}
-                onChange={handleDateChange}
-                maximumDate={new Date()}
-                themeVariant="light"
-                textColor="#000000"
-              />
-
-              {/* Botão de confirmar exclusivo para o iOS fechar o calendário */}
-              {Platform.OS === "ios" && (
-                <TouchableOpacity
-                  onPress={() => setShowDatePicker(false)}
-                  style={{
-                    marginTop: 10,
-                    alignItems: "center",
-                    paddingVertical: 12,
-                    backgroundColor: Colors.border,
-                    borderRadius: Radius.md,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: Colors.black,
-                      fontWeight: "bold",
-                      fontSize: Typography.md,
-                    }}
-                  >
-                    Confirmar Data
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          )}
 
           <FormInput
             label="CRMV"
@@ -415,14 +313,6 @@ export default function ProfileVetScreen() {
               <Text style={styles.uploadText}>Fazer upload do documento</Text>
             </TouchableOpacity>
           </View>
-
-          <FormInput
-            label="CNPJ (opcional)"
-            placeholder="00.000.000/0000-00"
-            keyboardType="numeric"
-            value={cnpj}
-            onChangeText={handleCNPJInput}
-          />
 
           <FormInput
             label="Telefone"
@@ -457,12 +347,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
   },
   container: { flex: 1, backgroundColor: Colors.white },
-  loadingWrap: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: Spacing.xl,
-  },
   headerTitle: {
     fontSize: Typography.xxl - 2,
     fontWeight: "bold",
@@ -500,6 +384,12 @@ const styles = StyleSheet.create({
     position: "relative",
     borderWidth: 1,
     borderColor: Colors.borderStrong,
+    overflow: "hidden",
+  },
+  photoPreview: {
+    width: 120,
+    height: 120,
+    borderRadius: Radius.pill,
   },
   cameraBadge: {
     position: "absolute",
@@ -525,23 +415,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Colors.black,
     marginBottom: Spacing.xs,
-  },
-  dateInput: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: Colors.border,
-    borderWidth: 1,
-    borderColor: Colors.borderStrong,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.lg,
-    minHeight: 48,
-  },
-  dateTextInput: {
-    flex: 1,
-    fontSize: Typography.md,
-    color: Colors.black,
-    paddingVertical: 12,
   },
   uploadBox: {
     backgroundColor: Colors.white,

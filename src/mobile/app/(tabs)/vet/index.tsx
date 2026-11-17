@@ -18,10 +18,14 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from '@/contexts/authContext';
 
 export default function VetHomeScreen() {
   const router = useRouter();
   const { user } = useContext(UserContext);
+
+  const {user: userNew} = useAuth();
+  console.log(userNew);
 
   const [patients, setPatients] = useState<VetPatientRow[]>([]);
   const [vaccineReminderCount, setVaccineReminderCount] = useState(0);

@@ -3,36 +3,38 @@ import GradientBanner from "@/components/gradient-banner";
 import GradientButton from "@/components/gradient-button";
 import { FormInput } from "@/components/ui/input";
 import { Colors, FontFamily, Typography } from "@/constants/theme";
-import { User, UserContext } from "@/contexts/userContext";
-import api, { getApiBaseUrl } from "@/lib/api";
-import { saveToken, saveUser } from "@/lib/authStorage";
-import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
+import { useAuth } from "@/contexts/authContext";
+import { api } from "@/lib/api";
+import type { AuthUser } from "@/lib/authStorage";
+import { isAxiosError } from "axios";
 import { useRouter } from "expo-router";
-import { useContext, useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, View, Text } from "react-native";
+import { useState } from "react";
+import { StyleSheet, View, Text } from "react-native";
 
 const MIN_PASSWORD_LEN = 5;
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { setUser } = useContext(UserContext);
+  const { signIn } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const goAfterLogin = (url: string) => {
-    Alert.alert("Login realizado", "Você entrou com sucesso.", [
-      { text: "OK", onPress: () => router.replace(url) },
-    ]);
-  };
+  const isLoginDisabled = !email.length || password.length < MIN_PASSWORD_LEN;
+
+  if (loading)
+    return (
+      <View>
+        <Text>...</Text>
+      </View>
+    );
 
   const handleLogin = async () => {
     setError(null);
 
-    const emailTrim = email.trim();
-    if (!emailTrim) {
+    if (!email.trim()) {
       setError("O email é obrigatório.");
       return;
     }
@@ -46,93 +48,25 @@ export default function LoginScreen() {
     }
 
     setLoading(true);
-
     try {
-      // 1. Tenta autenticar na API principal .NET (PetLife.Api)
-      const response = await api.post("/api/users/login", {
-        email: emailTrim,
-        password: password,
+      const response = await api.post<{
+        token: string;
+        user: AuthUser;
+      }>("/api/users/login", {
+        email: email.trim(),
+        password,
       });
-
-      if (response.data?.token && response.data?.user) {
-        const { token, user: userDto } = response.data;
-        await saveToken(token);
-        await saveUser(userDto);
-
-        const roleLower = String(userDto.role || "").toLowerCase();
-        const perfil: "tutor" | "veterinario" = roleLower.includes("vet")
-          ? "veterinario"
-          : "tutor";
-
-        const userContextObj: User = {
-          id: String(userDto.id),
-          name: userDto.name,
-          email: userDto.email || emailTrim,
-          isLoggedIn: true,
-          perfil,
-          password: "",
-        };
-
-        setUser(userContextObj);
-
-        if (userDto.hasSelectedRole === false) {
-          goAfterLogin("/choose-profile");
-        } else {
-          goAfterLogin(perfil === "tutor" ? "/tutor" : "/vet");
-        }
-        return;
-      }
-
-      setError("Não foi possível entrar. Tente novamente.");
-    } catch (err: any) {
-      // Se a API retornou credenciais inválidas (400 ou 401)
-      if (err.response?.status === 400 || err.response?.status === 401) {
-        const message =
-          err.response?.data?.message ||
-          err.response?.data?.Message ||
-          "E-mail ou senha incorretos.";
-        setError(message);
-        return;
-      }
-
-      // Se falhou por erro de conexão (ex.: backend .NET offline), tenta fallback para o json-server legado
-      try {
-        const base = getJsonServerBaseUrl();
-        const q = encodeURIComponent(emailTrim);
-        const res = await fetch(`${base}/users?email=${q}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            const foundUser = data[0];
-            if (foundUser.password === password) {
-              await fetch(`${base}/users/${foundUser.id}`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ isLoggedIn: true }),
-              }).catch(() => {});
-
-              await saveUser({
-                id: String(foundUser.id),
-                name: foundUser.name || foundUser.nome,
-                email: foundUser.email,
-                role: foundUser.perfil === "veterinario" ? "Veterinário" : "Tutor",
-              });
-
-              setUser(foundUser);
-              goAfterLogin(foundUser.perfil === "tutor" ? "/tutor" : "/vet");
-              return;
-            }
-
-            setError("As informações de login que você inseriu estão incorretas.");
-            return;
-          }
-        }
-      } catch {
-        // Ignora erro do fallback
-      }
+      await signIn(response.data.token, response.data.user);
+      router.replace(response.data.user.role === "Tutor" ? "/tutor" : "/vet");
+    } catch (requestError: unknown) {
+      const status = isAxiosError(requestError)
+        ? requestError.response?.status
+        : undefined;
 
       setError(
-        `Não foi possível conectar ao servidor. Verifique se o backend está em execução. Tentativa em ${getApiBaseUrl()}.`,
+        status === 400 || status === 401
+          ? "As informações de login que você inseriu estão incorretas."
+          : "Não foi possível conectar ao servidor. Tente novamente.",
       );
     } finally {
       setLoading(false);

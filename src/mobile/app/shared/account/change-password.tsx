@@ -7,66 +7,71 @@ import {
   Typography,
   Radius,
 } from "@/constants/theme";
-import { UserContext } from "@/contexts/userContext";
-import { ChangePassword } from "@/lib/changePasswordApi";
+import { useAuth } from "@/contexts/authContext";
+import { api } from "@/lib/api";
+import { isAxiosError } from "axios";
 import { useRouter } from "expo-router";
-import { Dispatch, SetStateAction, useContext, useState } from "react";
+import { Dispatch, SetStateAction, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { AsteriskIcon } from "@/components/icons";
 import GoBackButton from "@/components/go-back-button";
-import { NotificationsContext } from "@/contexts/notificationsContext";
 
 const MIN_PASSWORD_LEN = 5;
 
 const ChangePasswordScreen = () => {
   const [loading, setLoading] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setnewPassword] = useState("");
-  const [newPasswordConfirmation, setnewPasswordConfirmation] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newPasswordConfirmation, setNewPasswordConfirmation] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  const { user, setUser } = useContext(UserContext);
-  const { setNotifications } = useContext(NotificationsContext);
+  const { user } = useAuth();
   const router = useRouter();
 
   const navigateUrl =
-    user?.perfil === "tutor" ? "/tutor/profile" : "/vet/profile";
+    user?.role === "Tutor" ? "/tutor/profile" : "/vet/profile";
 
-  const updateUserContext = (password: string) => {
-    setUser((prevUser) => prevUser && { ...prevUser, password });
-    setNotifications((prev) => prev + 1);
-    setDone(true);
-    setLoading(false);
-  };
-
-  const handleSubmit = () => {
-    setLoading(true);
+  const handleSubmit = async () => {
     setError(null);
-    if (user?.password !== currentPassword) {
-      setError("Senha atual incorreta");
-      setLoading(false);
+    if (!currentPassword) {
+      setError("Informe sua senha atual.");
       return;
     }
     if (newPassword.length < MIN_PASSWORD_LEN) {
       setError(
         `A nova senha deve ter pelo menos ${MIN_PASSWORD_LEN} caracteres.`,
       );
-      setLoading(false);
       return;
     }
     if (newPassword !== newPasswordConfirmation) {
-      setError("Nova senha não confirma");
-      setLoading(false);
+      setError("A nova senha e a confirmação não coincidem.");
       return;
     }
-    if (newPassword === user?.password) {
-      setError("A nova senha não pode ser igual a senha antiga");
-      setLoading(false);
+    if (newPassword === currentPassword) {
+      setError("A nova senha não pode ser igual à senha atual.");
       return;
     }
-    ChangePassword(user?.id, newPassword, updateUserContext);
+
+    setLoading(true);
+    try {
+      await api.post("/api/users/changepassword", {
+        CurrentPassword: currentPassword,
+        NewPassword: newPassword,
+        ConfirmPassword: newPasswordConfirmation,
+      });
+      setDone(true);
+    } catch (requestError: unknown) {
+      console.error("Não foi possível alterar a senha.", requestError);
+      setError(
+        isAxiosError(requestError) && requestError.response?.status === 401
+          ? "Senha atual incorreta."
+          : "Não foi possível alterar a senha. Verifique os dados e tente novamente.",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (loading) return <Text style={styles.loading}>...</Text>;
@@ -96,9 +101,11 @@ const ChangePasswordScreen = () => {
         newPassword={newPassword}
         newPasswordConfirmation={newPasswordConfirmation}
         setCurrentPassword={setCurrentPassword}
-        setnewPassword={setnewPassword}
-        setnewPasswordConfirmation={setnewPasswordConfirmation}
-        handleSubmit={done ? () => router.navigate(navigateUrl) : handleSubmit}
+        setNewPassword={setNewPassword}
+        setNewPasswordConfirmation={setNewPasswordConfirmation}
+        handleSubmit={
+          done ? () => router.navigate(navigateUrl) : () => void handleSubmit()
+        }
         buttonText={done ? "Retornar para o perfil" : "Redefinir"}
         hideInputs={done}
       />
@@ -108,15 +115,15 @@ const ChangePasswordScreen = () => {
 
 export default ChangePasswordScreen;
 
-interface ChangePasswordForm {
+interface ChangePasswordFormProps {
   requireCurrent: boolean;
   currentPassword?: string;
   newPassword: string;
   buttonText: string;
   newPasswordConfirmation: string;
   setCurrentPassword?: Dispatch<SetStateAction<string>>;
-  setnewPassword: Dispatch<SetStateAction<string>>;
-  setnewPasswordConfirmation: Dispatch<SetStateAction<string>>;
+  setNewPassword: Dispatch<SetStateAction<string>>;
+  setNewPasswordConfirmation: Dispatch<SetStateAction<string>>;
   handleSubmit: () => void;
   hideInputs?: boolean;
 }
@@ -127,12 +134,12 @@ const ChangePasswordForm = ({
   newPassword,
   newPasswordConfirmation,
   setCurrentPassword,
-  setnewPassword,
-  setnewPasswordConfirmation,
+  setNewPassword,
+  setNewPasswordConfirmation,
   handleSubmit,
   buttonText,
   hideInputs = false,
-}: ChangePasswordForm) => {
+}: ChangePasswordFormProps) => {
   return (
     <View>
       {requireCurrent && !hideInputs && (
@@ -150,7 +157,7 @@ const ChangePasswordForm = ({
             placeholder="******"
             label="Nova senha"
             value={newPassword}
-            onChangeText={setnewPassword}
+            onChangeText={setNewPassword}
             secureTextEntry={true}
           />
           <FormInput
@@ -158,7 +165,7 @@ const ChangePasswordForm = ({
             placeholder="******"
             label="Confirmação"
             value={newPasswordConfirmation}
-            onChangeText={setnewPasswordConfirmation}
+            onChangeText={setNewPasswordConfirmation}
           />
         </>
       )}

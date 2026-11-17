@@ -56,7 +56,17 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    if (error.response?.status === 401) {
+    const responseBody = error.response?.data;
+    const responseMessage =
+      typeof responseBody === "object" && responseBody !== null
+        ? (responseBody as Record<string, unknown>).message ??
+          (responseBody as Record<string, unknown>).Message
+        : undefined;
+    const isIncorrectCurrentPassword =
+      error.config?.url?.endsWith("/api/users/changepassword") &&
+      responseMessage === "Senha atual incorreta.";
+
+    if (error.response?.status === 401 && !isIncorrectCurrentPassword) {
       await clearAuth();
       onUnauthorized?.();
     }
