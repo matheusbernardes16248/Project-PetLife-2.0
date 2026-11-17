@@ -7,8 +7,10 @@ import {
   ScrollView,
   TouchableOpacity,
 } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -46,6 +48,7 @@ export default function ProfileScreen() {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [localPhotoUri, setLocalPhotoUri] = useState<string | null>(null);
   const [form, setForm] = useState<ProfileForm>({
     name: "",
     cpf: "",
@@ -54,6 +57,7 @@ export default function ProfileScreen() {
   });
 
   const startEditing = () => {
+    setLocalPhotoUri(null);
     setForm({
       name: user?.name ?? "",
       cpf: user?.cpf ?? "",
@@ -61,6 +65,53 @@ export default function ProfileScreen() {
       address: user?.endereço ?? "",
     });
     setIsEditing(true);
+  };
+
+  const pickFromLibrary = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        "Permissão",
+        "Permita o acesso às fotos nas configurações do dispositivo.",
+      );
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (!result.canceled) {
+      setLocalPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const takePhoto = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        "Permissão",
+        "Permita o acesso à câmera nas configurações do dispositivo.",
+      );
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (!result.canceled) {
+      setLocalPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const openPhotoChooser = () => {
+    Alert.alert("Foto de perfil", undefined, [
+      { text: "Tirar foto", onPress: () => void takePhoto() },
+      { text: "Escolher da galeria", onPress: () => void pickFromLibrary() },
+      { text: "Cancelar", style: "cancel" },
+    ]);
   };
 
   const handleSaveProfile = async () => {
@@ -83,6 +134,16 @@ export default function ProfileScreen() {
     payload.append("Crmv", user.crmv ?? "");
     payload.append("Telefone", phone);
     payload.append("Endereço", address);
+    if (localPhotoUri) {
+      payload.append(
+        "Image",
+        {
+          uri: localPhotoUri,
+          name: "profile.jpg",
+          type: "image/jpeg",
+        } as unknown as Blob,
+      );
+    }
 
     setSaving(true);
     try {
@@ -92,6 +153,7 @@ export default function ProfileScreen() {
         { headers: { "Content-Type": "multipart/form-data" } },
       );
       updateUser({ ...user, ...response.data });
+      setLocalPhotoUri(null);
       setIsEditing(false);
       Alert.alert("Perfil atualizado", "Seus dados foram salvos.");
     } catch (error) {
@@ -139,17 +201,33 @@ export default function ProfileScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.userCard}
           >
-            <View style={styles.userIconCircle}>
-              {user?.imagem ? (
+            <TouchableOpacity
+              style={styles.userIconCircle}
+              onPress={openPhotoChooser}
+              disabled={!isEditing || saving}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Alterar foto de perfil"
+            >
+              {localPhotoUri || user?.imagem ? (
                 <Image
-                  source={{ uri: user.imagem }}
+                  source={{ uri: localPhotoUri ?? user?.imagem ?? undefined }}
                   style={styles.userAvatarImage}
                   contentFit="cover"
                 />
               ) : (
                 <User size={IconSize.xl * 1.5} color={Colors.textLight} />
               )}
-            </View>
+              {isEditing && (
+                <View style={styles.photoEditBadge}>
+                  <Feather
+                    name="camera"
+                    size={IconSize.xs}
+                    color={Colors.white}
+                  />
+                </View>
+              )}
+            </TouchableOpacity>
             <Text style={styles.userName} numberOfLines={2}>
               {user?.name || "—"}
             </Text>
@@ -211,7 +289,10 @@ export default function ProfileScreen() {
                     title="Cancelar"
                     variant="outline"
                     disabled={saving}
-                    onPress={() => setIsEditing(false)}
+                    onPress={() => {
+                      setLocalPhotoUri(null);
+                      setIsEditing(false);
+                    }}
                   />
                 </>
               ) : (
@@ -369,11 +450,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
+    position: "relative",
   },
   userAvatarImage: {
     width: 64,
     height: 64,
     borderRadius: 32,
+  },
+  photoEditBadge: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 24,
+    height: 24,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.orangeMedium,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: Colors.white,
   },
   userName: {
     flex: 1,
