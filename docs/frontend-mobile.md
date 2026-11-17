@@ -23,19 +23,20 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 - **Autoria Git**: Indica se há commits desse estudante nos arquivos da tarefa.
 
 **Atividades Semanais desta Etapa** (ver [Cronograma do Semestre](contexto.md#-cronograma-do-semestre-semana--periodo)):
+
 - `ATV4.1` — Desenvolvimento de Funcionalidades - Mobile (Semanas 14 a 16)
 - `ATV4.2` — Testes - Front-End Mobile (Semana 17)
 
-| Rubrica Curricular | ID Tarefa | Atividade Semanal | Descrição Detalhada da Tarefa | Estudante Responsável | GitHub Username | Status de Entrega | Evidência/Seção Temática | Autoria Git |
-| :---: | :---: | :---: | :--- | :--- | :---: | :---: | :--- | :---: |
-| **H38b** | `T4.1` | `ATV4.1` | Configuração Inicial e Estrutura do App (Expo, Flutter CLI, etc.) | [Nome do Aluno 1] | `username1` | `⌛ Não Iniciado` | [Instalação/README](src/mobile/README.md) | [ ] |
-| **H38b** | `T4.2` | `ATV4.1` | Desenvolvimento da Navegação Nativa (Tabs, Drawer, Stack) | [Nome do Aluno 2] | `username2` | `⌛ Não Iniciado` | [Seção 2.1](#21-telas-desenvolvidas-e-fluxos-de-gestos) | [ ] |
-| **H38b** | `T4.3` | `ATV4.1` | Implementação das Interfaces de Usuário Principais do App | [Nome do Aluno 3] | `username3` | `⌛ Não Iniciado` | [Seção 2.1](#21-telas-desenvolvidas-e-fluxos-de-gestos) | [ ] |
-| **H38b** | `T4.4` | `ATV4.1` | Integração com Recursos Físicos (GPS, Câmera, Local Storage) | [Nome do Aluno 4] | `username4` | `⌛ Não Iniciado` | [Seção 2.2](#22-integracao-de-hardware-e-recursos-nativos) | [ ] |
-| **H35b** | `T4.5` | `ATV4.1` | Sincronismo Remoto das Rota de APIs no Mobile (Axios, Offline-First)| [Nome do Aluno 5] | `username5` | `⌛ Não Iniciado` | [Seção 3.2](#32-servico-de-integracao-de-rede) | [ ] |
-| **H38c** | `T4.6` | `ATV4.2` | Desenvolvimento de Testes Móveis de Componentes ou Usabilidade | [Nome do Aluno 6] | `username6` | `⌛ Não Iniciado` | [Seção 4.1](#41-suite-de-testes-mobile) | [ ] |
-| **H35c** | `T4.7` | `ATV4.1` | Proposta de Pipeline de Build Móvel e Provisionamento | [Nome do Aluno 1] | `username1` | `⌛ Não Iniciado` | [Seção 5.1](#51-proposta-de-pipeline-de-build-e-empacotamento-nativo) | [ ] |
-| **H38c** | `T4.8` | `ATV4.2` | Roteiro de Emulação e Instruções de Execução Local do App | [Nome do Aluno 5] | `username5` | `⌛ Não Iniciado` | [Seção 5.2](#52-disponibilizacao-de-ambiente-de-teste-e-emulacao-local) | [ ] |
+| Rubrica Curricular | ID Tarefa | Atividade Semanal | Descrição Detalhada da Tarefa                                        | Estudante Responsável | GitHub Username | Status de Entrega | Evidência/Seção Temática                                                | Autoria Git |
+| :----------------: | :-------: | :---------------: | :------------------------------------------------------------------- | :-------------------- | :-------------: | :---------------: | :---------------------------------------------------------------------- | :---------: |
+|      **H38b**      |  `T4.1`   |     `ATV4.1`      | Configuração Inicial e Estrutura do App (Expo, Flutter CLI, etc.)    | [Nome do Aluno 1]     |   `username1`   | `⌛ Não Iniciado` | [Instalação/README](src/mobile/README.md)                               |     [ ]     |
+|      **H38b**      |  `T4.2`   |     `ATV4.1`      | Desenvolvimento da Navegação Nativa (Tabs, Drawer, Stack)            | [Nome do Aluno 2]     |   `username2`   | `⌛ Não Iniciado` | [Seção 2.1](#21-telas-desenvolvidas-e-fluxos-de-gestos)                 |     [ ]     |
+|      **H38b**      |  `T4.3`   |     `ATV4.1`      | Implementação das Interfaces de Usuário Principais do App            | [Nome do Aluno 3]     |   `username3`   | `⌛ Não Iniciado` | [Seção 2.1](#21-telas-desenvolvidas-e-fluxos-de-gestos)                 |     [ ]     |
+|      **H38b**      |  `T4.4`   |     `ATV4.1`      | Integração com Recursos Físicos (GPS, Câmera, Local Storage)         | [Nome do Aluno 4]     |   `username4`   | `⌛ Não Iniciado` | [Seção 2.2](#22-integracao-de-hardware-e-recursos-nativos)              |     [ ]     |
+|      **H35b**      |  `T4.5`   |     `ATV4.1`      | Sincronismo Remoto das Rota de APIs no Mobile (Axios, Offline-First) | [Nome do Aluno 5]     |   `username5`   | `⌛ Não Iniciado` | [Seção 3.2](#32-servico-de-integracao-de-rede)                          |     [ ]     |
+|      **H38c**      |  `T4.6`   |     `ATV4.2`      | Desenvolvimento de Testes Móveis de Componentes ou Usabilidade       | [Nome do Aluno 6]     |   `username6`   | `⌛ Não Iniciado` | [Seção 4.1](#41-suite-de-testes-mobile)                                 |     [ ]     |
+|      **H35c**      |  `T4.7`   |     `ATV4.1`      | Proposta de Pipeline de Build Móvel e Provisionamento                | [Nome do Aluno 1]     |   `username1`   | `⌛ Não Iniciado` | [Seção 5.1](#51-proposta-de-pipeline-de-build-e-empacotamento-nativo)   |     [ ]     |
+|      **H38c**      |  `T4.8`   |     `ATV4.2`      | Roteiro de Emulação e Instruções de Execução Local do App            | [Nome do Aluno 5]     |   `username5`   | `⌛ Não Iniciado` | [Seção 5.2](#52-disponibilizacao-de-ambiente-de-teste-e-emulacao-local) |     [ ]     |
 
 ---
 
@@ -47,7 +48,7 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 
 # 2. Desenvolvimento de Telas e Sensores Móveis
 
-*(Esta seção atende diretamente à rubrica **H38b**)*
+_(Esta seção atende diretamente à rubrica **H38b**)_
 
 Abaixo detalhe como as interfaces visuais e os comportamentos nativos físicos foram implementados nos diretórios de código em [src/mobile/](src/mobile/).
 
@@ -55,23 +56,47 @@ Abaixo detalhe como as interfaces visuais e os comportamentos nativos físicos f
 
 Descreva as telas desenvolvidas e como o encadeamento de fluxo de gestos foi construído na prática.
 
-*   **Página 1: Login / Autenticação Móvel**: [Explique o funcionamento da tela, indicando os campos de controle e o que ocorre quando há a submissão de dados.]
-*   **Página 2: Visualizador Operacional com Mapa / GPS**: ...
+- **Página 1: Login / Autenticação Móvel**: [Explique o funcionamento da tela, indicando os campos de controle e o que ocorre quando há a submissão de dados.]
+- **Página 2: Visualizador Operacional com Mapa / GPS**: ...
 
-*Insira ou anexe Screenshots funcionais do aplicativo rodando em um emulador ou aparelho real:*
+_Insira ou anexe Screenshots funcionais do aplicativo rodando em um emulador ou aparelho real:_
+
 ```
 [Insira aqui fotos/capturas do app móvel para evidência física de telas e transições]
 ```
 
 ## 2.2. Integração de Hardware e Recursos Nativos
 
-[Descreva de forma detalhada de que maneira o aplicativo faz uso ou integra componentes físicos do smartphone. Explique a lógica de códigos para ler dados de: Geolocalização/GPS (como rastreio em tempo real), Câmera/Leitor de código de barras, Armazenamento local leve para modo offline (AsyncStorage, SQLite) ou notificações push.]
+O aplicativo PetLife integra recursos nativos e componentes de hardware do smartphone para enriquecer a experiência do usuário e fornecer respostas sensoriais e operacionais instantâneas:
+
+### 1. Atuador de Vibração e Feedback Háptico (Vibration / Haptic Engine)
+
+- **Objetivo e Comportamento**: Ao receber uma nova notificação (seja gerada por ações na aplicação como compartilhamentos, lembretes de vacinas ou detectada via sincronização periódica de segundo plano), o aplicativo aciona fisicamente o motor de vibração do smartphone para alertar o usuário.
+- **Componentes e Módulos Nativos**:
+  - `react-native.Vibration`: Aciona a API nativa do sistema operacional (`android.os.Vibrator` no Android). No Android, é emitido um padrão de vibração em duplo pulso (`[0, 350, 150, 350]` ms), padrão reconhecido para notificações móveis.
+  - `expo-haptics`: No iOS, complementa o acionamento do _Taptic Engine_ por meio de `Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)`.
+  - Módulo centralizado em [`src/mobile/lib/vibration.ts`](../src/mobile/lib/vibration.ts) com mecanismo de _debounce_ para evitar pulsos duplicados em rajadas de notificações.
+- **Detecção e Ciclo de Vida**:
+  - [`src/mobile/contexts/notificationsContext.tsx`](../src/mobile/contexts/notificationsContext.tsx): Monitora o volume de notificações não lidas e executa polling periódico (a cada 10s) e revalidação ao retornar para o primeiro plano (`AppState.addEventListener('change')`). Ao detectar acréscimo de notificações não lidas, a vibração física é disparada.
+  - [`src/mobile/lib/createNotificationApi.ts`](../src/mobile/lib/createNotificationApi.ts): Ao persistir notificações diretamente direcionadas ao usuário logado, aciona a vibração imediata.
+- **Permissões Nativas**:
+  - Declarado explicitamente em [`src/mobile/app.json`](../src/mobile/app.json) sob `"android.permissions"` com `android.permission.VIBRATE`.
+
+### 2. Câmera e Leitor de QR Code
+
+- **Objetivo e Comportamento**: Permite a leitura ótica de códigos QR gerados para compartilhamento de prontuários entre tutores e médicos veterinários.
+- **Módulo Nativo**: `expo-camera` configurado com permissão de uso de câmera e leitor de código de barras (`barcodeScannerEnabled: true`).
+
+### 3. Armazenamento Local Seguro (AsyncStorage)
+
+- **Objetivo e Comportamento**: Armazenamento leve em memória não volátil no dispositivo para manter persistência de sessão e tokens de acesso (`petlife_token` e `petlife_user`).
+- **Módulo Nativo**: `@react-native-async-storage/async-storage` integrado via [`src/mobile/lib/authStorage.ts`](../src/mobile/lib/authStorage.ts).
 
 ---
 
 # 3. Conectividade e Integração de Dados Móveis
 
-*(Esta seção atende diretamente à rubrica **H35b**)*
+_(Esta seção atende diretamente à rubrica **H35b**)_
 
 ## 3.1. Arquitetura de Comunicação Síncrona / Assíncrona
 
@@ -80,7 +105,7 @@ sequenceDiagram
     participant Mobile as App Mobile (Celular)
     participant localDB as SQLite / AsyncStorage
     participant Backend as API Gateway (Backend)
-    
+
     Mobile->>localDB: Consulta dados salvos offline
     Mobile->>Backend: Envia requisição com dados locais (POST /api/v1/sync)
     alt Sem Conexão de Rede
@@ -100,7 +125,7 @@ sequenceDiagram
 
 # 4. Estratégia e Relatório de Testes Móveis
 
-*(Esta seção atende diretamente à rubrica **H38c**)*
+_(Esta seção atende diretamente à rubrica **H38c**)_
 
 [Explique a abordagem de testes focados na usabilidade móvel. Se houveram testes automatizados de componentes ou testes dinâmicos de renderização física, detalhe localmente.]
 
@@ -111,16 +136,16 @@ sequenceDiagram
 
 ### Tabela de Cobertura de Testes Mobile:
 
-| Tela / Módulo Móvel | Tipo de Teste (Unitário/Instumentado) | Comportamento Validado | Status da Suíte |
-| :--- | :--- | :--- | :---: |
-| **Sincronizador Offline** | Unitário | Gravação em cache local e leitura com dados mocado | ✔️ Passou |
-| **Tela de Login** | Automatizado de Componente | Renderização de inputs na tela e clique do botão | ✔️ Passou |
+| Tela / Módulo Móvel       | Tipo de Teste (Unitário/Instumentado) | Comportamento Validado                             | Status da Suíte |
+| :------------------------ | :------------------------------------ | :------------------------------------------------- | :-------------: |
+| **Sincronizador Offline** | Unitário                              | Gravação em cache local e leitura com dados mocado |    ✔️ Passou    |
+| **Tela de Login**         | Automatizado de Componente            | Renderização de inputs na tela e clique do botão   |    ✔️ Passou    |
 
 ---
 
 # 5. Instruções de Implantação e DevOps Móvel
 
-*(Esta seção atende diretamente à rubrica **H35c**)*
+_(Esta seção atende diretamente à rubrica **H35c**)_
 
 Abaixo detalhe conceitualmente como o aplicativo móvel é empacotado e disponibilizado para testes locais. **Nota:** Não há cobrança de envio do aplicativo móvel para lojas reais (App Store / Google Play); a avaliação baseia-se na proposta teórica de automação de builds e nas instruções de execução local/emulação.
 
@@ -143,7 +168,6 @@ Abaixo detalhe conceitualmente como o aplicativo móvel é empacotado e disponib
 
 [Registre os livros, manuais ou diretrizes de design móvel utilizados (ex: Material Design da Google ou Human Interface Guidelines da Apple).]
 
-1. **GOOGLE**. *Material Design Guidelines*. Disponível em: <https://m3.material.io/>.
-2. **APPLE**. *Human Interface Guidelines*. Disponível em: <https://developer.apple.com/design/human-interface-guidelines/>.
+1. **GOOGLE**. _Material Design Guidelines_. Disponível em: <https://m3.material.io/>.
+2. **APPLE**. _Human Interface Guidelines_. Disponível em: <https://developer.apple.com/design/human-interface-guidelines/>.
 3. [Adicione referências de manuais e documentações oficiais das tecnologias híbridas ou nativas aplicadas].
-

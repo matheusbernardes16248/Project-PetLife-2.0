@@ -55,7 +55,7 @@ export function MyPetsSection({
           accessibilityLabel={`Abrir perfil de ${pet.name}`}
         >
           <Image
-            source={pet.image}
+            source={pet.image as any}
             style={styles.petThumb}
             contentFit="cover"
           />

@@ -1,5 +1,7 @@
 import { getJsonServerBaseUrl } from "./jsonServerBaseUrl";
 import * as Crypto from "expo-crypto";
+import { triggerNotificationVibration } from "./vibration";
+import { getUser } from "./authStorage";
 
 export const createNotification = (
   id: string,
@@ -31,7 +33,17 @@ export const createNotification = (
       }
       return res.json();
     })
-    .then(() => {
+    .then(async () => {
+      // Se a notificação foi emitida para o usuário conectado neste dispositivo,
+      // aciona a vibração física do smartphone
+      try {
+        const currentUser = await getUser();
+        if (currentUser?.id && String(currentUser.id) === String(id)) {
+          triggerNotificationVibration();
+        }
+      } catch {
+        // ignora erro ao consultar usuário
+      }
       callback?.();
     });
 };

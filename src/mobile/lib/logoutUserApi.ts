@@ -1,22 +1,26 @@
 import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
+import { clearAuth } from "@/lib/authStorage";
 
-export const logout = (handleLogout: () => void, id?: string,): void => {
+export const logout = (handleLogout: () => void, id?: string): void => {
+  // Limpa a sessão local persistida (JWT e dados de usuário)
+  clearAuth().catch(() => {});
+
   const base = getJsonServerBaseUrl();
-
-  fetch(`${base}/users/${id}`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      isLoggedIn: false,
-    }),
-  }).then((res) => {
-    if (res.ok) {
-      handleLogout();
-    }
-    else {
-        throw new Error(`HTTP ${res.status}`);
-    }
-  });
+  if (id) {
+    fetch(`${base}/users/${id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        isLoggedIn: false,
+      }),
+    })
+      .catch(() => {})
+      .finally(() => {
+        handleLogout();
+      });
+  } else {
+    handleLogout();
+  }
 };

@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { HomeHeader } from "@/components/home-header";
 import { UserContext } from '@/contexts/userContext';
 import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
+import { listPets } from '@/lib/petApi';
 
 import {
   Colors,
@@ -89,11 +90,12 @@ export default function MonthlyCalendarScreen() {
         .then(setEventos)
         .catch(() => {});
 
-      fetch(`${base}/pets?tutor_id=${user.id}`)
-        .then((r) => r.json())
+      listPets()
         .then((pets) => {
           const map: Record<string, string> = {};
-          pets.forEach((p: any) => { map[p.id] = p.nome; });
+          pets.forEach((p) => {
+            map[p.id] = p.nome;
+          });
           setPetsMap(map);
         })
         .catch(() => {});

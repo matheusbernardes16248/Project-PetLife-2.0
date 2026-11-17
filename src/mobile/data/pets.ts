@@ -20,7 +20,7 @@ export type PetProfile = MyPetItem & {
   routineNote: string;
   nextVaccineLine: string;
   medicationLine: string;
-  /** Preenchido a partir do JSON Server (ex.: tela do veterinário). */
+  /** Preenchido a partir da API .NET (ex.: tela do veterinário). */
   vaccineList?: ReadonlyArray<{
     name: string;
     date: string;
@@ -28,6 +28,6 @@ export type PetProfile = MyPetItem & {
   }>;
   /** Vacinas com alerta de reforço para este pet. */
   vaccineReminderCount?: number;
-  /** Quantidade de registros no diário (JSON Server). */
+  /** Quantidade de registros no diário. */
   diaryEntryCount?: number;
 };

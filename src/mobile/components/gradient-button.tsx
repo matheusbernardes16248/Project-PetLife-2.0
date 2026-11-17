@@ -21,7 +21,10 @@ const GradientButton = ({disabled = false, text, handlePress}: GradientButton) =
             start={{x: 0, y: 0}}
             end={{ x: 1.5, y: 2 }}
             locations={[0.01, 0.5]}>
-            <Pressable disabled={disabled} onPress={handlePress}>
+            <Pressable
+                disabled={disabled}
+                onPress={handlePress}
+                style={styles.pressable}>
                 <ThemedText lightColor='white'>{text}</ThemedText>
             </Pressable>
         </LinearGradient>
@@ -35,6 +38,12 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         color: 'white'
+    },
+    pressable: {
+        flex: 1,
+        width: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
     },
 })
 

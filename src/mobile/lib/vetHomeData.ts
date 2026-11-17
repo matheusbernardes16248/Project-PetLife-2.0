@@ -1,3 +1,4 @@
+import api from "@/lib/api";
 import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
 import { loadVetEnderecoTrabalho } from "@/lib/vetCompleteProfileApi";
 import type { ImageSource } from "expo-image";
@@ -7,23 +8,6 @@ type JsonCompartilhamento = {
   id: string | number;
   pet_id: string | number;
   veterinario_id: string | number;
-};
-
-type JsonPet = {
-  id: string | number;
-  tutor_id: string | number;
-  nome: string;
-  peso_kg?: number | null;
-  data_nascimento?: string | null;
-  especie: string;
-  raca?: string | null;
-  foto_url?: string | null;
-};
-
-type JsonUser = {
-  id?: string | number;
-  nome?: string;
-  name?: string;
 };
 
 type JsonVetUserRow = {
@@ -195,68 +179,59 @@ export async function fetchVetProfileScreenData(
   };
 }
 
+type ApiSharedPet = {
+  id: string | number;
+  nome: string;
+  especie: string;
+  raca?: string | null;
+  peso_kg?: number | null;
+  data_nascimento?: string | null;
+  foto_url?: string | null;
+  tutor_nome?: string | null;
+};
+
+function asArray<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
+}
+
 /** Pacientes com prontuário compartilhado com o veterinário + contagem de alertas de vacina. */
-export async function fetchVetHomeData(vetId: string): Promise<VetHomeData> {
-  const shares = await loadSharesForVet(vetId);
-  const petIdSet = new Set<string>();
-  for (const s of shares) {
-    petIdSet.add(String(s.pet_id));
-  }
-  const petIds = [...petIdSet];
+export async function fetchVetHomeData(_vetId: string): Promise<VetHomeData> {
+  const petsRes = await api.get<unknown>("/api/pets/shared");
+  const pets = asArray<ApiSharedPet>(petsRes.data);
 
-  const pets: JsonPet[] = [];
-  for (const pid of petIds) {
-    try {
-      const p = await fetchJson<JsonPet>(
-        `/pets/${encodeURIComponent(pid)}`,
-      );
-      if (p && typeof p === "object" && "id" in p) {
-        pets.push(p);
-      }
-    } catch {
-      /* pet removido ou id inconsistente */
-    }
-  }
-
-  pets.sort((a, b) =>
-    String(a.nome).localeCompare(String(b.nome), "pt-BR"),
-  );
-
-  const tutorIds = [...new Set(pets.map((p) => String(p.tutor_id)))];
-  const tutorMap = new Map<string, string>();
-  await Promise.all(
-    tutorIds.map(async (tid) => {
+  const reminderCounts = await Promise.all(
+    pets.map(async (p) => {
       try {
-        const u = await fetchJson<JsonUser>(
-          `/users/${encodeURIComponent(tid)}`,
-        );
-        const label =
-          (u?.nome && String(u.nome).trim()) ||
-          (u?.name && String(u.name).trim()) ||
-          `Tutor #${tid}`;
-        tutorMap.set(tid, label);
+        const res = await api.get<unknown>("/api/vaccines", {
+          params: { pet_id: String(p.id) },
+        });
+        return asArray<{ alerta_reforco?: boolean }>(res.data).filter(
+          (v) => v.alerta_reforco === true,
+        ).length;
       } catch {
-        tutorMap.set(tid, `Tutor #${tid}`);
+        return 0;
       }
     }),
   );
+  const vaccineReminderCount = reminderCounts.reduce((sum, n) => sum + n, 0);
 
-  const vacinas = await loadVacinasForVet(vetId);
-  const vaccineReminderCount = vacinas.filter((v) => v.alerta_reforco).length;
+  const sorted = [...pets].sort((a, b) =>
+    String(a.nome).localeCompare(String(b.nome), "pt-BR"),
+  );
 
-  const patients: VetPatientRow[] = pets.map((p, i) => {
+  const patients: VetPatientRow[] = sorted.map((p, i) => {
     const age = ageLabelFromBirth(p.data_nascimento ?? undefined);
     const peso = p.peso_kg != null ? Number(p.peso_kg) : null;
+    const photoUrl = p.foto_url?.trim();
     return {
       id: String(p.id),
       name: p.nome,
       species: p.especie,
       breed: p.raca?.trim() ? String(p.raca) : "—",
       age: age.length > 0 ? age : "—",
-      weight:
-        peso != null && !Number.isNaN(peso) ? `${peso}kg` : "—",
-      tutor: tutorMap.get(String(p.tutor_id)) ?? "—",
-      photo: petImageForIndex(i),
+      weight: peso != null && !Number.isNaN(peso) ? `${peso}kg` : "—",
+      tutor: p.tutor_nome?.trim() ? p.tutor_nome : "—",
+      photo: photoUrl ? { uri: photoUrl } : petImageForIndex(i),
     };
   });
 

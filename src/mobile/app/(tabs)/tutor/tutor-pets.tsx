@@ -41,7 +41,7 @@ export default function TutorPets() {
         setPets(data);
       } catch {
         setPets([]);
-        setError('Não foi possível carregar os pets. Verifique o json-server.');
+        setError('Não foi possível carregar os pets. Verifique sua conexão e tente novamente.');
       } finally {
         if (showSpinner) setLoading(false);
       }

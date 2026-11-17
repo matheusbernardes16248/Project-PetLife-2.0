@@ -20,6 +20,7 @@ import { Colors, Radius, Spacing, Typography, FontFamily } from '@/constants/the
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
+import { getPet, listPets } from '@/lib/petApi';
 
 const BASE_URL = getJsonServerBaseUrl();
 
@@ -162,9 +163,14 @@ const AddCalendarioScreen = () => {
       const buscarPets = async () => {
         if (!user?.id) return;
         try {
-          const res = await fetch(`${BASE_URL}/pets?tutor_id=${user.id}`);
-          const dados = await res.json();
-          setPets(dados);
+          const dados = await listPets();
+          setPets(
+            dados.map((p) => ({
+              id: p.id,
+              nome: p.nome,
+              especie: p.especie,
+            })),
+          );
         } catch {
           console.log('Erro ao buscar pets');
         }
@@ -192,9 +198,16 @@ const AddCalendarioScreen = () => {
         setDateTouched(true);
 
         if (evento.pet_id) {
-          const resPet = await fetch(`${BASE_URL}/pets/${evento.pet_id}`);
-          const petData = await resPet.json();
-          setPetSelecionado(petData ?? null);
+          try {
+            const petData = await getPet(String(evento.pet_id));
+            setPetSelecionado({
+              id: petData.id,
+              nome: petData.nome,
+              especie: petData.especie,
+            });
+          } catch {
+            setPetSelecionado(null);
+          }
         } else {
           setPetSelecionado(null);
         }

@@ -61,12 +61,13 @@ const AuthHandler = ({ children }: AuthHandlerProps) => {
     };
   }, [router, signIn]);
 
-  if (loading)
+  if (loading) {
     return (
       <View style={styles.authHandler}>
         <Logo />
       </View>
     );
+  }
 
   return children;
 };

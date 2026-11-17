@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useContext, useCallback } from "react";
-import { useFocusEffect } from "@react-navigation/native";
 import { UserContext } from "@/contexts/userContext";
 import {
   View,
@@ -11,7 +10,7 @@ import {
   ScrollView,
   Platform,
 } from "react-native";
-import { useLocalSearchParams, useRouter, Stack } from "expo-router";
+import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from "expo-router";
 import { ArrowLeft, Calendar, X } from "@/lib/lucide";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { HomeHeader } from "@/components/home-header";

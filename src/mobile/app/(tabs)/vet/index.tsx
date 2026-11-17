@@ -53,7 +53,7 @@ export default function VetHomeScreen() {
         setPatients([]);
         setVaccineReminderCount(0);
         setError(
-          "Não foi possível carregar os pacientes. Verifique o json-server.",
+          "Não foi possível carregar os pacientes. Verifique se a API está em execução.",
         );
       } finally {
         if (showSpinner) setLoading(false);

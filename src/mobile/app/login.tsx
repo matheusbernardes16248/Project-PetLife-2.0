@@ -42,6 +42,10 @@ export default function LoginScreen() {
       setError("A senha é obrigatória.");
       return;
     }
+    if (password.length < MIN_PASSWORD_LEN) {
+      setError(`A senha deve ter pelo menos ${MIN_PASSWORD_LEN} caracteres.`);
+      return;
+    }
 
     setLoading(true);
     try {
@@ -84,23 +88,34 @@ export default function LoginScreen() {
           onChangeText={setEmail}
           value={email}
           placeholder="seu@email"
+          autoCapitalize="none"
+          keyboardType="email-address"
         />
       </View>
       <View style={styles.inputContainer}>
         <Text style={styles.label}>Senha</Text>
         <FormInput
-          secureTextEntry={true}
+          showPasswordToggle
+          secureTextEntry
           onChangeText={setPassword}
           value={password}
           placeholder="Digite sua senha"
         />
       </View>
       <View style={styles.inputContainer}>
-        <GradientButton
-          disabled={isLoginDisabled}
-          text="Entrar"
-          handlePress={handleLogin}
-        />
+        {loading ? (
+          <ActivityIndicator
+            size="large"
+            color={Colors.orangeMedium}
+            style={{ marginVertical: 10 }}
+          />
+        ) : (
+          <GradientButton
+            disabled={loading}
+            text="Entrar"
+            handlePress={handleLogin}
+          />
+        )}
       </View>
       <View>
         <Text

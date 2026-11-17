@@ -9,13 +9,15 @@ interface GradientBanner {
   subtitle: string;
 }
 
+const MaskedViewComponent = MaskedView as unknown as React.ComponentType<any>;
+
 const GradientBanner = ({ title, subtitle }: GradientBanner) => {
   return (
     <View style={styles.titleContainer}>
       <View style={styles.logoCircle}>
         <Logo />
       </View>
-      <MaskedView
+      <MaskedViewComponent
         style={styles.gradientText}
         maskElement={<Text style={styles.title}>{title}</Text>}
       >
@@ -30,7 +32,7 @@ const GradientBanner = ({ title, subtitle }: GradientBanner) => {
           locations={[0.1, 0.2, 1]}
           style={styles.gradientTextBackground}
         />
-      </MaskedView>
+      </MaskedViewComponent>
       <Text style={styles.text}>{subtitle}</Text>
     </View>
   );

@@ -1,17 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   TextInput,
   StyleSheet,
   TextInputProps,
+  Pressable,
 } from 'react-native';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { Colors, FontFamily, Radius, Spacing, Typography } from '@/constants/theme';
 
 type FormInputProps = TextInputProps & { //FormInputProps herda TextInputProps, isso melhora pois o componente passa a aceitar outros props
   label?: string; 
   error?: string;
   required?: boolean;
+  showPasswordToggle?: boolean;
 };
 
 export function FormInput({
@@ -19,8 +22,13 @@ export function FormInput({
   error, //agora o componente tem estado visual de erro (ex: senha incorreta)
   required = false, //agora é possível controlar o campo que é de preenchimento obrigatório
   style, //antes o estilo estava fixo (#fff) agora ele puxa o tema (Colors.white)
+  secureTextEntry,
+  showPasswordToggle = false,
   ...props
 }: FormInputProps) {
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const isSecure = showPasswordToggle ? !passwordVisible : Boolean(secureTextEntry);
+
   return (
     <View style={styles.wrapper}>
       {label ? (
@@ -30,12 +38,34 @@ export function FormInput({
         </Text>
       ) : null}
 
-      <View style={[styles.container, error && styles.containerError]}>
+      <View
+        style={[
+          styles.container,
+          showPasswordToggle && styles.containerWithToggle,
+          error && styles.containerError,
+        ]}
+      >
         <TextInput
-          style={[styles.input, style]}
+          style={[styles.input, showPasswordToggle && styles.inputWithToggle, style]}
           placeholderTextColor={Colors.textLight}
+          secureTextEntry={isSecure}
           {...props}
         />
+        {showPasswordToggle ? (
+          <Pressable
+            onPress={() => setPasswordVisible((visible) => !visible)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
+            style={styles.toggleButton}
+          >
+            {passwordVisible ? (
+              <EyeOff size={20} color={Colors.textMuted} />
+            ) : (
+              <Eye size={20} color={Colors.textMuted} />
+            )}
+          </Pressable>
+        ) : null}
       </View>
        
       {error ? <Text style={styles.error}>{error}</Text> : null} 
@@ -65,6 +95,18 @@ const styles = StyleSheet.create({
   justifyContent: 'center',
   paddingHorizontal: Spacing.lg,
 },
+  containerWithToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingRight: Spacing.sm,
+  },
+  inputWithToggle: {
+    flex: 1,
+    paddingRight: Spacing.xs,
+  },
+  toggleButton: {
+    padding: Spacing.xs,
+  },
   containerError: { //é um estilo complementar para quando o campo está com erro, trocando a cor da borda
     borderColor: Colors.danger,
   },

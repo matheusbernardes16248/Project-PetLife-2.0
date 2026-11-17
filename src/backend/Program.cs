@@ -171,7 +171,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("PetLifeCorsPolicy");
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

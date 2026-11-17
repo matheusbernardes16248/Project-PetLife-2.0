@@ -2,17 +2,16 @@ import React, { useState, useCallback, useEffect,useContext } from 'react';
 import { FlatList, StyleSheet, View, Text, TouchableOpacity, Pressable, ActivityIndicator, Alert,Modal, ScrollView, Platform } from 'react-native'; 
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, Stack, useLocalSearchParams } from 'expo-router';
+import { useRouter, Stack, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { Heart, Bell } from '@/lib/lucide';
 import { Colors, Spacing, Radius, Typography, IconSize} from '@/constants/theme';
-import { useFocusEffect } from '@react-navigation/native'; 
 import { getTreatmentsByPet,updateTreatment, deleteTreatment } from '@/lib/treatmentsApi'; 
 import { MedicationCard, Medication } from '../../../../../components/medicationCard';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Button } from '@/components/ui/button';
-import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
 import { HomeHeader } from '@/components/home-header';
+import { getPet } from '@/lib/petApi';
 import { UserContext } from '@/contexts/userContext';
 
 
@@ -37,15 +36,8 @@ export default function TreatmentsScreen() {
     const fetchPetName = async () => {
       if (!petId) return;
       try {
-        const base = getJsonServerBaseUrl();
-        const res = await fetch(`${base}/pets/${petId}`);
-        if (res.ok) {
-          const petData = await res.json();
-          
-          setFetchedPetName(petData.nome); 
-        } else {
-          setFetchedPetName('Meu Pet');
-        }
+        const petData = await getPet(String(petId));
+        setFetchedPetName(petData.nome);
       } catch (error) {
         console.log("Erro ao buscar nome do pet:", error);
         setFetchedPetName('Meu Pet');

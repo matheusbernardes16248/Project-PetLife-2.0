@@ -1,6 +1,6 @@
 import React, { useCallback, useContext, useState } from "react";
 import { ArrowLeftButton } from "@/components/icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import {
   ScrollView,
   StyleSheet,
@@ -19,7 +19,6 @@ import { HomeHeader } from "@/components/home-header";
 import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
 import { FontFamily } from "@/constants/theme";
 import { UserContext } from "@/contexts/userContext";
-import { useFocusEffect } from "@react-navigation/native";
 import { getPetById } from "@/lib/clinicalHistoryApi";
 import {
   createSharing,
