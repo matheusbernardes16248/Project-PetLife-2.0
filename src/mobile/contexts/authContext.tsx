@@ -17,6 +17,7 @@ import {
 interface AuthContextType {
   user: AuthUser | null;
   signIn: (token: string, user: AuthUser) => Promise<void>;
+  updateUser: (user: AuthUser) => void;
   signOut: () => Promise<void>;
 }
 
@@ -24,7 +25,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
-
+ 
   const signOut = useCallback(async () => {
     setUser(null);
     await clearAuth();
@@ -42,13 +43,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await saveToken(newToken);
   }, []);
 
+  const updateUser = useCallback(
+    (updatedUser: AuthUser) => {
+      setUser(updatedUser);
+    },
+    [],
+  );
+
   const value = useMemo<AuthContextType>(
     () => ({
       user,
       signIn,
+      updateUser,
       signOut,
     }),
-    [user, signIn, signOut],
+    [user, signIn, updateUser, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

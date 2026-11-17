@@ -1,110 +1,114 @@
-import React, { useCallback, useContext, useState } from "react";
+import { useState } from "react";
 import {
-  ActivityIndicator,
+  Alert,
   StyleSheet,
   View,
   Text,
   ScrollView,
   TouchableOpacity,
-  Pressable,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { useFocusedReload } from "@/hooks/use-focused-reload";
 
 import {
   Colors,
-  Radius,
   Spacing,
   Typography,
   IconSize,
+  Radius,
 } from "@/constants/theme";
 import { HomeHeader } from "@/components/home-header";
 import { Card, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { FormInput } from "@/components/form-input";
 import { ConfirmationModal } from "@/components/ui/confirmationModal";
 import { KeyRound, LogOut, SquarePen, Trash2, User } from "@/lib/lucide";
 import type { LucideIcon } from "lucide-react-native";
-import { UserContext } from "@/contexts/userContext";
-import {
-  fetchTutorProfileScreenData,
-  type TutorProfileScreenData,
-} from "@/lib/tutorHomeData";
-import { loadTutorEnderecoResidencial } from "@/lib/tutorCompleteProfileApi";
-import { logout } from "@/lib/logoutUserApi";
-import { deleteUser } from "@/lib/deleteUserApi";
+import { useAuth } from "@/contexts/authContext";
+import { api } from "@/lib/api";
+import type { AuthUser } from "@/lib/authStorage";
 
-const EMPTY_PROFILE: TutorProfileScreenData = {
-  displayName: "—",
-  cpf: "—",
-  birthDate: "—",
-  email: "—",
-  phone: "—",
-  address: "—",
-  fotoUrl: null,
-  notificationCount: 0,
+type ProfileForm = {
+  name: string;
+  cpf: string;
+  phone: string;
+  address: string;
 };
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { user, setUser } = useContext(UserContext);
+  const { user, updateUser, signOut } = useAuth();
 
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [profile, setProfile] = useState<TutorProfileScreenData>(EMPTY_PROFILE);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState<ProfileForm>({
+    name: "",
+    cpf: "",
+    phone: "",
+    address: "",
+  });
 
-  const load = useCallback(
-    async (options?: { showSpinner?: boolean }) => {
-      if (!user?.id) {
-        setProfile(EMPTY_PROFILE);
-        setLoadError(null);
-        setLoading(false);
-        return;
-      }
-      const showSpinner = options?.showSpinner ?? true;
-      if (showSpinner) setLoading(true);
-      setLoadError(null);
-      try {
-        const data = await fetchTutorProfileScreenData(user.id);
-        setProfile(data);
-      } catch {
-        setLoadError(
-          "Não foi possível carregar o perfil. Verifique o json-server.",
-        );
-        let addressFallback = "—";
-        try {
-          const end = await loadTutorEnderecoResidencial(user.id);
-          const line = end.logradouro.trim();
-          if (line.length > 0) addressFallback = line;
-        } catch {
-          /* ignora: mesmo cenário de rede / json-server */
-        }
-        setProfile({
-          ...EMPTY_PROFILE,
-          displayName: user.name?.trim() ? user.name : "—",
-          email: user.email?.trim() ? user.email : "—",
-          address: addressFallback,
-        });
-      } finally {
-        if (showSpinner) setLoading(false);
-      }
-    },
-    [user?.id, user?.name, user?.email],
-  );
-
-  const handleLogout = () => {
-    setUser(null);
-    setShowLogoutModal(false);
-    router.replace("/");
+  const startEditing = () => {
+    setForm({
+      name: user?.name ?? "",
+      cpf: user?.cpf ?? "",
+      phone: user?.telefone ?? "",
+      address: user?.endereço ?? "",
+    });
+    setIsEditing(true);
   };
 
-  useFocusedReload(load, user?.id);
+  const handleSaveProfile = async () => {
+    if (!user) {
+      Alert.alert("Erro", "Usuário não autenticado.");
+      return;
+    }
+
+    const name = form.name.trim();
+    const phone = form.phone.trim();
+    const address = form.address.trim();
+    if (!name || !phone || !address) {
+      Alert.alert("Campos obrigatórios", "Preencha nome, telefone e endereço.");
+      return;
+    }
+
+    const payload = new FormData();
+    payload.append("Name", name);
+    payload.append("Cpf", form.cpf.trim());
+    payload.append("Crmv", user.crmv ?? "");
+    payload.append("Telefone", phone);
+    payload.append("Endereço", address);
+
+    setSaving(true);
+    try {
+      const response = await api.post<AuthUser>(
+        "/api/users/changeprofile",
+        payload,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+      updateUser({ ...user, ...response.data });
+      setIsEditing(false);
+      Alert.alert("Perfil atualizado", "Seus dados foram salvos.");
+    } catch (error) {
+      console.error("Não foi possível atualizar o perfil.", error);
+      Alert.alert(
+        "Erro",
+        "Não foi possível atualizar o perfil. Tente novamente.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLogout = () => {
+    signOut();
+    router.replace("/");
+  };
 
   return (
     <>
@@ -121,119 +125,139 @@ export default function ProfileScreen() {
           <HomeHeader />
         </View>
 
-        {loading ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator size="large" color={Colors.orangeMedium} />
-          </View>
-        ) : (
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollContent}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          <LinearGradient
+            colors={[
+              Colors.orangeMedium,
+              Colors.pinkMedium,
+              Colors.blueMedium,
+            ]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.userCard}
           >
-            {loadError ? (
-              <View style={styles.errorBanner}>
-                <Text style={styles.errorText}>{loadError}</Text>
-                <Pressable
-                  onPress={() => void load({ showSpinner: true })}
-                  style={styles.retryBtn}
-                >
-                  <Text style={styles.retryText}>Tentar novamente</Text>
-                </Pressable>
-              </View>
-            ) : null}
+            <View style={styles.userIconCircle}>
+              {user?.imagem ? (
+                <Image
+                  source={{ uri: user.imagem }}
+                  style={styles.userAvatarImage}
+                  contentFit="cover"
+                />
+              ) : (
+                <User size={IconSize.xl * 1.5} color={Colors.textLight} />
+              )}
+            </View>
+            <Text style={styles.userName} numberOfLines={2}>
+              {user?.name || "—"}
+            </Text>
+          </LinearGradient>
 
-            <LinearGradient
-              colors={[
-                Colors.orangeMedium,
-                Colors.pinkMedium,
-                Colors.blueMedium,
-              ]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.userCard}
-            >
-              <View style={styles.userIconCircle}>
-                {profile.fotoUrl ? (
-                  <Image
-                    source={{ uri: profile.fotoUrl }}
-                    style={styles.userAvatarImage}
-                    contentFit="cover"
+          <Card style={styles.infoCard}>
+            <CardTitle style={{ marginBottom: Spacing.lg }}>
+              {isEditing ? "Editar Informações" : "Informações Pessoais"}
+            </CardTitle>
+            <CardContent style={{ gap: Spacing.md, paddingHorizontal: 0 }}>
+              {isEditing ? (
+                <>
+                  <FormInput
+                    label="Nome Completo"
+                    placeholder="Seu nome completo"
+                    value={form.name}
+                    onChangeText={(name) =>
+                      setForm((current) => ({ ...current, name }))
+                    }
+                    editable={!saving}
                   />
-                ) : (
-                  <User size={IconSize.xl * 1.5} color={Colors.textLight} />
-                )}
-              </View>
-              <Text style={styles.userName} numberOfLines={2}>
-                {profile.displayName}
-              </Text>
-            </LinearGradient>
+                  <FormInput
+                    label="CPF"
+                    placeholder="000.000.000-00"
+                    value={form.cpf}
+                    onChangeText={(cpf) =>
+                      setForm((current) => ({ ...current, cpf }))
+                    }
+                    keyboardType="numeric"
+                    editable={!saving}
+                  />
+                  <FormInput
+                    label="Telefone"
+                    placeholder="(00) 00000-0000"
+                    value={form.phone}
+                    onChangeText={(phone) =>
+                      setForm((current) => ({ ...current, phone }))
+                    }
+                    keyboardType="phone-pad"
+                    editable={!saving}
+                  />
+                  <FormInput
+                    label="Endereço"
+                    placeholder="Rua, número, bairro, cidade, estado"
+                    value={form.address}
+                    onChangeText={(address) =>
+                      setForm((current) => ({ ...current, address }))
+                    }
+                    editable={!saving}
+                  />
+                  <InfoRow label="E-mail" value={user?.email || ""} />
+                  <Button
+                    title={saving ? "Salvando..." : "Salvar alterações"}
+                    variant="secondary"
+                    disabled={saving}
+                    onPress={() => void handleSaveProfile()}
+                  />
+                  <Button
+                    title="Cancelar"
+                    variant="outline"
+                    disabled={saving}
+                    onPress={() => setIsEditing(false)}
+                  />
+                </>
+              ) : (
+                <>
+                  <InfoRow label="Nome Completo" value={user?.name || ""} />
+                  <InfoRow label="CPF" value={user?.cpf || ""} />
+                  <InfoRow label="E-mail" value={user?.email || ""} />
+                  <InfoRow label="Telefone" value={user?.telefone || ""} />
+                  <InfoRow
+                    label="Endereço"
+                    value={user?.endereço || ""}
+                    multiline
+                  />
+                </>
+              )}
+            </CardContent>
+          </Card>
 
-            <Card style={styles.infoCard}>
-              <CardTitle style={{ marginBottom: Spacing.lg }}>
-                Informações Pessoais
-              </CardTitle>
-              <CardContent style={{ gap: Spacing.md, paddingHorizontal: 0 }}>
-                <InfoRow label="Nome Completo" value={profile.displayName} />
-                <InfoRow label="CPF" value={profile.cpf} />
-                <InfoRow label="Data de Nascimento" value={profile.birthDate} />
-                <InfoRow label="E-mail" value={profile.email} />
-                <InfoRow label="Telefone" value={profile.phone} />
-                <InfoRow label="Endereço" value={profile.address} multiline />
-              </CardContent>
-            </Card>
-
-            <View style={styles.actionGroup}>
+          <View style={styles.actionGroup}>
+            {!isEditing ? (
               <GradientButton
                 title="Editar Perfil"
                 icon={SquarePen}
                 colors={["#FF8A04", "#F642B3"]}
-                onPress={() =>
-                  router.push({
-                    pathname: "/onboarding/tutor/complete-profile",
-                    params: { isEditing: "true" },
-                  })
-                }
+                onPress={startEditing}
               />
-              <ActionButton
-                title="Alterar senha"
-                icon={KeyRound}
-                variant="outline"
-                iconColor={Colors.danger}
-                onPress={() =>
-                  router.navigate("/shared/account/change-password")
-                }
-              />
-              <ActionButton
-                title="Excluir Conta"
-                icon={Trash2}
-                variant="destructive"
-                iconColor={Colors.white}
-                onPress={() => setShowDeleteModal(true)}
-              />
+            ) : null}
+            <ActionButton
+              title="Alterar senha"
+              icon={KeyRound}
+              variant="outline"
+              iconColor={Colors.danger}
+              onPress={() =>
+                router.navigate("/shared/account/change-password")
+              }
+            />
 
-              <ActionButton
-                title="Sair"
-                icon={LogOut}
-                variant="info"
-                onPress={() => setShowLogoutModal(true)}
-              />
-            </View>
-          </ScrollView>
-        )}
+            <ActionButton
+              title="Sair"
+              icon={LogOut}
+              variant="info"
+              onPress={() => setShowLogoutModal(true)}
+            />
+          </View>
+        </ScrollView>
       </View>
-
-      <ConfirmationModal
-        visible={showDeleteModal}
-        title="Excluir Conta"
-        description="Tem certeza que deseja excluir sua conta? Esta ação é permanente e você perderá todos os seus dados."
-        confirmLabel="Excluir"
-        confirmVariant="destructive"
-        onCancel={() => setShowDeleteModal(false)}
-        onConfirm={() => {
-          deleteUser(handleLogout, user?.id);
-        }}
-      />
-
       <ConfirmationModal
         visible={showLogoutModal}
         title="Sair do App"
@@ -242,7 +266,7 @@ export default function ProfileScreen() {
         confirmVariant="default"
         onCancel={() => setShowLogoutModal(false)}
         onConfirm={() => {
-          logout(handleLogout, user?.id);
+          handleLogout();
         }}
       />
     </>
@@ -330,36 +354,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
   },
   scrollContent: { padding: Spacing.xl, gap: Spacing.xxl },
-  loadingWrap: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: Spacing.xl,
-  },
-  errorBanner: {
-    padding: Spacing.md,
-    borderRadius: Radius.lg,
-    backgroundColor: "#fef2f2",
-    borderWidth: 1,
-    borderColor: "#fecaca",
-    gap: Spacing.sm,
-  },
-  errorText: {
-    fontSize: Typography.sm,
-    color: "#b91c1c",
-  },
-  retryBtn: {
-    alignSelf: "flex-start",
-    paddingVertical: Spacing.xs,
-    paddingHorizontal: Spacing.md,
-    backgroundColor: Colors.orangeMedium,
-    borderRadius: Radius.md,
-  },
-  retryText: {
-    color: Colors.white,
-    fontWeight: "700",
-    fontSize: Typography.xs,
-  },
   userCard: {
     flexDirection: "row",
     alignItems: "center",
