@@ -2,7 +2,6 @@ import "@/lib/setup-default-fonts";
 import AuthHandler from "@/components/auth-handler";
 import { AuthProvider } from "@/contexts/authContext";
 import UserProvider from "@/contexts/userContext";
-import { AuthProvider } from "@/contexts/authContext";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import {
   Nunito_400Regular,
