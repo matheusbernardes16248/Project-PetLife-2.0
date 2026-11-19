@@ -1,18 +1,19 @@
-import React, { useCallback, useContext, useState } from "react";
+import { useState } from "react";
 import {
-  ActivityIndicator,
+  Alert,
   StyleSheet,
   View,
   Text,
   ScrollView,
   TouchableOpacity,
-  Pressable,
 } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { useFocusedReload } from "@/hooks/use-focused-reload";
 import {
   Colors,
   Radius,
@@ -23,76 +24,158 @@ import {
 import { HomeHeader } from "@/components/home-header";
 import { Card, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { FormInput } from "@/components/form-input";
 import { ConfirmationModal } from "@/components/ui/confirmationModal";
 import { KeyRound, LogOut, SquarePen, Stethoscope, Trash2 } from "@/lib/lucide";
 import type { LucideIcon } from "lucide-react-native";
-import { UserContext } from "@/contexts/userContext";
-import {
-  fetchVetProfileScreenData,
-  type VetProfileScreenData,
-} from "@/lib/vetHomeData";
-import { logout } from "@/lib/logoutUserApi";
 import { deleteUser } from "@/lib/deleteUserApi";
+import { useAuth } from "@/contexts/authContext";
+import { api } from "@/lib/api";
+import type { AuthUser } from "@/lib/authStorage";
 
-const EMPTY_PROFILE: VetProfileScreenData = {
-  displayName: "—",
-  birthDate: "—",
-  crmv: "—",
-  cnpj: "—",
-  workAddress: "—",
-  email: "—",
-  phone: "—",
-  notificationCount: 0,
+type ProfileForm = {
+  name: string;
+  crmv: string;
+  phone: string;
+  address: string;
 };
 
 export default function ProfileVetScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { user, setUser } = useContext(UserContext);
+  const { user, updateUser, signOut } = useAuth();
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [profile, setProfile] = useState<VetProfileScreenData>(EMPTY_PROFILE);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [localPhotoUri, setLocalPhotoUri] = useState<string | null>(null);
+  const [form, setForm] = useState<ProfileForm>({
+    name: "",
+    crmv: "",
+    phone: "",
+    address: "",
+  });
 
-  const load = useCallback(
-    async (options?: { showSpinner?: boolean }) => {
-      if (!user?.id) {
-        setProfile(EMPTY_PROFILE);
-        setLoadError(null);
-        setLoading(false);
-        return;
-      }
-      const showSpinner = options?.showSpinner ?? true;
-      if (showSpinner) setLoading(true);
-      setLoadError(null);
-      try {
-        const data = await fetchVetProfileScreenData(user.id);
-        setProfile(data);
-      } catch {
-        setLoadError(
-          "Não foi possível carregar o perfil. Verifique o json-server.",
-        );
-        setProfile({
-          ...EMPTY_PROFILE,
-          displayName: user.name?.trim() ? user.name : "—",
-          email: user.email?.trim() ? user.email : "—",
-        });
-      } finally {
-        if (showSpinner) setLoading(false);
-      }
-    },
-    [user?.id, user?.name, user?.email],
-  );
-
-  const handleLogout = () => {
-    setUser(null);
-    setShowLogoutModal(false);
-    router.replace("/login");
+  const startEditing = () => {
+    setLocalPhotoUri(null);
+    setForm({
+      name: user?.name ?? "",
+      crmv: user?.crmv ?? "",
+      phone: user?.telefone ?? "",
+      address: user?.endereço ?? "",
+    });
+    setIsEditing(true);
   };
 
-  useFocusedReload(load, user?.id);
+  const pickFromLibrary = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        "Permissão",
+        "Permita o acesso às fotos nas configurações do dispositivo.",
+      );
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (!result.canceled) {
+      setLocalPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const takePhoto = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        "Permissão",
+        "Permita o acesso à câmera nas configurações do dispositivo.",
+      );
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (!result.canceled) {
+      setLocalPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const openPhotoChooser = () => {
+    Alert.alert("Foto de perfil", undefined, [
+      { text: "Tirar foto", onPress: () => void takePhoto() },
+      { text: "Escolher da galeria", onPress: () => void pickFromLibrary() },
+      { text: "Cancelar", style: "cancel" },
+    ]);
+  };
+
+  const handleSaveProfile = async () => {
+    if (!user) {
+      Alert.alert("Erro", "Usuário não autenticado.");
+      return;
+    }
+
+    const name = form.name.trim();
+    const crmv = form.crmv.trim();
+    const phone = form.phone.trim();
+    const address = form.address.trim();
+    if (!name || !crmv || !phone || !address) {
+      Alert.alert(
+        "Campos obrigatórios",
+        "Preencha nome, CRMV, telefone e endereço.",
+      );
+      return;
+    }
+
+    const payload = new FormData();
+    payload.append("Name", name);
+    payload.append("Cpf", user.cpf ?? "");
+    payload.append("Crmv", crmv);
+    payload.append("Telefone", phone);
+    payload.append("Endereço", address);
+    if (localPhotoUri) {
+      payload.append(
+        "Image",
+        {
+          uri: localPhotoUri,
+          name: "profile.jpg",
+          type: "image/jpeg",
+        } as unknown as Blob,
+      );
+    }
+
+    setSaving(true);
+    try {
+      const response = await api.post<AuthUser>(
+        "/api/users/changeprofile",
+        payload,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+      updateUser({ ...user, ...response.data });
+      setLocalPhotoUri(null);
+      setIsEditing(false);
+      Alert.alert("Perfil atualizado", "Seus dados foram salvos.");
+    } catch (error) {
+      console.error("Não foi possível atualizar o perfil veterinário.", error);
+      Alert.alert(
+        "Erro",
+        "Não foi possível atualizar o perfil. Tente novamente.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLogout = () => {
+    signOut();
+    router.replace("/");
+  };
 
   return (
     <>
@@ -102,110 +185,151 @@ export default function ProfileVetScreen() {
           <HomeHeader />
         </View>
 
-        {loading ? (
-          <View style={styles.loadingWrap}>
-            <ActivityIndicator size="large" color={Colors.blueMedium} />
-          </View>
-        ) : (
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollContent}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          <LinearGradient
+            colors={["#0CBBA0", "#1D64F2"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.userCard}
           >
-            {loadError ? (
-              <View style={styles.errorBanner}>
-                <Text style={styles.errorText}>{loadError}</Text>
-                <Pressable
-                  onPress={() => void load({ showSpinner: true })}
-                  style={styles.retryBtn}
-                >
-                  <Text style={styles.retryText}>Tentar novamente</Text>
-                </Pressable>
-              </View>
-            ) : null}
-
-            <LinearGradient
-              colors={["#0CBBA0", "#1D64F2"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.userCard}
+            <TouchableOpacity
+              style={styles.userIconCircle}
+              onPress={openPhotoChooser}
+              disabled={!isEditing || saving}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Alterar foto de perfil"
             >
-              <View style={styles.userIconCircle}>
-                <Stethoscope size={IconSize.xl * 1.2} color={Colors.info} />
-              </View>
-              <Text style={styles.userName} numberOfLines={2}>
-                {profile.displayName}
-              </Text>
-            </LinearGradient>
-
-            <Card style={styles.infoCard}>
-              <CardTitle style={{ marginBottom: Spacing.lg }}>
-                Informações Profissionais
-              </CardTitle>
-              <CardContent style={{ gap: Spacing.md, paddingHorizontal: 0 }}>
-                <InfoRow label="Nome Completo" value={profile.displayName} />
-                <InfoRow label="Data de Nascimento" value={profile.birthDate} />
-                <InfoRow label="CRMV" value={profile.crmv} />
-                <InfoRow label="CNPJ" value={profile.cnpj} />
-                <InfoRow
-                  label="Endereço de Trabalho"
-                  value={profile.workAddress}
+              {localPhotoUri || user?.imagem ? (
+                <Image
+                  source={{ uri: localPhotoUri ?? user?.imagem ?? undefined }}
+                  style={styles.userAvatarImage}
+                  contentFit="cover"
                 />
-                <InfoRow label="E-mail" value={profile.email} />
-                <InfoRow label="Telefone" value={profile.phone} />
-              </CardContent>
-            </Card>
+              ) : (
+                <Stethoscope size={IconSize.xl * 1.2} color={Colors.info} />
+              )}
+              {isEditing && (
+                <View style={styles.photoEditBadge}>
+                  <Feather
+                    name="camera"
+                    size={IconSize.xs}
+                    color={Colors.white}
+                  />
+                </View>
+              )}
+            </TouchableOpacity>
+            <Text style={styles.userName} numberOfLines={2}>
+              {user?.name || "—"}
+            </Text>
+          </LinearGradient>
 
-            <View style={styles.actionGroup}>
+          <Card style={styles.infoCard}>
+            <CardTitle style={{ marginBottom: Spacing.lg }}>
+              {isEditing ? "Editar Informações" : "Informações Profissionais"}
+            </CardTitle>
+            <CardContent style={{ gap: Spacing.md, paddingHorizontal: 0 }}>
+              {isEditing ? (
+                <>
+                  <FormInput
+                    label="Nome Completo"
+                    placeholder="Seu nome completo"
+                    value={form.name}
+                    onChangeText={(name) =>
+                      setForm((current) => ({ ...current, name }))
+                    }
+                    editable={!saving}
+                  />
+                  <FormInput
+                    label="CRMV"
+                    placeholder="CRMV-SP 00000"
+                    value={form.crmv}
+                    onChangeText={(crmv) =>
+                      setForm((current) => ({ ...current, crmv }))
+                    }
+                    editable={!saving}
+                  />
+                  <FormInput
+                    label="Telefone"
+                    placeholder="(00) 00000-0000"
+                    value={form.phone}
+                    onChangeText={(phone) =>
+                      setForm((current) => ({ ...current, phone }))
+                    }
+                    keyboardType="phone-pad"
+                    editable={!saving}
+                  />
+                  <FormInput
+                    label="Endereço de Trabalho"
+                    placeholder="Rua, número, bairro, cidade, estado"
+                    value={form.address}
+                    onChangeText={(address) =>
+                      setForm((current) => ({ ...current, address }))
+                    }
+                    editable={!saving}
+                  />
+                  <InfoRow label="E-mail" value={user?.email || ""} />
+                  <Button
+                    title={saving ? "Salvando..." : "Salvar alterações"}
+                    variant="secondary"
+                    disabled={saving}
+                    onPress={() => void handleSaveProfile()}
+                  />
+                  <Button
+                    title="Cancelar"
+                    variant="outline"
+                    disabled={saving}
+                    onPress={() => {
+                      setLocalPhotoUri(null);
+                      setIsEditing(false);
+                    }}
+                  />
+                </>
+              ) : (
+                <>
+                  <InfoRow label="Nome Completo" value={user?.name || ""} />
+                  <InfoRow label="CRMV" value={user?.crmv || ""} />
+                  <InfoRow label="E-mail" value={user?.email || ""} />
+                  <InfoRow label="Telefone" value={user?.telefone || ""} />
+                  <InfoRow
+                    label="Endereço de Trabalho"
+                    value={user?.endereço || ""}
+                  />
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          <View style={styles.actionGroup}>
+            {!isEditing ? (
               <GradientButton
                 title="Editar Perfil"
                 icon={SquarePen}
                 colors={["#0CBBA0", "#1D64F2"]}
-                onPress={() =>
-                  router.push({
-                    pathname: "/onboarding/vet/complete-profile",
-                    params: { isEditing: "true" },
-                  })
-                }
+                onPress={startEditing}
               />
-              <ActionButton
-                title="Alterar senha"
-                icon={KeyRound}
-                variant="outline"
-                iconColor={Colors.danger}
-                onPress={() =>
-                  router.navigate("/shared/account/change-password")
-                }
-              />
-              <ActionButton
-                title="Excluir Conta"
-                icon={Trash2}
-                variant="destructive"
-                iconColor={Colors.white}
-                onPress={() => setShowDeleteModal(true)}
-              />
-
-              <ActionButton
-                title="Sair"
-                icon={LogOut}
-                variant="info"
-                onPress={() => setShowLogoutModal(true)}
-              />
-            </View>
-          </ScrollView>
-        )}
+            ) : null}
+            <ActionButton
+              title="Alterar senha"
+              icon={KeyRound}
+              variant="outline"
+              iconColor={Colors.danger}
+              onPress={() =>
+                router.navigate("/shared/account/change-password")
+              }
+            />
+            <ActionButton
+              title="Sair"
+              icon={LogOut}
+              variant="info"
+              onPress={() => setShowLogoutModal(true)}
+            />
+          </View>
+        </ScrollView>
       </View>
-
-      <ConfirmationModal
-        visible={showDeleteModal}
-        title="Excluir Conta"
-        description="Tem certeza que deseja excluir sua conta de Veterinário? Esta ação é permanente e você perderá todos os seus dados."
-        confirmLabel="Excluir"
-        confirmVariant="destructive"
-        onCancel={() => setShowDeleteModal(false)}
-        onConfirm={() => {
-          deleteUser(handleLogout, user?.id);
-        }}
-      />
 
       <ConfirmationModal
         visible={showLogoutModal}
@@ -215,7 +339,7 @@ export default function ProfileVetScreen() {
         confirmVariant="default"
         onCancel={() => setShowLogoutModal(false)}
         onConfirm={() => {
-          logout(handleLogout, user?.id);
+          handleLogout();
         }}
       />
     </>
@@ -293,36 +417,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
   },
   scrollContent: { padding: Spacing.xl, gap: Spacing.xxl },
-  loadingWrap: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: Spacing.xl,
-  },
-  errorBanner: {
-    padding: Spacing.md,
-    borderRadius: Radius.lg,
-    backgroundColor: "#fef2f2",
-    borderWidth: 1,
-    borderColor: "#fecaca",
-    gap: Spacing.sm,
-  },
-  errorText: {
-    fontSize: Typography.sm,
-    color: "#b91c1c",
-  },
-  retryBtn: {
-    alignSelf: "flex-start",
-    paddingVertical: Spacing.xs,
-    paddingHorizontal: Spacing.md,
-    backgroundColor: Colors.blueMedium,
-    borderRadius: Radius.md,
-  },
-  retryText: {
-    color: Colors.white,
-    fontWeight: "700",
-    fontSize: Typography.xs,
-  },
   userCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -337,6 +431,26 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+    position: "relative",
+  },
+  userAvatarImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+  },
+  photoEditBadge: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 24,
+    height: 24,
+    borderRadius: Radius.pill,
+    backgroundColor: Colors.info,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: Colors.white,
   },
   userName: {
     flex: 1,

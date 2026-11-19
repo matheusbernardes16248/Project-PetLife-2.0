@@ -3,28 +3,24 @@ import GradientBanner from "@/components/gradient-banner";
 import GradientButton from "@/components/gradient-button";
 import { FormInput } from "@/components/ui/input";
 import { Colors, FontFamily, Typography } from "@/constants/theme";
-import { UserContext, type User } from "@/contexts/userContext";
-import { registerNewUser } from "@/lib/registerUserApi";
+import { useAuth } from "@/contexts/authContext";
+import { api } from "@/lib/api";
+import type { AuthUser } from "@/lib/authStorage";
+import { isAxiosError } from "axios";
 import { useRouter } from "expo-router";
-import { useContext, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View, Text } from "react-native";
 
 const MIN_PASSWORD_LEN = 5;
 
-function mapCreatedToUser(created: Record<string, unknown>): User {
-  return {
-    id: String(created.id ?? ""),
-    name: String(created.nome ?? created.name ?? ""),
-    email: String(created.email ?? ""),
-    password: String(created.password ?? ""),
-    perfil: created.perfil === "veterinario" ? "veterinario" : "tutor",
-    isLoggedIn: Boolean(created.isLoggedIn),
-  };
+interface RegisterResponse {
+  token: string;
+  user: Omit<AuthUser, "role"> & Partial<Pick<AuthUser, "role">>;
 }
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const { setUser } = useContext(UserContext);
+  const { signIn } = useAuth();
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -54,21 +50,31 @@ export default function RegisterScreen() {
 
     setLoading(true);
     try {
-      const created = await registerNewUser({
-        nome: nome.trim(),
-        email: email.trim(),
-        password: senha,
-      });
-      setUser(mapCreatedToUser(created));
-      router.push("/choose-profile");
-    } catch (e) {
-      if (e instanceof Error && e.message === "EMAIL_TAKEN") {
-        setError("Este e-mail já está cadastrado.");
-      } else {
-        setError(
-          "Não foi possível criar a conta. Verifique o json-server e tente novamente.",
-        );
-      }
+      const response = await api.post<RegisterResponse>(
+        "/api/users/register",
+        {
+          name: nome.trim(),
+          email: email.trim(),
+          password: senha,
+          confirmPassword: senha,
+        },
+      );
+      const user: AuthUser = {
+        ...response.data.user,
+        role: "Tutor",
+        hasSelectedRole: false,
+      };
+      await signIn(response.data.token, user);
+      router.replace("/choose-profile");
+    } catch (requestError: unknown) {
+      const status = isAxiosError(requestError)
+        ? requestError.response?.status
+        : undefined;
+      setError(
+        status === 400 || status === 409
+          ? "Não foi possível criar a conta. Verifique os dados informados."
+          : "Não foi possível conectar ao servidor. Tente novamente.",
+      );
     } finally {
       setLoading(false);
     }

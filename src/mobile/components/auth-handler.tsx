@@ -1,8 +1,8 @@
-import { User, UserContext } from "@/contexts/userContext";
-import { getToken, getUser } from "@/lib/authStorage";
-import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
+import { useAuth } from "@/contexts/authContext";
+import { api } from "@/lib/api";
+import { getToken, type AuthUser } from "@/lib/authStorage";
 import { useRouter } from "expo-router";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import Logo from "./ui/logo";
 
@@ -13,80 +13,53 @@ interface AuthHandlerProps {
 const AuthHandler = ({ children }: AuthHandlerProps) => {
   const router = useRouter();
   const [loading, setLoading] = useState<boolean>(true);
-  const { setUser } = useContext(UserContext);
+  const { signIn } = useAuth();
 
   useEffect(() => {
     let active = true;
 
-    const checkSession = async () => {
+    const restoreSession = async () => {
       try {
-        // 1. Verifica se há sessão salva persistida (token e usuário)
-        const [savedUser, savedToken] = await Promise.all([
-          getUser(),
-          getToken(),
-        ]);
-
-        if (active && savedUser && savedToken) {
-          const roleLower = String(savedUser.role || "").toLowerCase();
-          const perfil: "tutor" | "veterinario" = roleLower.includes("vet")
-            ? "veterinario"
-            : "tutor";
-
-          const userObj: User = {
-            id: String(savedUser.id),
-            name: savedUser.name,
-            email: savedUser.email,
-            isLoggedIn: true,
-            perfil,
-            password: "",
-          };
-
-          setUser(userObj);
-
-          if (savedUser.hasSelectedRole === false) {
-            router.replace("/choose-profile");
-          } else {
-            const homeUrl = perfil === "tutor" ? "/tutor" : "/vet";
-            router.replace(homeUrl);
-          }
+        const token = await getToken();
+        if (!token) {
           return;
         }
 
-        // 2. Fallback: verifica se há sessão ativa no json-server legado
-        const base = getJsonServerBaseUrl();
-        const res = await fetch(`${base}/users`);
-        if (active && res.ok) {
-          const data = await res.json();
-          const loggedUser = Array.isArray(data)
-            ? data.find((u: User) => u.isLoggedIn === true)
-            : null;
-
-          if (loggedUser) {
-            setUser(loggedUser);
-            const homeUrl = loggedUser.perfil === "tutor" ? "/tutor" : "/vet";
-            router.replace(homeUrl);
-            return;
-          }
+        const response = await api.get<AuthUser>("/api/users/me");
+        if (!active) {
+          return;
         }
-      } catch {
-        // Em caso de falha de conexão, continua para a tela pública
+
+        const user = response.data;
+        await signIn(token, user);
+        if (!active) {
+          return;
+        }
+
+        if (user.hasSelectedRole === false) {
+          router.replace("/choose-profile");
+        } else if (user.role === "Tutor") {
+          router.replace("/tutor");
+        } else if (user.role === "Veterinário") {
+          router.replace("/vet");
+        }
+      } catch (error) {
+        console.error("Não foi possível restaurar a sessão do usuário.", error);
+        if (active) {
+          router.replace("/");
+        }
       } finally {
         if (active) {
           setLoading(false);
         }
       }
-
-      if (active) {
-        router.navigate("/");
-      }
     };
 
-    checkSession();
-
+    void restoreSession();
     return () => {
       active = false;
     };
-  }, []);
+  }, [router, signIn]);
 
   if (loading) {
     return (
