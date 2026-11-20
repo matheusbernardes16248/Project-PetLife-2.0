@@ -24,6 +24,7 @@ import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -36,6 +37,7 @@ export default function TutorHomeScreen() {
   const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [featuredPet, setFeaturedPet] = useState<FeaturedPetHome | null>(null);
   const [alerts, setAlerts] = useState<HomeAlert[]>([]);
@@ -78,12 +80,29 @@ export default function TutorHomeScreen() {
 
   useFocusedReload(load, user?.id);
 
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await load({ showSpinner: false });
+    } finally {
+      setRefreshing(false);
+    }
+  }, [load]);
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Colors.orangeMedium}
+            colors={[Colors.orangeMedium]}
+          />
+        }
       >
         <HomeHeader />
 
