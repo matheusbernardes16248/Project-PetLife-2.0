@@ -184,7 +184,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="add-evento"
         options={{
-          href: null,
+          tabBarItemStyle: { display: "none" }, // escondida da barra, mas pode ser aberta (agenda)
           title: 'Adicionar Evento',
           }}
       />
@@ -192,14 +192,14 @@ export default function TabLayout() {
       <Tabs.Screen
         name="notifications"
         options={{
-          href: null,
+          tabBarItemStyle: { display: "none" }, // escondida da barra, mas pode ser aberta (agenda)
           title: 'Notificações'
           }}
       />
             <Tabs.Screen
               name="monthly-calendar"
               options={{
-                href: null,
+                tabBarItemStyle: { display: "none" }, // escondida da barra, mas pode ser aberta (agenda)
                 title: 'Calendario mensal'
                 }}
             />

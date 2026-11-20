@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useContext } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,10 +9,11 @@ import {
 
 import { ArrowLeft, ChevronLeft, ChevronRight } from '@/lib/lucide';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
+import { useNavegacaoAgenda } from '@/hooks/useNavegacaoAgenda';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HomeHeader } from "@/components/home-header";
-import { UserContext } from '@/contexts/userContext';
+import { useUsuarioLogado } from '@/hooks/useUsuarioLogado';
 import {
   buscarEventosDoUsuario,
   buscarPetsDoTutor,
@@ -53,8 +54,9 @@ function isSameDay(a: Date, b: Date) {
 }
 
 export default function MonthlyCalendarScreen() {
-  const router = useRouter();
-  const { user } = useContext(UserContext);
+  const navegar = useNavegacaoAgenda();
+  // Usuário do login novo (useAuth), com o UserContext antigo como reserva.
+  const { id: idDoUsuario } = useUsuarioLogado();
 
   const hoje = new Date();
 
@@ -74,7 +76,7 @@ export default function MonthlyCalendarScreen() {
       setDiaSelecionado(agora);
 
       (async () => {
-        const userId = await obterIdUsuario(user?.id);
+        const userId = await obterIdUsuario(idDoUsuario);
         if (!userId) return;
 
         const pets = await buscarPetsDoTutor().catch(() => []);
@@ -88,7 +90,8 @@ export default function MonthlyCalendarScreen() {
       return () => {
         ativo = false;
       };
-    }, [user?.id]),
+      // Lista tudo o que o callback usa (exigência do React Compiler, que roda no lint).
+    }, [idDoUsuario, setAno, setMes, setDiaSelecionado, setEventos]),
   );
 
   const mesAnterior = () => {
@@ -159,7 +162,7 @@ export default function MonthlyCalendarScreen() {
       >
         <Pressable
           style={styles.backButton}
-          onPress={() => router.push('/(tabs)/calendar')}
+          onPress={() => navegar.abrirRotina()}
         >
           <ArrowLeft size={20} color={Colors.white} />
         </Pressable>
@@ -260,7 +263,7 @@ export default function MonthlyCalendarScreen() {
                 <Pressable
                   key={ev.chave}
                   style={[styles.eventoCard, ev.cancelado && { opacity: 0.55 }]}
-                  onPress={() => router.push(ev.rota as never)}
+                  onPress={() => navegar.abrirFormulario(ev.parametros)}
                 >
                   <View style={styles.eventoHoraCol}>
                     <Text style={styles.eventoHora}>{hora}</Text>

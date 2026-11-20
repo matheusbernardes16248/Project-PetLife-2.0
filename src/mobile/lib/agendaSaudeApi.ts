@@ -365,8 +365,10 @@ export type ItemAgenda = {
   selo: string; // texto do selo (status ou recorrência)
   cancelado: boolean;
   podeApagar: boolean;
-  /** Tela que abre ao tocar em editar/ver. */
+  /** Tela que abre ao tocar em editar/ver (texto, só para referência). */
   rota: string;
+  /** Parâmetros do formulário (Novo/Editar evento) deste item. */
+  parametros: { eventoId?: string; consultaId?: string; vacinaId?: string };
 };
 
 function seloDaRotina(e: EventoRotina): string {
@@ -402,6 +404,7 @@ export function montarItensDaAgenda(
     cancelado: e.status === "cancelado",
     podeApagar: true,
     rota: `/add-evento?eventoId=${encodeURIComponent(e.id)}`,
+    parametros: { eventoId: e.id },
   }));
 
   const dasConsultas: ItemAgenda[] = consultas.map((c) => ({
@@ -417,6 +420,7 @@ export function montarItensDaAgenda(
     cancelado: c.status === "CANCELADA" || c.status === "NAO_COMPARECEU",
     podeApagar: podeApagarConsulta(c, userId),
     rota: `/add-evento?consultaId=${encodeURIComponent(c.id)}`,
+    parametros: { consultaId: c.id },
   }));
 
   // Cada vacina aparece no dia da aplicação (ou do agendamento) e, se tiver, no dia do reforço.
@@ -437,6 +441,7 @@ export function montarItensDaAgenda(
         cancelado: expirada,
         podeApagar: podeApagarVacina(v),
         rota: `/add-evento?vacinaId=${encodeURIComponent(v.id)}`,
+        parametros: { vacinaId: v.id },
       },
     ];
     if (v.data_proxima_dose) {
@@ -453,6 +458,7 @@ export function montarItensDaAgenda(
         cancelado: false,
         podeApagar: false, // o reforço é parte da vacina; apaga-se pela vacina
         rota: `/add-evento?vacinaId=${encodeURIComponent(v.id)}`,
+        parametros: { vacinaId: v.id },
       });
     }
     return lista;

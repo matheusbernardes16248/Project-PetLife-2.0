@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useContext } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -11,14 +11,15 @@ import {
   KeyboardAvoidingView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams, Stack, useFocusEffect } from 'expo-router';
+import { useLocalSearchParams, Stack, useFocusEffect } from 'expo-router';
+import { useNavegacaoAgenda } from '@/hooks/useNavegacaoAgenda';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { HomeHeader } from '@/components/home-header';
 import { ArrowLeft, Calendar, Clock } from '@/lib/lucide';
 import { Colors, Radius, Spacing, Typography, FontFamily } from '@/constants/theme';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { UserContext } from '@/contexts/userContext';
+import { useUsuarioLogado } from '@/hooks/useUsuarioLogado';
 import {
   TIPOS_EVENTO,
   atualizarEvento,
@@ -262,8 +263,9 @@ function CampoTexto({
 }
 
 const AddCalendarioScreen = () => {
-  const router = useRouter();
-  const { user } = useContext(UserContext);
+  const navegar = useNavegacaoAgenda();
+  // Usuário do login novo (useAuth), com o UserContext antigo como reserva.
+  const { id: idDoUsuario } = useUsuarioLogado();
   const { eventoId, consultaId, vacinaId } = useLocalSearchParams<{
     eventoId?: string;
     consultaId?: string;
@@ -342,10 +344,11 @@ const AddCalendarioScreen = () => {
         }
         // Se não der para saber os veterinários, o formulário continua funcionando.
         buscarVeterinariosDosPets().then(setVeterinarios).catch(() => setVeterinarios({}));
-        setUserId(await obterIdUsuario(user?.id));
+        setUserId(await obterIdUsuario(idDoUsuario));
       };
       buscarDados();
-    }, [user?.id])
+      // Lista tudo o que o callback usa (exigência do React Compiler, que roda no lint).
+    }, [idDoUsuario, setPets, setVeterinarios, setUserId])
   );
 
   const limparConsultaVacina = () => {
@@ -365,14 +368,21 @@ const AddCalendarioScreen = () => {
     setAberto('');
   };
 
-  useEffect(() => {
+  // Ao trocar de item (novo evento, outro evento, consulta ou vacina), o formulário
+  // começa limpo. Isso é feito durante a renderização, quando a rota muda (padrão
+  // recomendado pelo React), e não dentro do useEffect (o React Compiler acusa erro).
+  const chaveDaRota = `${eventoId ?? ''}|${consultaId ?? ''}|${vacinaId ?? ''}`;
+  const [rotaAtual, setRotaAtual] = useState<string | null>(null);
+  if (rotaAtual !== chaveDaRota) {
+    setRotaAtual(chaveDaRota);
     limparConsultaVacina();
+    resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
+    setStatusOriginal('agendado');
+  }
 
-    if (!isEditMode) {
-      resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
-      setStatusOriginal('agendado');
-      return;
-    }
+  // Na edição, carrega o item da API (os setState ficam depois do await).
+  useEffect(() => {
+    if (!isEditMode) return;
 
     const escolherPet = async (petId?: string | null) => {
       if (!petId) {
@@ -435,7 +445,6 @@ const AddCalendarioScreen = () => {
     };
 
     carregar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEditMode, eventoId, consultaId, vacinaId]);
 
   // ---- Regras da consulta (iguais à web) ----
@@ -644,7 +653,7 @@ const AddCalendarioScreen = () => {
               resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
               limparConsultaVacina();
             }
-            router.push('/(tabs)/calendar');
+            navegar.abrirRotina();
           },
         },
       ]);
@@ -659,7 +668,7 @@ const AddCalendarioScreen = () => {
   const voltar = () => {
     resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
     limparConsultaVacina();
-    router.push('/(tabs)/calendar');
+    navegar.abrirRotina();
   };
 
   const tituloTela = (() => {

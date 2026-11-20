@@ -1,14 +1,15 @@
-import React, { useState, useCallback, useContext } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, Text, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Chip } from 'react-native-paper';
 import { Calendar } from '@/lib/lucide';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
+import { useNavegacaoAgenda } from '@/hooks/useNavegacaoAgenda';
 import CalendarioCard from '@/components/CalendarioCard';
 import BotaoNovoEvento from '@/components/BotaoNovoEvento';
 import { HomeHeader } from "@/components/home-header";
 import { Colors, FontFamily } from "@/constants/theme";
-import { UserContext } from '@/contexts/userContext';
+import { useUsuarioLogado } from '@/hooks/useUsuarioLogado';
 import {
   buscarEventosDoUsuario,
   buscarPetsDoTutor,
@@ -18,21 +19,24 @@ import { buscarItensDaAgenda, type ItemAgenda } from '@/lib/agendaSaudeApi';
 
 const CalendarioScreen = () => {
 
-  const router = useRouter();
+  const navegar = useNavegacaoAgenda();
   // Rotina, consultas e vacinas dos pets (as mesmas da web e do prontuário).
   const [itens, setItens] = useState<ItemAgenda[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { user } = useContext(UserContext);
+  // Usuário do login novo (useAuth), com o UserContext antigo como reserva.
+  const { id: idDoUsuario } = useUsuarioLogado();
 
-  const buscarEventos = async () => {
+  // Busca rotina + consultas + vacinas. Lista no useCallback tudo o que usa
+  // (exigência do React Compiler, que roda no lint).
+  const buscarEventos = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
 
-      const id = await obterIdUsuario(user?.id);
+      const id = await obterIdUsuario(idDoUsuario);
       setUserId(id);
       if (!id) {
         setError('Faça login para ver sua agenda.');
@@ -46,13 +50,13 @@ const CalendarioScreen = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [idDoUsuario, setLoading, setError, setUserId, setItens]);
 
+  // Recarrega sempre que a tela abre (ex.: depois de o vet confirmar pela web).
   useFocusEffect(
     useCallback(() => {
       buscarEventos();
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user?.id])
+    }, [buscarEventos])
   );
 
   return (
@@ -71,7 +75,7 @@ const CalendarioScreen = () => {
               mode="outlined"
               style={styles.calendarChip}
               textStyle={styles.calendarText}
-              onPress={() => router.push('/(tabs)/monthly-calendar')}
+              onPress={() => navegar.abrirCalendarioMensal()}
             >
               Calendário
             </Chip>

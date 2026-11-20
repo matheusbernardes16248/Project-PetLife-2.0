@@ -2,7 +2,6 @@
 // Rotas: /api/EventosRotina e /api/pets. O token vai automático pelo lib/api.ts.
 
 import api from "@/lib/api";
-import { getUser } from "@/lib/authStorage";
 import { listPets } from "@/lib/petApi";
 
 /** Evento de rotina como a API devolve. */
@@ -40,13 +39,17 @@ function asArray<T>(value: unknown): T[] {
 }
 
 /**
- * Id do usuário logado. Usa o do contexto da tela; se não tiver,
- * procura o usuário salvo pelo login da API (authStorage).
+ * Id do usuário logado. Usa o que a tela já sabe (useUsuarioLogado); se ainda não
+ * tiver (sessão sendo restaurada), pergunta à API quem é o dono do token.
  */
-export async function obterIdUsuario(idDoContexto?: string | null): Promise<string | null> {
-  if (idDoContexto) return String(idDoContexto);
-  const salvo = await getUser();
-  return salvo?.id ?? null;
+export async function obterIdUsuario(idConhecido?: string | null): Promise<string | null> {
+  if (idConhecido) return String(idConhecido);
+  try {
+    const resposta = await api.get<{ id?: string }>("/api/users/me");
+    return resposta.data?.id ? String(resposta.data.id) : null;
+  } catch {
+    return null;
+  }
 }
 
 // ---------- Datas ----------

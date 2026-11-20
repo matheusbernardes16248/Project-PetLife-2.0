@@ -6,7 +6,7 @@ import {
   Pressable,
   Alert,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useNavegacaoAgenda } from '@/hooks/useNavegacaoAgenda';
 import { Calendar, Clock } from "@/lib/lucide";
 import {
   Colors,
@@ -33,7 +33,7 @@ const NOMES_ORIGEM = {
 } as const;
 
 const CalendarioCard = ({ item, userId, onDelete }: Props) => {
-  const router = useRouter();
+  const navegar = useNavegacaoAgenda();
   const { cor: accentColor, fundo: iconBg } = corDoTipo(item.tipo);
   const nome = NOMES_ORIGEM[item.origem];
 
@@ -43,7 +43,7 @@ const CalendarioCard = ({ item, userId, onDelete }: Props) => {
     : "";
 
   const handleEdit = () => {
-    router.push(item.rota as never);
+    navegar.abrirFormulario(item.parametros);
   };
 
   const handleDelete = () => {

@@ -7,23 +7,25 @@ import {
   FlatList,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
+import { useNavegacaoAgenda } from "@/hooks/useNavegacaoAgenda";
 import { HomeHeader } from "@/components/home-header";
 import { ArrowLeftButton } from "@/components/icons";
 import { Colors, FontFamily, Spacing, Typography } from "@/constants/theme";
 import NotificationItem from "@/components/notification-item";
-import { UserContext } from "@/contexts/userContext";
+import { useUsuarioLogado } from "@/hooks/useUsuarioLogado";
 import { NotificationsContext } from "@/contexts/notificationsContext";
 import { buscarNotificacoes, type Notificacao } from "@/lib/notificacoesApi";
 
 const PAGINATION_LIMIT = 6;
 
 const NotificacoesScreen = () => {
-  const router = useRouter();
-  const { user } = useContext(UserContext);
+  const navegar = useNavegacaoAgenda();
+  // Usuário do login novo (useAuth), com o UserContext antigo como reserva.
+  const { ehVeterinario } = useUsuarioLogado();
 
   const handleBack = () => {
-    router.replace(user?.perfil === "veterinario" ? "/vet" : "/tutor");
+    navegar.voltarParaInicio(ehVeterinario);
   };
 
   const { setNotifications } = useContext(NotificationsContext);
