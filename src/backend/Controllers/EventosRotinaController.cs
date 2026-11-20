@@ -13,10 +13,7 @@ namespace PetLife.Api.Controllers
     {
         private string? ObterUserIdLogado()
         {
-            return User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                ?? User.FindFirst("sub")?.Value
-                ?? User.FindFirst("id")?.Value
-                ?? User.FindFirst("userId")?.Value;
+            return JwtAuth.GetUserId(User);
         }
 
         [Authorize]

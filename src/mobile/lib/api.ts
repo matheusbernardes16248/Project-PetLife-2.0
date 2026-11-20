@@ -1,11 +1,13 @@
 import axios, {
   AxiosError,
   type AxiosInstance,
+  type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from "axios";
 import { Platform } from "react-native";
 import Constants from "expo-constants";
-import { clearAuth, getToken } from "./authStorage";
+import { clearAuth, getToken, type AuthUser } from "./authStorage";
+import { mergeProfileUser } from "./userRole";
 
 const DEFAULT_PORT = 5210;
 
@@ -73,5 +75,32 @@ api.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+export function readAccessToken(
+  headers: AxiosResponse["headers"],
+): string | undefined {
+  const value = headers["x-access-token"];
+  if (Array.isArray(value)) {
+    const first = value[0];
+    return typeof first === "string" && first.trim() ? first.trim() : undefined;
+  }
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+export async function persistUserFromResponse(
+  current: AuthUser,
+  response: AxiosResponse<AuthUser>,
+  updateUser: (user: AuthUser) => void,
+  signIn: (token: string, user: AuthUser) => Promise<void>,
+): Promise<AuthUser> {
+  const merged = mergeProfileUser(current, response.data);
+  const token = readAccessToken(response.headers);
+  if (token) {
+    await signIn(token, merged);
+  } else {
+    updateUser(merged);
+  }
+  return merged;
+}
 
 export default api;

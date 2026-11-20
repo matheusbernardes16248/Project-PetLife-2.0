@@ -5,12 +5,8 @@ import {
 } from '@/components/pet-form/pet-form-fields';
 import { PetPhotoPicker } from '@/components/pet-form/pet-photo-picker';
 import { Colors } from '@/constants/theme';
-import { UserContext } from '@/contexts/userContext';
-import {
-  birthIsoToApproximateIdadeField,
-  parseIdadeToDataNascimento,
-  parsePesoKg,
-} from '@/lib/petFormParse';
+import { useAuth } from '@/contexts/authContext';
+import { parsePesoKg, sliceIsoDate } from '@/lib/petFormParse';
 import {
   getPet,
   getPetApiErrorMessage,
@@ -38,22 +34,19 @@ import { HomeHeader } from "@/components/home-header";
 
 export default function EditPetScreen() {
   const router = useRouter();
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
   const { setNotifications } = useContext(NotificationsContext);
   const { petId } = useLocalSearchParams<{ petId: string }>();
   const resolvedPetId = Array.isArray(petId) ? petId[0] : petId;
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [originalDataNascimento, setOriginalDataNascimento] = useState<
-    string | null
-  >(null);
   const [remoteFotoUrl, setRemoteFotoUrl] = useState<string | null>(null);
 
   const [nome, setNome] = useState("");
   const [especie, setEspecie] = useState("");
   const [raca, setRaca] = useState("");
-  const [idade, setIdade] = useState("");
+  const [dataNascimento, setDataNascimento] = useState("");
   const [peso, setPeso] = useState("");
   const [microchip, setMicrochip] = useState("");
   const [localPhoto, setLocalPhoto] = useState<string | null>(null);
@@ -88,11 +81,7 @@ export default function EditPetScreen() {
           ? String(row.microchip).trim()
           : "",
       );
-      const birth =
-        row.data_nascimento != null ? String(row.data_nascimento).trim() : null;
-      setOriginalDataNascimento(birth && birth.length > 0 ? birth : null);
-      const { idadeDisplay } = birthIsoToApproximateIdadeField(birth);
-      setIdade(idadeDisplay);
+      setDataNascimento(sliceIsoDate(row.data_nascimento));
       if (row.peso_kg != null && !Number.isNaN(Number(row.peso_kg))) {
         setPeso(String(row.peso_kg));
       } else {
@@ -124,7 +113,7 @@ export default function EditPetScreen() {
     nome,
     especie,
     raca,
-    idade,
+    dataNascimento,
     peso,
     microchip,
   };
@@ -141,8 +130,8 @@ export default function EditPetScreen() {
         case 'raca':
           setRaca(value);
           break;
-        case 'idade':
-          setIdade(value);
+        case 'dataNascimento':
+          setDataNascimento(value);
           break;
         case 'peso':
           setPeso(value);
@@ -171,16 +160,7 @@ export default function EditPetScreen() {
     }
 
     const pesoKg = parsePesoKg(peso);
-    const parsedBirth = parseIdadeToDataNascimento(idade);
-    let dataNascimento: string | null;
-    if (parsedBirth) {
-      dataNascimento = parsedBirth;
-    } else if (originalDataNascimento?.trim()) {
-      dataNascimento = originalDataNascimento.trim();
-    } else {
-      dataNascimento = null;
-    }
-
+    const birthIso = dataNascimento.trim() || null;
     const chip = microchip.trim();
 
     setSaving(true);
@@ -190,7 +170,7 @@ export default function EditPetScreen() {
         especie: especie.trim(),
         raca: raca.trim() ? raca.trim() : null,
         peso_kg: pesoKg,
-        data_nascimento: dataNascimento,
+        data_nascimento: birthIso,
         microchip: chip.length > 0 ? chip : null,
       });
 

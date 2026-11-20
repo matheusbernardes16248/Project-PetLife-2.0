@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useLocation, useNavigate } from "react-router-dom";
-import api, { baseURL } from "../api/client";
+import api, { applyAccessToken, baseURL } from "../api/client";
 
 interface AuthHandler {
   children: React.ReactNode;
@@ -36,6 +36,7 @@ const AuthHandler = ({ children }: AuthHandler) => {
     api
       .get(`${baseURL}/api/users/me`)
       .then((data) => {
+        applyAccessToken(data.headers);
         setUser(data.data);
         return data.data;
       })

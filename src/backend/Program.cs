@@ -3,12 +3,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 using PetLife.Api.Data;
 using PetLife.Api.Models;
 using PetLife.Api.Services;
 using Scalar.AspNetCore;
-using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 
@@ -38,7 +36,8 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins(frontendUrl)
               .AllowAnyHeader()
-              .AllowAnyMethod();
+              .AllowAnyMethod()
+              .WithExposedHeaders(UserRoleResolver.AccessTokenHeader);
     });
 });
 
@@ -53,10 +52,6 @@ builder.Services.AddIdentity<User, IdentityRole>(options =>
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
 
-var jwtSecret = builder.Configuration["Jwt:Secret"] ?? "PetLife_Super_Secret_Key_Distributed_Apps_2026_PUC_Minas!";
-var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "PetLifeApi";
-var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "PetLifeClients";
-
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -66,16 +61,55 @@ builder.Services.AddAuthentication(options =>
 {
     options.RequireHttpsMetadata = false;
     options.SaveToken = true;
-    options.TokenValidationParameters = new TokenValidationParameters
+    // Sem isso o middleware remapeia "role" → ClaimTypes.Role e o
+    // [Authorize(Roles = "Tutor")] volta a falhar com 403.
+    options.MapInboundClaims = false;
+    options.TokenValidationParameters = JwtAuth.CreateTokenValidationParameters(builder.Configuration);
+    options.Events = new JwtBearerEvents
     {
-        ValidateIssuerSigningKey = true,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
-        ValidateIssuer = true,
-        ValidIssuer = jwtIssuer,
-        ValidateAudience = true,
-        ValidAudience = jwtAudience,
-        ValidateLifetime = true,
-        ClockSkew = TimeSpan.Zero
+        OnTokenValidated = context =>
+        {
+            var logger = Logger(context.HttpContext);
+            var req = context.HttpContext.Request;
+            logger.LogInformation(
+                "JWT ok {Method} {Path} {Principal}",
+                req.Method,
+                req.Path,
+                JwtAuth.DescribePrincipal(context.Principal));
+            return Task.CompletedTask;
+        },
+        OnAuthenticationFailed = context =>
+        {
+            var req = context.HttpContext.Request;
+            Logger(context.HttpContext).LogWarning(
+                context.Exception,
+                "JWT falhou {Method} {Path}: {Message}",
+                req.Method,
+                req.Path,
+                context.Exception.Message);
+            return Task.CompletedTask;
+        },
+        OnChallenge = context =>
+        {
+            var req = context.HttpContext.Request;
+            Logger(context.HttpContext).LogWarning(
+                "JWT 401 {Method} {Path} error={Error} desc={Description}",
+                req.Method,
+                req.Path,
+                context.Error,
+                context.ErrorDescription);
+            return Task.CompletedTask;
+        },
+        OnForbidden = context =>
+        {
+            var req = context.HttpContext.Request;
+            Logger(context.HttpContext).LogWarning(
+                "JWT 403 {Method} {Path} {Principal}",
+                req.Method,
+                req.Path,
+                JwtAuth.DescribePrincipal(context.Principal));
+            return Task.CompletedTask;
+        },
     };
 });
 
@@ -179,6 +213,19 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.Use(async (ctx, next) =>
+{
+    await next();
+    if (ctx.Response.StatusCode >= 400)
+    {
+        var logger = ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("PetLife.Api.Http");
+        logger.LogWarning("{Method} {Path} -> {Status}", ctx.Request.Method, ctx.Request.Path, ctx.Response.StatusCode);
+    }
+});
+
 app.MapControllers();
 
 app.Run();
+
+static ILogger Logger(HttpContext ctx) =>
+    ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("PetLife.Api.Jwt");

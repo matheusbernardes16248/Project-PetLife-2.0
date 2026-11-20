@@ -25,17 +25,17 @@ import { FormInput } from "@/components/form-input";
 import { HomeHeader } from "@/components/home-header";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/authContext";
-import { api } from "@/lib/api";
+import { api, persistUserFromResponse } from "@/lib/api";
 import type { AuthUser } from "@/lib/authStorage";
+import { isVeterinario } from "@/lib/userRole";
 
 export default function ProfileVetScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const isEditing = params.isEditing === "true";
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, signIn } = useAuth();
 
   const userId = user?.id;
-  const userRole = user?.role;
 
   const [nome, setNome] = useState(user?.name ?? "");
   const [crmv, setCrmv] = useState(user?.crmv ?? "");
@@ -53,10 +53,7 @@ export default function ProfileVetScreen() {
       router.replace("/login");
       return;
     }
-    if (userRole !== "Veterinário") {
-      router.replace(userRole === "Tutor" ? "/tutor" : "/choose-profile");
-    }
-  }, [userId, userRole, router]);
+  }, [userId, router]);
 
   const pickFromLibrary = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -123,13 +120,23 @@ export default function ProfileVetScreen() {
       Alert.alert("Campos obrigatórios", err);
       return;
     }
-    if (!user?.id || user.role !== "Veterinário") return;
+    if (!user?.id) return;
 
     setSaving(true);
     try {
+      let currentUser = user;
+      if (!isVeterinario(user.role)) {
+        const roleResponse = await api.post<{ token: string; user: AuthUser }>(
+          "/api/users/registerrole",
+          { role: "Veterinário", crmv: crmv.trim() },
+        );
+        await signIn(roleResponse.data.token, roleResponse.data.user);
+        currentUser = roleResponse.data.user;
+      }
+
       const payload = new FormData();
       payload.append("Name", nome.trim());
-      payload.append("Cpf", user.cpf ?? "");
+      payload.append("Cpf", currentUser.cpf ?? "");
       payload.append("Crmv", crmv.trim());
       payload.append("Telefone", telefone.trim());
       payload.append("Endereço", logradouro.trim());
@@ -149,8 +156,12 @@ export default function ProfileVetScreen() {
         payload,
         { headers: { "Content-Type": "multipart/form-data" } },
       );
-      const updatedUser = { ...user, ...response.data };
-      updateUser(updatedUser);
+      const updatedUser = await persistUserFromResponse(
+        currentUser,
+        response,
+        updateUser,
+        signIn,
+      );
       setRemoteFotoUrl(updatedUser.imagem ?? null);
       setLocalPhotoUri(null);
 
@@ -225,7 +236,7 @@ export default function ProfileVetScreen() {
     setCrmv(formatted);
   };
 
-  if (user?.role !== "Veterinário") {
+  if (!user) {
     return null;
   }
 

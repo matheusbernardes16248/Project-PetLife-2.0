@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { type AxiosResponse } from "axios";
 
 // URL base da API do backend. Pode ser sobrescrita pela variável de ambiente
 // VITE_API_URL (arquivo .env). Sem .env, usa a API local HTTP (perfil "http"
@@ -21,5 +21,13 @@ api.interceptors.request.use((config) => {
   }
   return config;
 });
+
+export function applyAccessToken(headers: AxiosResponse["headers"]): void {
+  const value = headers["x-access-token"];
+  const token = Array.isArray(value) ? value[0] : value;
+  if (typeof token === "string" && token.trim()) {
+    localStorage.setItem("petlife_token", token.trim());
+  }
+}
 
 export default api;
