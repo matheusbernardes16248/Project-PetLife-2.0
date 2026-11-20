@@ -16,7 +16,7 @@ ainda usa o formato de rotas antigo e será migrada para a API em
   e pets compartilhados (histórico clínico, diário, tratamentos, vacinas).
 - `components/` — componentes de UI reutilizáveis.
 - `contexts/` — contextos React (usuário, notificações).
-- `lib/` — clientes de API e utilitários (ex.: `jsonServerBaseUrl.ts`, `cloudinary.ts`).
+- `lib/` — clientes de API e utilitários (ex.: `jsonServerBaseUrl.ts`).
 - `data/` — dados estáticos de exemplo.
 - `hooks/`, `constants/`, `assets/`, `scripts/` — apoio.
 
@@ -49,12 +49,8 @@ Variáveis usadas (todas com prefixo `EXPO_PUBLIC_`):
 |----------|-----|
 | `EXPO_PUBLIC_API_URL` | URL base do backend .NET (`PetLife.Api`). **Obrigatória no Expo Go em celular físico** (IP da LAN, não `localhost`) |
 | `EXPO_PUBLIC_JSON_SERVER_URL` | URL base da API de desenvolvimento (json-server legado) |
-| `EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME` | Cloudinary — nome do cloud (upload de imagens) |
-| `EXPO_PUBLIC_CLOUDINARY_API_KEY` | Cloudinary — API key |
-| `EXPO_PUBLIC_CLOUDINARY_API_SECRET` | Cloudinary — API secret (NÃO use segredo de produção no cliente) |
 
-> ⚠️ Variáveis `EXPO_PUBLIC_` são embutidas no bundle e ficam legíveis no pacote do app.
-> Para produção, a assinatura de upload deve ser feita por um endpoint no backend.
+> ⚠️ Variáveis `EXPO_PUBLIC_` são embutidas no bundle e ficam legíveis no pacote do app. Uploads de imagem passam pelo backend.
 
 ### Subir o app
 
