@@ -1,14 +1,12 @@
 import React, { useState, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, Text, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Chip } from 'react-native-paper';
-import { Calendar } from '@/lib/lucide';
 import { useFocusEffect } from 'expo-router';
-import { useNavegacaoAgenda } from '@/hooks/useNavegacaoAgenda';
 import CalendarioCard from '@/components/CalendarioCard';
 import BotaoNovoEvento from '@/components/BotaoNovoEvento';
+import AgendaTopo from '@/components/AgendaTopo';
 import { HomeHeader } from "@/components/home-header";
-import { Colors, FontFamily } from "@/constants/theme";
+import { Colors, FontFamily, Spacing, Typography } from "@/constants/theme";
 import { useUsuarioLogado } from '@/hooks/useUsuarioLogado';
 import {
   buscarEventosDoUsuario,
@@ -19,7 +17,6 @@ import { buscarItensDaAgenda, type ItemAgenda } from '@/lib/agendaSaudeApi';
 
 const CalendarioScreen = () => {
 
-  const navegar = useNavegacaoAgenda();
   // Rotina, consultas e vacinas dos pets (as mesmas da web e do prontuário).
   const [itens, setItens] = useState<ItemAgenda[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
@@ -68,27 +65,17 @@ const CalendarioScreen = () => {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.container}>
 
-          <View style={styles.headerRow}>
-            <Text style={styles.title}>Rotina</Text>
-            <Chip
-              icon={({ size, color }) => <Calendar size={size} color={color} />}
-              mode="outlined"
-              style={styles.calendarChip}
-              textStyle={styles.calendarText}
-              onPress={() => navegar.abrirCalendarioMensal()}
-            >
-              Calendário
-            </Chip>
-          </View>
+          {/* Topo igual ao da web: título, troca Lista/Mês e legenda de cores. */}
+          <AgendaTopo visao="lista" />
 
           <View style={styles.actionRow}>
             <BotaoNovoEvento />
           </View>
 
-          <Text style={styles.sectionTitle}>Próximos Eventos</Text>
+          <Text style={styles.sectionTitle}>Próximos agendamentos</Text>
 
           {loading && (
-            <ActivityIndicator size="large" color="#4F46E5" style={{ marginTop: 32 }} />
+            <ActivityIndicator size="large" color={Colors.purpleMedium} style={styles.carregando} />
           )}
 
           {error && (
@@ -96,7 +83,7 @@ const CalendarioScreen = () => {
           )}
 
           {!loading && !error && itens.length === 0 && (
-            <Text style={styles.emptyText}>Nenhum evento cadastrado ainda.</Text>
+            <Text style={styles.emptyText}>Nenhum agendamento ainda.</Text>
           )}
 
           {!loading && itens.map((item) => (
@@ -121,59 +108,38 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingBottom: 32,
+    paddingHorizontal: Spacing.xl,
+    paddingBottom: Spacing.xxxl,
   },
   container: {
     backgroundColor: Colors.light.background,
   },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-    marginTop: 10,
-  },
   actionRow: {
-    marginBottom: 20,
-  },
-  title: {
-    fontFamily: FontFamily.primary,
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#000',
+    marginBottom: Spacing.xl,
   },
   sectionTitle: {
-    fontSize: 20,
     fontFamily: FontFamily.primary,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 12,
+    fontSize: Typography.lg,
+    color: Colors.light.text,
+    marginBottom: Spacing.md,
   },
-  calendarChip: {
-    backgroundColor: '#FFF',
-    borderRadius: 12,
-    borderColor: '#E0E0E0',
-  },
-  calendarText: {
-    color: '#333',
-    fontFamily: FontFamily.primary,
-    fontWeight: '500',
+  carregando: {
+    marginTop: Spacing.xxxl,
   },
   errorText: {
     fontFamily: FontFamily.body,
-    color: '#b91c1c',
+    fontSize: Typography.sm,
+    color: Colors.danger,
     textAlign: 'center',
-    marginTop: 24,
+    marginTop: Spacing.xxl,
   },
   emptyText: {
-    color: '#9CA3AF',
     fontFamily: FontFamily.body,
+    fontSize: Typography.sm,
+    color: Colors.textMuted,
     textAlign: 'center',
-    marginTop: 24,
-    fontSize: 15,
+    marginTop: Spacing.xxl,
   },
-
 });
 
 export default CalendarioScreen;

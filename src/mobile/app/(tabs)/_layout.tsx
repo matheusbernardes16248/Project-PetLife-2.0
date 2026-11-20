@@ -69,7 +69,7 @@ export default function TabLayout() {
         name="calendar"
         options={{
           href: isVetView ? null : "/calendar",
-          title: "Calendário",
+          title: "Agenda",
           tabBarIcon: ({ color, focused }) => (
             <Calendar size={22} color={color} strokeWidth={focused ? 2.5 : 2} />
           ),

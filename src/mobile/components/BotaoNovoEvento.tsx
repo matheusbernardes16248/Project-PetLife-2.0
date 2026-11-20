@@ -32,7 +32,7 @@ export default function BotaoNovoEvento() {
         labelStyle={styles.novoEventoLabel}
         onPress={() => navegar.abrirFormulario()}
       >
-        Novo Evento
+        Novo agendamento
       </Button>
     </LinearGradient>
   );

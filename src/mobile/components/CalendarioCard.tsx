@@ -7,12 +7,15 @@ import {
   Alert,
 } from "react-native";
 import { useNavegacaoAgenda } from '@/hooks/useNavegacaoAgenda';
-import { Calendar, Clock } from "@/lib/lucide";
+import { Calendar, Clock, Stethoscope, Syringe } from "@/lib/lucide";
 import {
   Colors,
   Spacing,
   Typography,
   FontFamily,
+  Radius,
+  Shadows,
+  IconSize,
 } from "@/constants/theme";
 import { PencilIcon, TrashIcon } from "@/components/icons";
 import { apagarEvento } from '@/lib/agendaApi';
@@ -32,10 +35,18 @@ const NOMES_ORIGEM = {
   vacina: "vacina",
 } as const;
 
+// Ícone por origem, como na web: consulta, vacina ou rotina.
+const ICONES = {
+  consulta: Stethoscope,
+  vacina: Syringe,
+  rotina: Calendar,
+} as const;
+
 const CalendarioCard = ({ item, userId, onDelete }: Props) => {
   const navegar = useNavegacaoAgenda();
   const { cor: accentColor, fundo: iconBg } = corDoTipo(item.tipo);
   const nome = NOMES_ORIGEM[item.origem];
+  const Icone = ICONES[item.origem];
 
   const data = item.quando.toLocaleDateString("pt-BR");
   const hora = item.temHora
@@ -66,28 +77,34 @@ const CalendarioCard = ({ item, userId, onDelete }: Props) => {
 
   return (
     <View style={[styles.card, item.cancelado && styles.cardCancelado]}>
+      {/* Barra com a cor do tipo (mesma legenda da web). */}
+      <View style={[styles.barra, { backgroundColor: accentColor }]} />
+
       <View style={[styles.iconWrapper, { backgroundColor: iconBg }]}>
-        <Calendar size={18} color={accentColor} />
+        <Icone size={IconSize.sm} color={accentColor} />
       </View>
 
       <View style={styles.content}>
-        <Text style={[styles.titulo, item.cancelado && styles.tituloCancelado]}>{item.titulo}</Text>
+        <Text
+          style={[styles.titulo, item.cancelado && styles.tituloCancelado]}
+          numberOfLines={2}
+        >
+          {item.titulo}
+        </Text>
         {!!item.petNome && <Text style={styles.pet}>{item.petNome}</Text>}
 
         <View style={styles.dateTimeRow}>
           <Text style={styles.dateTime}>{data}</Text>
           {!!hora && (
             <>
-              <Clock size={12} color={Colors.textMuted} style={styles.clockIcon} />
+              <Clock size={IconSize.xs} color={Colors.textMuted} />
               <Text style={styles.dateTime}>{hora}</Text>
             </>
           )}
         </View>
 
         <View style={[styles.badge, { backgroundColor: iconBg }]}>
-          <Text style={[styles.badgeText, { color: accentColor }]}>
-            {item.selo}
-          </Text>
+          <Text style={[styles.badgeText, { color: accentColor }]}>{item.selo}</Text>
         </View>
       </View>
 
@@ -95,6 +112,7 @@ const CalendarioCard = ({ item, userId, onDelete }: Props) => {
         <Pressable
           onPress={handleEdit}
           style={styles.actionButton}
+          hitSlop={8}
           accessibilityLabel={`Abrir ${nome}`}
         >
           <PencilIcon size={18} color={Colors.info} />
@@ -103,6 +121,7 @@ const CalendarioCard = ({ item, userId, onDelete }: Props) => {
           <Pressable
             onPress={handleDelete}
             style={styles.actionButton}
+            hitSlop={8}
             accessibilityLabel={`Excluir ${nome}`}
           >
             <TrashIcon size={18} color={Colors.danger} />
@@ -118,17 +137,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: Colors.white,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: Colors.border,
     marginBottom: Spacing.md,
-    padding: Spacing.md,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 1,
-    position: "relative",
+    paddingVertical: Spacing.md,
+    paddingRight: Spacing.md,
+    overflow: "hidden",
+    ...Shadows.sm,
   },
   // Agendamento cancelado / vacina expirada fica apagado e riscado (igual à web).
   cardCancelado: {
@@ -137,24 +153,29 @@ const styles = StyleSheet.create({
   tituloCancelado: {
     textDecorationLine: "line-through",
   },
+  barra: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: Spacing.xs,
+  },
   iconWrapper: {
     width: 36,
     height: 36,
-    borderRadius: 20,
+    borderRadius: Radius.pill,
     justifyContent: "center",
     alignItems: "center",
+    marginLeft: Spacing.lg,
     marginRight: Spacing.md,
-    marginTop: Spacing.lg,
   },
   content: {
     flex: 1,
-    gap: 3,
-    justifyContent: 'space-between',
+    gap: Spacing.xxs,
   },
   titulo: {
     fontFamily: FontFamily.primary,
     fontSize: Typography.md,
-    fontWeight: "600",
     color: Colors.light.text,
   },
   pet: {
@@ -165,11 +186,7 @@ const styles = StyleSheet.create({
   dateTimeRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    marginTop: 2,
-  },
-  clockIcon: {
-    marginHorizontal: 2,
+    gap: Spacing.xs,
   },
   dateTime: {
     fontFamily: FontFamily.secondary,
@@ -178,24 +195,22 @@ const styles = StyleSheet.create({
   },
   badge: {
     alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    marginTop: 4,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xxs,
+    borderRadius: Radius.pill,
+    marginTop: Spacing.xs,
   },
   badgeText: {
     fontFamily: FontFamily.secondary,
     fontSize: Typography.xs,
-    fontWeight: "500",
   },
   actions: {
-    flexDirection: "row",
-    alignItems: "flex-end",
     gap: Spacing.lg,
-    justifyContent: 'flex-end',
-    marginTop: 80,
+    alignItems: "center",
+    marginLeft: Spacing.sm,
   },
   actionButton: {
+    padding: Spacing.xxs,
   },
 });
 

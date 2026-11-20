@@ -5,6 +5,7 @@
 // Arquivo da Lara (agenda mobile). As regras seguem a Agenda da web
 // (NewEventModal / CalendarPage). Não usa nem altera os serviços de vacina de outras pessoas.
 
+import { Colors } from "@/constants/theme";
 import api from "@/lib/api";
 import { lerDataHora, tituloDoEvento, type EventoRotina } from "@/lib/agendaApi";
 
@@ -500,21 +501,30 @@ export async function apagarItem(
   return apagarEvento(item.id);
 }
 
-/** Cor do item na Agenda (mesma legenda da web). */
+// Cores por tipo, iguais às da Agenda da web (legenda: Consulta, Vacina,
+// Vermífugo, Antipulgas, Tosa). "fundo" é um tom claro da mesma cor.
 export function corDoTipo(tipo: string): { cor: string; fundo: string } {
   switch (tipo) {
-    case "consulta":
-      return { cor: "#497dfd", fundo: "#E0F2FE" };
     case "vacina":
-      return { cor: "#00bba7", fundo: "#F0FDF9" };
+      return { cor: Colors.greenMedium, fundo: "#F0FDF9" };
     case "vermifugo":
-      return { cor: "#ff6900", fundo: "#FFF4EC" };
+      return { cor: Colors.purpleMedium, fundo: "#F3E8FF" };
     case "antipulgas":
-      return { cor: "#9333ea", fundo: "#F3E8FF" };
+      return { cor: Colors.orangeMedium, fundo: "#FFF4EC" };
     case "tosa":
-      return { cor: "#f4359b", fundo: "#FFF0F8" };
+      return { cor: "#d4537e", fundo: "#FCEEF3" };
     default:
-      return { cor: "#D97706", fundo: "#FEF3C7" };
+      // Consulta e os demais tipos de rotina usam o azul, como na web.
+      return { cor: Colors.blueMedium, fundo: "#E8EEFC" };
   }
 }
+
+/** Legenda da Agenda (mesma ordem da web). */
+export const LEGENDA_AGENDA = [
+  { nome: "Consulta", tipo: "consulta" },
+  { nome: "Vacina", tipo: "vacina" },
+  { nome: "Vermífugo", tipo: "vermifugo" },
+  { nome: "Antipulgas", tipo: "antipulgas" },
+  { nome: "Tosa", tipo: "tosa" },
+] as const;
 
