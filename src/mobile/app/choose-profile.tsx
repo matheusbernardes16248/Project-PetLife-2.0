@@ -19,7 +19,7 @@ const ChooseProfileScreen = () => {
   const { user, signIn } = useAuth();
   const [busy, setBusy] = useState(false);
 
-  const applyPerfilAndNavigate = async (perfil: "tutor" | "veterinario") => {
+  const applyTutorAndNavigate = async () => {
     if (!user) {
       Alert.alert("Sessão expirada", "Entre novamente para continuar.");
       router.replace("/login");
@@ -28,18 +28,18 @@ const ChooseProfileScreen = () => {
 
     setBusy(true);
     try {
-      const role = perfil === "tutor" ? "Tutor" : "Veterinário";
+      const alreadyHadRole = user.hasSelectedRole === true;
       const response = await api.post<RegisterRoleResponse>(
         "/api/users/registerrole",
-        JSON.stringify(role),
+        { role: "Tutor" },
       );
       await signIn(response.data.token, response.data.user);
 
-      router.push(
-        perfil === "tutor"
-          ? ("/onboarding/tutor/complete-profile" as never)
-          : ("/onboarding/vet/complete-profile" as never),
-      );
+      if (alreadyHadRole) {
+        router.replace("/tutor");
+      } else {
+        router.push("/onboarding/tutor/complete-profile" as never);
+      }
     } catch (requestError: unknown) {
       console.error("Não foi possível salvar o perfil selecionado.", requestError);
       Alert.alert(
@@ -63,13 +63,15 @@ const ChooseProfileScreen = () => {
       <ProfileCard
         type="tutor"
         handlePress={() => {
-          if (!busy) void applyPerfilAndNavigate("tutor");
+          if (!busy) void applyTutorAndNavigate();
         }}
       />
       <ProfileCard
         type="vet"
         handlePress={() => {
-          if (!busy) void applyPerfilAndNavigate("veterinario");
+          if (!busy) {
+            router.push("/onboarding/vet/complete-profile" as never);
+          }
         }}
       />
     </View>

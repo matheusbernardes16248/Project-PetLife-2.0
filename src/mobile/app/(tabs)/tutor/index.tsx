@@ -2,7 +2,7 @@ import { MyPetsSection } from '@/components/my-pets-section';
 import { HomeHeader } from '@/components/home-header';
 import { ErrorRetry } from '@/components/state/error-retry';
 import { Colors, FontFamily } from '@/constants/theme';
-import { UserContext } from '@/contexts/userContext';
+import { useAuth } from '@/contexts/authContext';
 import { useFocusedReload } from '@/hooks/use-focused-reload';
 import {
   fetchTutorHomeData,
@@ -20,7 +20,7 @@ import {
   FileText,
   Plus,
 } from '@/lib/lucide';
-import { useCallback, useContext, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -33,7 +33,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function TutorHomeScreen() {
   const router = useRouter();
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

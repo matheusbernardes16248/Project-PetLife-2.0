@@ -5,8 +5,8 @@ import {
   type PetFormFieldsValues,
 } from '@/components/pet-form/pet-form-fields';
 import { PetPhotoPicker } from '@/components/pet-form/pet-photo-picker';
-import { UserContext } from '@/contexts/userContext';
-import { parseIdadeToDataNascimento, parsePesoKg } from '@/lib/petFormParse';
+import { useAuth } from '@/contexts/authContext';
+import { parsePesoKg } from '@/lib/petFormParse';
 import {
   createPet,
   getPetApiErrorMessage,
@@ -15,7 +15,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, Stack } from 'expo-router';
 import { ChevronLeft } from '@/lib/lucide';
-import { useCallback, useContext, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -28,11 +28,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function AddPetScreen() {
   const router = useRouter();
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
   const [nome, setNome] = useState('');
   const [especie, setEspecie] = useState('');
   const [raca, setRaca] = useState('');
-  const [idade, setIdade] = useState('');
+  const [dataNascimento, setDataNascimento] = useState('');
   const [peso, setPeso] = useState('');
   const [microchip, setMicrochip] = useState('');
   const [localPhoto, setLocalPhoto] = useState<string | null>(null);
@@ -50,7 +50,7 @@ export default function AddPetScreen() {
     nome,
     especie,
     raca,
-    idade,
+    dataNascimento,
     peso,
     microchip,
   };
@@ -67,8 +67,8 @@ export default function AddPetScreen() {
         case 'raca':
           setRaca(value);
           break;
-        case 'idade':
-          setIdade(value);
+        case 'dataNascimento':
+          setDataNascimento(value);
           break;
         case 'peso':
           setPeso(value);
@@ -93,7 +93,7 @@ export default function AddPetScreen() {
     }
 
     const pesoKg = parsePesoKg(peso);
-    const dataNascimento = parseIdadeToDataNascimento(idade);
+    const birthIso = dataNascimento.trim() || null;
     const chip = microchip.trim();
 
     setSaving(true);
@@ -103,15 +103,21 @@ export default function AddPetScreen() {
         especie: especie.trim(),
         raca: raca.trim() || null,
         peso_kg: pesoKg,
-        data_nascimento: dataNascimento,
+        data_nascimento: birthIso,
         microchip: chip.length > 0 ? chip : null,
       });
+      console.log("[add-pet] pet criado", { id: created.id, nome: created.nome });
 
       if (localPhoto) {
         setUploading(true);
         try {
           await uploadPetPhoto(created.id, localPhoto);
-        } catch {
+          console.log("[add-pet] foto enviada", { id: created.id });
+        } catch (uploadError) {
+          console.log("[add-pet] foto falhou", {
+            id: created.id,
+            error: getPetApiErrorMessage(uploadError, "upload da foto falhou"),
+          });
           Alert.alert(
             "Pet cadastrado",
             "O pet foi salvo, mas a foto não foi enviada. Você pode adicioná-la ao editar o cadastro.",

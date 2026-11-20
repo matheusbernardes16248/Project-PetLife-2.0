@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   StyleSheet,
@@ -30,8 +30,9 @@ import { ConfirmationModal } from "@/components/ui/confirmationModal";
 import { KeyRound, LogOut, SquarePen, Trash2, User } from "@/lib/lucide";
 import type { LucideIcon } from "lucide-react-native";
 import { useAuth } from "@/contexts/authContext";
-import { api } from "@/lib/api";
+import { api, persistUserFromResponse } from "@/lib/api";
 import type { AuthUser } from "@/lib/authStorage";
+import { isTutor, isVeterinario, profilePathForRole } from "@/lib/userRole";
 
 type ProfileForm = {
   name: string;
@@ -43,9 +44,10 @@ type ProfileForm = {
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { user, updateUser, signOut } = useAuth();
+  const { user, updateUser, signIn, signOut } = useAuth();
 
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [showSwitchAccountModal, setShowSwitchAccountModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [localPhotoUri, setLocalPhotoUri] = useState<string | null>(null);
@@ -55,6 +57,20 @@ export default function ProfileScreen() {
     phone: "",
     address: "",
   });
+
+  useEffect(() => {
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
+    if (!isTutor(user.role)) {
+      router.replace(
+        isVeterinario(user.role)
+          ? profilePathForRole("Veterinário")
+          : "/choose-profile",
+      );
+    }
+  }, [user, router]);
 
   const startEditing = () => {
     setLocalPhotoUri(null);
@@ -152,7 +168,7 @@ export default function ProfileScreen() {
         payload,
         { headers: { "Content-Type": "multipart/form-data" } },
       );
-      updateUser({ ...user, ...response.data });
+      await persistUserFromResponse(user, response, updateUser, signIn);
       setLocalPhotoUri(null);
       setIsEditing(false);
       Alert.alert("Perfil atualizado", "Seus dados foram salvos.");
@@ -321,6 +337,12 @@ export default function ProfileScreen() {
               />
             ) : null}
             <ActionButton
+              title="Trocar tipo de conta"
+              icon={User}
+              variant="outline"
+              onPress={() => setShowSwitchAccountModal(true)}
+            />
+            <ActionButton
               title="Alterar senha"
               icon={KeyRound}
               variant="outline"
@@ -348,6 +370,18 @@ export default function ProfileScreen() {
         onCancel={() => setShowLogoutModal(false)}
         onConfirm={() => {
           handleLogout();
+        }}
+      />
+      <ConfirmationModal
+        visible={showSwitchAccountModal}
+        title="Trocar tipo de conta"
+        description="Você vai escolher entre tutor e veterinário. Isso altera o modo de uso do app."
+        confirmLabel="Continuar"
+        confirmVariant="default"
+        onCancel={() => setShowSwitchAccountModal(false)}
+        onConfirm={() => {
+          setShowSwitchAccountModal(false);
+          router.push("/choose-profile");
         }}
       />
     </>

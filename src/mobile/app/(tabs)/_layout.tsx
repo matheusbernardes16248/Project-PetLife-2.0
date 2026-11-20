@@ -1,15 +1,16 @@
 import { HapticTab } from '@/components/haptic-tab';
 import { Colors, FontFamily } from '@/constants/theme';
-import { UserContext } from '@/contexts/userContext';
+import { useAuth } from '@/contexts/authContext';
+import { isTutor, isVeterinario } from '@/lib/userRole';
 import { Tabs } from "expo-router";
 import { Calendar, Home, Search, User, Plus } from '@/lib/lucide';
-import { useContext } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
-  const { user } = useContext(UserContext);
-  const isVetView = user?.perfil === "veterinario";
+  const { user } = useAuth();
+  const isVetView = isVeterinario(user?.role);
+  const isTutorView = isTutor(user?.role);
 
   return (
     <Tabs
@@ -48,7 +49,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="tutor"
         options={{
-          href: isVetView ? null : "/tutor",
+          href: isTutorView ? "/tutor" : null,
           title: "Início",
           tabBarIcon: ({ color, focused }) => (
             <Home size={22} color={color} strokeWidth={focused ? 2.5 : 2} />
@@ -58,7 +59,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="search"
         options={{
-          href: isVetView ? null : "/search",
+          href: isTutorView ? "/search" : null,
           title: "Buscar",
           tabBarIcon: ({ color, focused }) => (
             <Search size={22} color={color} strokeWidth={focused ? 2.5 : 2} />
@@ -68,7 +69,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="calendar"
         options={{
-          href: isVetView ? null : "/calendar",
+          href: isTutorView ? "/calendar" : null,
           title: "Calendário",
           tabBarIcon: ({ color, focused }) => (
             <Calendar size={22} color={color} strokeWidth={focused ? 2.5 : 2} />
@@ -78,7 +79,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          href: isVetView ? null : "/profile",
+          href: isTutorView ? "/profile" : null,
           title: "Perfil",
           tabBarIcon: ({ color, focused }) => (
             <User size={22} color={color} strokeWidth={focused ? 2.5 : 2} />

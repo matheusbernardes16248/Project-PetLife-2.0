@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React from "react";
 import {
   View,
   StyleSheet,
@@ -13,7 +13,8 @@ import { ArrowLeftButton } from "@/components/icons";
 import { Colors, FontFamily, Spacing, Typography } from "@/constants/theme";
 import useApi from "@/hooks/useApi";
 import NotificationItem from "@/components/notification-item";
-import { UserContext } from "@/contexts/userContext";
+import { useAuth } from "@/contexts/authContext";
+import { homePathForRole } from "@/lib/userRole";
 
 const PAGINATION_LIMIT = 6;
 
@@ -31,10 +32,10 @@ type Notificacoes = {
 
 const NotificacoesScreen = () => {
   const router = useRouter();
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
 
   const handleBack = () => {
-    router.replace(user?.perfil === "veterinario" ? "/vet" : "/tutor");
+    router.replace(homePathForRole(user?.role));
   };
 
   const mergePaginationData = (

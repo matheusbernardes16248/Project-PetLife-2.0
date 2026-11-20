@@ -1,12 +1,12 @@
 import { PatientCard } from '@/components/patient-card';
 import { Colors } from '@/constants/theme';
-import { UserContext } from '@/contexts/userContext';
+import { useAuth } from '@/contexts/authContext';
 import { useFocusedReload } from '@/hooks/use-focused-reload';
 import { fetchTutorPetsList, type TutorPetListRow } from '@/lib/tutorHomeData';
 import { Plus, Heart } from "@/lib/lucide";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from "expo-router";
-import { useCallback, useContext, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -19,7 +19,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function TutorPets() {
   const router = useRouter();
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
 
   const [pets, setPets] = useState<TutorPetListRow[]>([]);
   const [loading, setLoading] = useState(true);

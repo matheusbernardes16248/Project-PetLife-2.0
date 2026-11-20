@@ -9,7 +9,7 @@ POST {{PetLife.Api_HostAddress}}/api/users/register
 Content-Type: application/json
 
 {
-  "email": "tutor.lucascosta@petlife.com",
+  "email": "tutor.costa@petlife.com",
   "name": "Lucas Costa",
   "password": "SenhaForte123",
   "confirmPassword": "SenhaForte123",

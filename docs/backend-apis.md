@@ -130,6 +130,7 @@ Abaixo devem estar listados os contratos reais que foram ou serão implementados
 |     `GET`      | `/api/users/me`                       | Obtenção de dados do usuário logado                                  |          Sim          |  Erison Guimarães   |
 |     `POST`     | `/api/users/changepassword`           | Alteração de senha                                                   |          Sim          |  Erison Guimarães   |
 |     `POST`     | `/api/users/changeprofile`            | Alteração de perfil de usuário                                       |          Sim          |  Erison Guimarães   |
+|     `POST`     | `/api/users/registerrole`             | Escolha de perfil; Veterinário exige CRMV válido                     |          Sim          |  Erison Guimarães   |
 |     `POST`     | `/api/users/forgotpassword`           | Envio de email para recuperação de senha                             |          Não          |  Erison Guimarães   |
 |     `POST`     | `/api/users/resetpassword`            | Recuperação de senha                                                 |          Sim          |  Erison Guimarães   |
 |     `POST`     | `/api/treatments`                     | Criação de um novo tratamento contínuo ou prescrição para um pet     |          Sim          |   Mariana Gressi    |
@@ -211,8 +212,8 @@ A autenticação segue o padrão _stateless_ utilizando JSON Web Tokens (JWT).
 
 O sistema segrega permissões e funcionalidades utilizando RBAC, distinguindo os utilizadores em dois perfis de negócio:
 
-- **Tutor:** Perfil padrão de cliente. Tem permissão para registar pets, adicionar entradas no diário e consultar históricos.
-- **Veterinário:** Perfil profissional (valida CRMV). Tem acesso a operações clínicas sensíveis, como prescrição de Tratamentos, agendamento de Consultas e registo de Vacinas.
+- **Tutor:** Perfil padrão. Sem CRMV válido (pelo menos 4 dígitos), o utilizador permanece Tutor — inclusive se o papel Veterinário tiver sido escolhido ou ainda constar no Identity.
+- **Veterinário:** Perfil profissional concedido somente com CRMV válido. Tem acesso a operações clínicas sensíveis, como prescrição de Tratamentos, agendamento de Consultas e registo de Vacinas.
 
 **4. Implementação Estrutural**
 
@@ -255,6 +256,7 @@ dotnet test
 
 | Módulo do Sistema     | Tipo de Teste (Unitário/Integração)                 | Cenários Avaliados                                                                                                                                                                                                                                                                                                                                        | Status da Suíte |
 | :-------------------- | :-------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------: |
+| **UserRoleResolver**  | Unitário                                            | Veterinário só com CRMV válido (≥ 4 dígitos); sem CRMV ou com `"12"` resolve para Tutor; CRMV não promove Tutor (`UserRoleResolverTests.cs`)                                                                                                                                                                                                              |    ✔️ Passou    |
 | **TokenService**      | Unitário                                            | JWT de Tutor com claims (`nameid`, e-mail, role); JWT de Veterinário com `crmv`; expiração em 12h via configuração (`TokenServiceTests.cs`, 3 testes)                                                                                                                                                                                                     |    ✔️ Passou    |
 | **PetService**        | Unitário (EF InMemory + Moq do Cloudinary)          | Listar/filtrar por tutor; CRUD; validação de nome, espécie e `tutor_id`; upload de foto (sucesso, pet inexistente, arquivo nulo/vazio) (`PetServiceTests.cs`, 19 testes)                                                                                                                                                                                  |    ✔️ Passou    |
 | **PetDiaryService**   | Unitário (EF InMemory)                              | Listagem do veterinário vs. só pets do tutor; filtro por `pet_id`; CRUD; pet inexistente (404); pet de outro tutor (403) (`PetDiaryServiceTests.cs`, 16 testes)                                                                                                                                                                                           |    ✔️ Passou    |
