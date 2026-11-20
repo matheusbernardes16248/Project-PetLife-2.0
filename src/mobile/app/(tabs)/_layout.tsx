@@ -200,7 +200,7 @@ export default function TabLayout() {
               name="monthly-calendar"
               options={{
                 tabBarItemStyle: { display: "none" }, // escondida da barra, mas pode ser aberta (agenda)
-                title: 'Calendario mensal'
+                title: 'Agenda do mês'
                 }}
             />
 

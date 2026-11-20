@@ -4,7 +4,7 @@
 // Usa só as cores, fontes e tamanhos de constants/theme.
 
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Calendar } from "@/lib/lucide";
 import {
@@ -66,7 +66,8 @@ export default function AgendaTopo({ visao }: Props) {
             >
               {ativa ? (
                 <LinearGradient
-                  colors={[Colors.pinkMedium, Colors.purpleMedium]}
+                  // Degradê oficial do PetLife (o mesmo do botão Novo agendamento).
+                  colors={[Colors.orangeMedium, Colors.pinkMedium, Colors.blueMedium]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.trocaAtiva}
@@ -83,7 +84,13 @@ export default function AgendaTopo({ visao }: Props) {
         })}
       </View>
 
-      <View style={styles.legenda} accessibilityLabel="Legenda">
+      {/* Legenda numa linha só (arrasta para o lado se não couber). */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.legenda}
+        accessibilityLabel="Legenda"
+      >
         {LEGENDA_AGENDA.map((l) => (
           <View key={l.nome} style={styles.legendaItem}>
             <View style={[styles.legendaCor, { backgroundColor: corDoTipo(l.tipo).cor }]} />
@@ -100,7 +107,7 @@ export default function AgendaTopo({ visao }: Props) {
           />
           <Text style={styles.legendaTexto}>Cancelado</Text>
         </View>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -168,7 +175,6 @@ const styles = StyleSheet.create({
   },
   legenda: {
     flexDirection: "row",
-    flexWrap: "wrap",
     gap: Spacing.md,
   },
   legendaItem: {

@@ -120,10 +120,9 @@ export function chaveDoTipo(nome: string): string {
   return achado ? achado[0] : nome.toLowerCase().trim();
 }
 
-/** Título do card: o que o tutor escreveu; se não tiver (evento criado na web), o nome do tipo. */
+/** Título do card: o nome do tipo, como na web (o pet aparece embaixo). */
 export function tituloDoEvento(evento: EventoRotina): string {
-  const obs = evento.observacoes?.trim();
-  return obs ? obs : nomeDoTipo(evento.tipo);
+  return nomeDoTipo(evento.tipo);
 }
 
 // ---------- Chamadas ----------

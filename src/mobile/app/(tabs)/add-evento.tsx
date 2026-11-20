@@ -21,7 +21,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useUsuarioLogado } from '@/hooks/useUsuarioLogado';
 import {
-  TIPOS_EVENTO,
   atualizarEvento,
   buscarEvento,
   buscarPetsDoTutor,
@@ -66,8 +65,12 @@ import {
 // Além da rotina (vermífugo, tosa...), agenda Consulta e Vacina igual à Agenda da web:
 // consultas e vacinas são as mesmas do prontuário (/api/consultas e /api/vaccines).
 
+// Tipos iguais aos do "Novo agendamento" da web (mesma ordem).
 // Consulta e Vacina só aparecem ao criar; na edição o tipo já vem definido.
-const TIPOS_NOVO = ['Consulta', 'Vacina', ...TIPOS_EVENTO];
+const TIPOS_NOVO = ['Vacina', 'Vermífugo', 'Antipulgas', 'Consulta', 'Tosa'];
+// Na edição de rotina: só os tipos de rotina da web.
+const TIPOS_ROTINA = ['Vermífugo', 'Antipulgas', 'Tosa'];
+const TIPO_PADRAO = 'Vermífugo';
 const RECORRENCIAS = ['Sem recorrência', 'Diário', 'Semanal', 'Quinzenal', 'Mensal'];
 
 type Pet = PetDoTutor;
@@ -146,7 +149,6 @@ function validarHora(hora: string): boolean {
 }
 
 function resetForm(
-  setTitulo: (v: string) => void,
   setData: (v: string) => void,
   setHora: (v: string) => void,
   setTipo: (v: string) => void,
@@ -154,10 +156,9 @@ function resetForm(
   setPetSelecionado: (v: null) => void,
   setDateTouched: (v: boolean) => void,
 ) {
-  setTitulo('');
   setData('');
   setHora('');
-  setTipo('Lembrete');
+  setTipo(TIPO_PADRAO);
   setRecorrencia('Sem recorrência');
   setPetSelecionado(null);
   setDateTouched(false);
@@ -274,10 +275,9 @@ const AddCalendarioScreen = () => {
 
   const isEditMode = !!(eventoId || consultaId || vacinaId);
 
-  const [titulo, setTitulo] = useState('');
   const [data, setData] = useState('');
   const [hora, setHora] = useState('');
-  const [tipo, setTipo] = useState('Lembrete');
+  const [tipo, setTipo] = useState(TIPO_PADRAO);
   const [recorrencia, setRecorrencia] = useState('Sem recorrência');
   const [saving, setSaving] = useState(false);
   // Status original do evento: a API substitui o status ao editar, então mandamos o mesmo de volta.
@@ -376,7 +376,7 @@ const AddCalendarioScreen = () => {
   if (rotaAtual !== chaveDaRota) {
     setRotaAtual(chaveDaRota);
     limparConsultaVacina();
-    resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
+    resetForm(setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
     setStatusOriginal('agendado');
   }
 
@@ -430,8 +430,7 @@ const AddCalendarioScreen = () => {
 
         const evento = await buscarEvento(String(eventoId));
 
-        // Eventos criados na web não têm título: usa o nome do tipo.
-        setTitulo(evento.observacoes?.trim() || nomeDoTipo(evento.tipo));
+        setObservacoes(evento.observacoes ?? '');
         setTipo(nomeDoTipo(evento.tipo));
         setData(extractDateFromIso(evento.dataHora));
         setHora(extractTimeFromIso(evento.dataHora));
@@ -495,7 +494,7 @@ const AddCalendarioScreen = () => {
       if (vacinaAplicada) return nomeVacina.trim().length > 0 && data.length >= 10;
       return !!petSelecionado && nomeVacina.trim().length > 0 && data.length >= 10 && hora.length === 5;
     }
-    return titulo.trim().length > 0 && data.trim().length >= 10;
+    return !!petSelecionado && data.trim().length >= 10;
   })();
 
   const closeAllDropdowns = () => {
@@ -506,12 +505,12 @@ const AddCalendarioScreen = () => {
   };
 
   // Formato da API (mesmo que a web usa):
-  // tipo = categoria em minúsculo, observacoes = título digitado,
+  // tipo = categoria em minúsculo, observacoes = observações digitadas,
   // dataHora no horário de Brasília sem fuso (o backend converte para UTC).
   const buildEvento = (): EventoRotinaPayload => ({
     petId: petSelecionado ? petSelecionado.id : '',
     tipo: chaveDoTipo(tipo),
-    observacoes: titulo.trim(),
+    observacoes: observacoes.trim(),
     dataHora: montarDataHora(data, hora),
     recorrente: recorrencia !== 'Sem recorrência',
     intervaloDias:
@@ -586,10 +585,8 @@ const AddCalendarioScreen = () => {
       Alert.alert(tituloAlerta, texto);
     };
 
-    if (origem === 'rotina' && !titulo.trim()) {
-      return parar('Campo obrigatório', 'Informe um título para o evento.');
-    }
-    if (origem !== 'rotina' && !petSelecionado && !vacinaAplicada) {
+    // O pet é obrigatório, como na web.
+    if (!petSelecionado && !vacinaAplicada) {
       return parar('Campo obrigatório', 'Escolha um pet.');
     }
     if (origem === 'vacina' && !nomeVacina.trim()) {
@@ -603,7 +600,7 @@ const AddCalendarioScreen = () => {
       return parar('Data inválida', 'Preencha a data no formato DD/MM/AAAA.');
     }
     if (!validarData(data)) {
-      return parar('Data inválida', 'Verifique se a data existe no calendário.');
+      return parar('Data inválida', 'Verifique se essa data existe.');
     }
     if (hora && !validarHora(hora)) {
       return parar('Hora inválida', 'Informe um horário válido entre 00:00 e 23:59.');
@@ -643,14 +640,14 @@ const AddCalendarioScreen = () => {
       const mensagens = {
         Consulta: isEditMode ? 'Consulta atualizada com sucesso!' : 'Consulta solicitada com sucesso!',
         Vacina: isEditMode ? 'Vacina atualizada com sucesso!' : 'Vacina agendada com sucesso!',
-        Evento: isEditMode ? 'Evento atualizado com sucesso!' : 'Evento salvo com sucesso!',
+        Evento: isEditMode ? 'Agendamento atualizado com sucesso!' : 'Agendamento salvo com sucesso!',
       };
       Alert.alert('Sucesso', mensagens[nome], [
         {
           text: 'OK',
           onPress: () => {
             if (!isEditMode) {
-              resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
+              resetForm(setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
               limparConsultaVacina();
             }
             navegar.abrirRotina();
@@ -666,7 +663,7 @@ const AddCalendarioScreen = () => {
   };
 
   const voltar = () => {
-    resetForm(setTitulo, setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
+    resetForm(setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
     limparConsultaVacina();
     navegar.abrirRotina();
   };
@@ -674,7 +671,7 @@ const AddCalendarioScreen = () => {
   const tituloTela = (() => {
     if (origem === 'consulta') return somenteLeitura ? 'Consulta' : consultaOriginal ? 'Editar Consulta' : 'Nova Consulta';
     if (origem === 'vacina') return somenteLeitura ? 'Vacina' : vacinaOriginal ? 'Editar Vacina' : 'Agendar Vacina';
-    return isEditMode ? 'Editar Evento' : 'Novo Evento';
+    return isEditMode ? 'Editar agendamento' : 'Novo agendamento';
   })();
 
   const avisoSomenteLeitura = (() => {
@@ -688,7 +685,8 @@ const AddCalendarioScreen = () => {
   })();
 
   // Tipo: ao criar, todos; na edição de rotina, só os de rotina; consulta/vacina ficam fixas.
-  const opcoesTipo = (isEditMode ? TIPOS_EVENTO : TIPOS_NOVO).map((t) => ({ valor: t, rotulo: t }));
+  // Um evento antigo de outro tipo (ex.: Banho) continua aparecendo na edição.
+  const opcoesTipo = (isEditMode ? TIPOS_ROTINA : TIPOS_NOVO).map((t) => ({ valor: t, rotulo: t }));
   if (!opcoesTipo.some((o) => o.valor === tipo)) opcoesTipo.push({ valor: tipo, rotulo: tipo });
   const tipoBloqueado = origem !== 'rotina' && isEditMode;
 
@@ -718,7 +716,11 @@ const AddCalendarioScreen = () => {
                   <Text style={styles.headerTitle}>{tituloTela}</Text>
                 </View>
                 <Text style={styles.headerSubtitle}>
-                  {origem === 'rotina' ? 'Calendário de rotina' : 'Mesma do prontuário do pet'}
+                  {origem !== 'rotina'
+                    ? 'Mesma do prontuário do pet'
+                    : isEditMode
+                      ? 'Altere os dados deste compromisso.'
+                      : 'Adicione um novo compromisso para o seu pet.'}
                 </Text>
               </View>
             </View>
@@ -734,42 +736,10 @@ const AddCalendarioScreen = () => {
                 </View>
               )}
 
-              {/* Tipo (define os campos do formulário) */}
-              <Seletor
-                label="Tipo"
-                valor={tipo}
-                aberto={showTipoDropdown}
-                aoAbrir={() => { const a = showTipoDropdown; closeAllDropdowns(); setShowTipoDropdown(!a); }}
-                opcoes={opcoesTipo}
-                aoEscolher={(t) => { setTipo(t); setShowTipoDropdown(false); }}
-                bloqueado={tipoBloqueado}
-              />
-
-              {/* Título (rotina) */}
-              {origem === 'rotina' && (
-                <CampoTexto
-                  label="Título"
-                  valor={titulo}
-                  aoMudar={setTitulo}
-                  placeholder="Ex: Banho e Tosa"
-                />
-              )}
-
-              {/* Nome da vacina */}
-              {origem === 'vacina' && (
-                <CampoTexto
-                  label="Vacina"
-                  valor={nomeVacina}
-                  aoMudar={setNomeVacina}
-                  placeholder="Ex: V10, Antirrábica"
-                  bloqueado={somenteLeitura}
-                />
-              )}
-
               {/* Pet */}
               <Card>
                 <CardContent style={styles.sectionContent}>
-                  <Text style={styles.label}>{origem === 'rotina' ? 'Pet (opcional)' : 'Pet'}</Text>
+                  <Text style={styles.label}>Pet</Text>
                   <View style={styles.selectWrapper}>
                     <Pressable
                       style={[styles.selectField, (somenteLeitura || (isEditMode && origem !== 'rotina')) && styles.campoBloqueado]}
@@ -790,12 +760,6 @@ const AddCalendarioScreen = () => {
 
                     {showPetDropdown && (
                       <View style={styles.dropdown}>
-                        {origem === 'rotina' && (
-                          <Pressable style={styles.dropdownItem} onPress={() => trocarPet(null)}>
-                            <Text style={styles.selectPlaceholderText}>Nenhum pet</Text>
-                          </Pressable>
-                        )}
-
                         {pets.length === 0 && (
                           <Text style={[styles.selectPlaceholderText, { padding: Spacing.md }]}>
                             Nenhum pet encontrado
@@ -821,6 +785,28 @@ const AddCalendarioScreen = () => {
                   </View>
                 </CardContent>
               </Card>
+
+              {/* Tipo (define os campos do formulário) */}
+              <Seletor
+                label="Tipo"
+                valor={tipo}
+                aberto={showTipoDropdown}
+                aoAbrir={() => { const a = showTipoDropdown; closeAllDropdowns(); setShowTipoDropdown(!a); }}
+                opcoes={opcoesTipo}
+                aoEscolher={(t) => { setTipo(t); setShowTipoDropdown(false); }}
+                bloqueado={tipoBloqueado}
+              />
+
+              {/* Nome da vacina */}
+              {origem === 'vacina' && (
+                <CampoTexto
+                  label="Vacina"
+                  valor={nomeVacina}
+                  aoMudar={setNomeVacina}
+                  placeholder="Ex: V10, Antirrábica"
+                  bloqueado={somenteLeitura}
+                />
+              )}
 
               {/* Veterinário (consulta e vacina nova/agendada) */}
               {(origem === 'consulta' || (origem === 'vacina' && !vacinaAplicada)) && (
@@ -968,17 +954,6 @@ const AddCalendarioScreen = () => {
                 </>
               )}
 
-              {/* Observações (consulta e vacina) */}
-              {origem !== 'rotina' && (
-                <CampoTexto
-                  label="Observações (opcional)"
-                  valor={observacoes}
-                  aoMudar={setObservacoes}
-                  multiline
-                  bloqueado={somenteLeitura}
-                />
-              )}
-
               {/* Recorrência (só rotina) */}
               {origem === 'rotina' && (
                 <Seletor
@@ -990,6 +965,16 @@ const AddCalendarioScreen = () => {
                   aoEscolher={(r) => { setRecorrencia(r); setShowRecorrenciaDropdown(false); }}
                 />
               )}
+
+              {/* Observações (todos os tipos, como na web) */}
+              <CampoTexto
+                label="Observações (opcional)"
+                valor={observacoes}
+                aoMudar={setObservacoes}
+                placeholder="Adicione detalhes sobre o agendamento..."
+                multiline
+                bloqueado={somenteLeitura}
+              />
 
               {/* Botões */}
               <View style={styles.actions}>
@@ -1014,7 +999,7 @@ const AddCalendarioScreen = () => {
                               ? 'Solicitar Consulta'
                               : origem === 'vacina'
                                 ? 'Agendar Vacina'
-                                : 'Salvar Evento'
+                                : 'Salvar agendamento'
                       }
                       onPress={handleSave}
                       variant="default"

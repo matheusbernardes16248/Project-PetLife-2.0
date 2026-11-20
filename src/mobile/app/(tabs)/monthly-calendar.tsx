@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { useNavegacaoAgenda } from '@/hooks/useNavegacaoAgenda';
 import AgendaTopo from '@/components/AgendaTopo';
+import { LinearGradient } from 'expo-linear-gradient';
 import { HomeHeader } from "@/components/home-header";
 import { useUsuarioLogado } from '@/hooks/useUsuarioLogado';
 import {
@@ -110,14 +111,24 @@ export default function MonthlyCalendarScreen() {
     }, [idDoUsuario, setAno, setMes, setDiaSelecionado, setEventos]),
   );
 
+  // Ao trocar de mês, a lista de baixo mostra um dia desse mês
+  // (hoje, se for o mês atual; senão, o dia 1).
+  const irParaMes = (novoAno: number, novoMes: number) => {
+    const agora = new Date();
+    const ehMesAtual = novoAno === agora.getFullYear() && novoMes === agora.getMonth();
+    setAno(novoAno);
+    setMes(novoMes);
+    setDiaSelecionado(ehMesAtual ? agora : new Date(novoAno, novoMes, 1));
+  };
+
   const mesAnterior = () => {
-    if (mes === 0) { setMes(11); setAno((a) => a - 1); }
-    else { setMes((m) => m - 1); }
+    if (mes === 0) irParaMes(ano - 1, 11);
+    else irParaMes(ano, mes - 1);
   };
 
   const proximoMes = () => {
-    if (mes === 11) { setMes(0); setAno((a) => a + 1); }
-    else { setMes((m) => m + 1); }
+    if (mes === 11) irParaMes(ano + 1, 0);
+    else irParaMes(ano, mes + 1);
   };
 
   const voltarParaHoje = () => {
@@ -215,17 +226,26 @@ export default function MonthlyCalendarScreen() {
               return (
                 <View key={dia} style={styles.celulaEspaco}>
                   <Pressable
-                    style={[
-                      styles.celula,
-                      ehHoje && styles.celulaHoje,
-                      selecionado && styles.celulaSelecionada,
-                    ]}
+                    style={styles.celula}
                     onPress={() => selecionarDia(dia)}
                     accessibilityLabel={`Ver o dia ${dia} de ${MESES[mes].toLowerCase()}`}
                   >
-                    <Text style={[styles.celulaText, selecionado && styles.celulaTextSelecionado]}>
-                      {dia}
-                    </Text>
+                    {/* Número num círculo: hoje com contorno laranja; dia escolhido
+                        com o degradê oficial do PetLife. */}
+                    {selecionado ? (
+                      <LinearGradient
+                        colors={[Colors.orangeMedium, Colors.pinkMedium, Colors.blueMedium]}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 1 }}
+                        style={styles.numeroCirculo}
+                      >
+                        <Text style={[styles.celulaText, styles.celulaTextSelecionado]}>{dia}</Text>
+                      </LinearGradient>
+                    ) : (
+                      <View style={[styles.numeroCirculo, ehHoje && styles.numeroHoje]}>
+                        <Text style={[styles.celulaText, ehHoje && styles.celulaTextHoje]}>{dia}</Text>
+                      </View>
+                    )}
 
                     <View style={styles.pontos}>
                       {cores.map((cor) => (
@@ -248,7 +268,7 @@ export default function MonthlyCalendarScreen() {
           ) : (
             eventosDoDia.map((ev, indice) => {
               const hora = ev.temHora ? formatarHora(ev.quando) : '—';
-              const { cor } = corDoTipo(ev.tipo);
+              const { cor, fundo } = corDoTipo(ev.tipo);
               const Icone = ICONES[ev.origem];
               const ultimo = indice === eventosDoDia.length - 1;
 
@@ -257,10 +277,16 @@ export default function MonthlyCalendarScreen() {
                   <Text style={styles.eventoHora}>{hora}</Text>
 
                   <Pressable
-                    style={[styles.chip, { backgroundColor: cor }, ev.cancelado && styles.chipCancelado]}
+                    style={[
+                      styles.chip,
+                      { backgroundColor: fundo, borderLeftColor: cor },
+                      ev.cancelado && styles.chipCancelado,
+                    ]}
                     onPress={() => navegar.abrirFormulario(ev.parametros)}
                   >
-                    <Icone size={IconSize.xs} color={Colors.white} />
+                    <View style={[styles.chipIcone, { backgroundColor: Colors.white }]}>
+                      <Icone size={IconSize.sm} color={cor} />
+                    </View>
                     <View style={styles.chipTextos}>
                       <Text
                         style={[styles.chipTitulo, ev.cancelado && styles.textoRiscado]}
@@ -364,23 +390,26 @@ const styles = StyleSheet.create({
     padding: 2,
   },
   celula: {
-    aspectRatio: 1,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.sm,
-    backgroundColor: Colors.white,
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.xxs,
+    paddingVertical: Spacing.xs,
+    gap: 3,
   },
   // Hoje: borda roxa e fundo lilás bem claro (igual à web).
-  celulaHoje: {
-    borderWidth: 2,
-    borderColor: Colors.purpleMedium,
-    backgroundColor: '#faf8ff',
+  numeroCirculo: {
+    width: 34,
+    height: 34,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  celulaSelecionada: {
-    backgroundColor: '#e8eefc',
+  // Hoje: contorno laranja (a cor da aba ativa).
+  numeroHoje: {
+    borderWidth: 2,
+    borderColor: Colors.orangeMedium,
+  },
+  celulaTextHoje: {
+    fontFamily: FontFamily.primary,
+    color: Colors.orangeMedium,
   },
   celulaText: {
     fontFamily: FontFamily.secondary,
@@ -389,6 +418,7 @@ const styles = StyleSheet.create({
   },
   celulaTextSelecionado: {
     fontFamily: FontFamily.primary,
+    color: Colors.white,
   },
   pontos: {
     flexDirection: 'row',
@@ -427,34 +457,43 @@ const styles = StyleSheet.create({
   },
   eventoHora: {
     width: 48,
-    fontFamily: FontFamily.primary,
-    fontSize: Typography.md,
-    color: Colors.light.text,
+    fontFamily: FontFamily.secondary,
+    fontSize: Typography.sm,
+    color: Colors.textMuted,
   },
   chip: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-    borderRadius: Radius.sm,
+    borderRadius: Radius.md,
+    borderLeftWidth: Spacing.xs,
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.md,
   },
   chipCancelado: {
     opacity: 0.55,
   },
+  chipIcone: {
+    width: 28,
+    height: 28,
+    borderRadius: Radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   chipTextos: {
     flex: 1,
   },
   chipTitulo: {
-    fontFamily: FontFamily.secondary,
+    fontFamily: FontFamily.primary,
     fontSize: Typography.sm,
-    color: Colors.white,
+    color: Colors.light.text,
   },
   chipDetalhe: {
     fontFamily: FontFamily.body,
     fontSize: Typography.xs,
-    color: Colors.white,
+    color: Colors.textMuted,
+    marginTop: Spacing.xxs,
   },
   textoRiscado: {
     textDecorationLine: 'line-through',
