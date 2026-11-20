@@ -1,3 +1,4 @@
+import { isWebPlatform } from "@/lib/isWebPlatform";
 import { formatIsoDateToBr } from "@/lib/tutorCompleteProfileApi";
 import {
   ageLabelFromBirth,
@@ -55,6 +56,7 @@ export function PetFormFields({ values, onChange }: PetFormFieldsProps) {
         placeholderTextColor="#9ca3af"
         value={values.nome}
         onChangeText={(v) => onChange("nome", v)}
+        accessibilityLabel="Nome do Pet"
       />
 
       <View style={styles.row}>
@@ -66,6 +68,7 @@ export function PetFormFields({ values, onChange }: PetFormFieldsProps) {
             placeholderTextColor="#9ca3af"
             value={values.especie}
             onChangeText={(v) => onChange("especie", v)}
+            accessibilityLabel="Espécie"
           />
         </View>
         <View style={styles.halfCol}>
@@ -76,6 +79,7 @@ export function PetFormFields({ values, onChange }: PetFormFieldsProps) {
             placeholderTextColor="#9ca3af"
             value={values.raca}
             onChangeText={(v) => onChange("raca", v)}
+            accessibilityLabel="Raça"
           />
         </View>
       </View>
@@ -83,18 +87,29 @@ export function PetFormFields({ values, onChange }: PetFormFieldsProps) {
       <View style={styles.row}>
         <View style={styles.halfCol}>
           <Text style={styles.fieldLabel}>Data de nascimento</Text>
-          <Pressable
-            style={styles.inputHalf}
-            onPress={() => setShowPicker(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Data de nascimento"
-          >
-            <Text
-              style={birthLabel ? styles.dateValue : styles.datePlaceholder}
+          {isWebPlatform() ? (
+            <TextInput
+              style={styles.inputHalf}
+              placeholder="yyyy-mm-dd"
+              placeholderTextColor="#9ca3af"
+              value={values.dataNascimento}
+              onChangeText={(v) => onChange("dataNascimento", v)}
+              accessibilityLabel="Data de nascimento"
+            />
+          ) : (
+            <Pressable
+              style={styles.inputHalf}
+              onPress={() => setShowPicker(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Data de nascimento"
             >
-              {birthLabel || "dd/mm/aaaa"}
-            </Text>
-          </Pressable>
+              <Text
+                style={birthLabel ? styles.dateValue : styles.datePlaceholder}
+              >
+                {birthLabel || "dd/mm/aaaa"}
+              </Text>
+            </Pressable>
+          )}
           {ageHint ? <Text style={styles.ageHint}>{ageHint}</Text> : null}
         </View>
         <View style={styles.halfCol}>
@@ -105,6 +120,7 @@ export function PetFormFields({ values, onChange }: PetFormFieldsProps) {
             placeholderTextColor="#9ca3af"
             value={values.peso}
             onChangeText={(v) => onChange("peso", v)}
+            accessibilityLabel="Peso"
           />
         </View>
       </View>
@@ -166,6 +182,7 @@ export function PetFormFields({ values, onChange }: PetFormFieldsProps) {
         value={values.microchip}
         onChangeText={(v) => onChange("microchip", v)}
         keyboardType="numeric"
+        accessibilityLabel="Número do Microchip (opcional)"
       />
     </>
   );

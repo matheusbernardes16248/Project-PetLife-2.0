@@ -92,7 +92,12 @@ export default function TutorPets() {
             <Text style={styles.emptyTitle}>Nenhum pet cadastrado</Text>
             <Text style={styles.emptySubtitle}>Adicione seu primeiro pet para começar</Text>
           </View>
-          <Pressable onPress={() => router.push('/tutor/pets/add-pet')} style={styles.addButton}>
+          <Pressable
+            onPress={() => router.push('/tutor/pets/add-pet')}
+            style={styles.addButton}
+            accessibilityRole="button"
+            accessibilityLabel="Adicionar Pet"
+          >
             <LinearGradient
               colors={[Colors.orangeMedium, Colors.pinkMedium]}
               style={styles.addButtonGradient}
@@ -113,7 +118,12 @@ export default function TutorPets() {
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Meus Pets</Text>
-          <Pressable onPress={() => router.push('/tutor/pets/add-pet')} style={styles.newButton}>
+          <Pressable
+            onPress={() => router.push('/tutor/pets/add-pet')}
+            style={styles.newButton}
+            accessibilityRole="button"
+            accessibilityLabel="Novo"
+          >
             <LinearGradient
               colors={[Colors.orangeMedium, Colors.pinkMedium]}
               style={styles.newButtonGradient}

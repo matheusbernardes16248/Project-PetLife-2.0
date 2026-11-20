@@ -1,11 +1,10 @@
-import { NavigationContext } from "@react-navigation/native";
-import { useCallback, useContext, useEffect, useRef } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useRef } from "react";
 
 export function useFocusedReload(
   load: (options?: { showSpinner?: boolean }) => void | Promise<void>,
   userId: string | undefined,
 ) {
-  const navigation = useContext(NavigationContext);
   const lastUserIdRef = useRef<string | undefined>(undefined);
   const skipSpinnerNextRef = useRef(false);
 
@@ -19,16 +18,9 @@ export function useFocusedReload(
     void load({ showSpinner });
   }, [load, userId]);
 
-  useEffect(() => {
-    if (!navigation) {
+  useFocusEffect(
+    useCallback(() => {
       runLoad();
-      return;
-    }
-
-    const unsubscribe = navigation.addListener("focus", runLoad);
-    if (navigation.isFocused()) {
-      runLoad();
-    }
-    return unsubscribe;
-  }, [navigation, runLoad]);
+    }, [runLoad]),
+  );
 }
