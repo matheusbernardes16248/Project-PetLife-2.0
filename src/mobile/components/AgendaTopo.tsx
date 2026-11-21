@@ -33,11 +33,12 @@ type Props = {
   aoTrocarVisao?: (visao: Visao) => void;
 };
 
-// Legenda padrão (tutor): os 5 tipos da web + Cancelado.
-const LEGENDA_TUTOR: ItemLegenda[] = [
-  ...LEGENDA_AGENDA.map((l) => ({ nome: l.nome, cor: corDoTipo(l.tipo).cor })),
-  { nome: "Cancelado", cor: corDoTipo("consulta").cor, apagado: true },
-];
+// Legenda padrão (tutor): os 5 tipos da web. O cancelado não precisa de legenda:
+// o card já aparece apagado, riscado e com o selo "Cancelada".
+const LEGENDA_TUTOR: ItemLegenda[] = LEGENDA_AGENDA.map((l) => ({
+  nome: l.nome,
+  cor: corDoTipo(l.tipo).cor,
+}));
 
 const VISOES: { valor: Visao; rotulo: string }[] = [
   { valor: "lista", rotulo: "Lista" },
@@ -133,12 +134,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.lg,
   },
-  // Mesmo círculo azul-claro do título da Agenda na web.
+  // Ícone do calendário ao lado do título, sem fundo.
   iconeCirculo: {
-    width: 48,
-    height: 48,
-    borderRadius: Radius.pill,
-    backgroundColor: "#e8eefc",
     alignItems: "center",
     justifyContent: "center",
   },

@@ -370,7 +370,35 @@ export type ItemAgenda = {
   rota: string;
   /** Parâmetros do formulário (Novo/Editar evento) deste item. */
   parametros: { eventoId?: string; consultaId?: string; vacinaId?: string };
+  /** Rotina que se repete: id do evento (todas as repetições têm o mesmo). */
+  serie?: string;
 };
+
+const UM_DIA = 24 * 60 * 60 * 1000;
+
+/**
+ * Datas em que a rotina aparece. Sem recorrência: só a data dela.
+ * Com recorrência: a cada "intervaloDias", de um ano atrás até um ano à frente.
+ */
+export function datasDaRotina(e: EventoRotina, agora: Date = new Date()): Date[] {
+  const inicio = lerDataHora(e.dataHora);
+  const passo = e.intervaloDias ?? 0;
+  if (!e.recorrente || passo <= 0) return [inicio];
+
+  const deste = agora.getTime() - 365 * UM_DIA;
+  const ate = agora.getTime() + 365 * UM_DIA;
+  // Pula as repetições antigas demais (antes de um ano atrás).
+  const pular = Math.max(0, Math.floor((deste - inicio.getTime()) / (passo * UM_DIA)));
+
+  const datas: Date[] = [];
+  for (let k = pular; datas.length < 400; k++) {
+    const d = new Date(inicio);
+    d.setDate(inicio.getDate() + k * passo);
+    if (d.getTime() > ate) break;
+    datas.push(d);
+  }
+  return datas;
+}
 
 function seloDaRotina(e: EventoRotina): string {
   if (e.status === "cancelado") return "cancelado";
@@ -392,21 +420,25 @@ export function montarItensDaAgenda(
 ): ItemAgenda[] {
   const nome = (petId?: string | null) => (petId ? nomesPets[petId] ?? "" : "");
 
-  const daRotina: ItemAgenda[] = eventos.map((e) => ({
-    chave: "rotina-" + e.id,
-    origem: "rotina",
-    id: e.id,
-    titulo: tituloDoEvento(e),
-    petNome: nome(e.petId),
-    quando: lerDataHora(e.dataHora),
-    temHora: true,
-    tipo: (e.tipo ?? "").toLowerCase(),
-    selo: seloDaRotina(e),
-    cancelado: e.status === "cancelado",
-    podeApagar: true,
-    rota: `/add-evento?eventoId=${encodeURIComponent(e.id)}`,
-    parametros: { eventoId: e.id },
-  }));
+  // Rotina que se repete aparece em cada repetição (todas abrem o mesmo evento).
+  const daRotina: ItemAgenda[] = eventos.flatMap((e) =>
+    datasDaRotina(e).map((quando, i): ItemAgenda => ({
+      chave: i === 0 ? "rotina-" + e.id : `rotina-${e.id}-${i}`,
+      origem: "rotina",
+      id: e.id,
+      titulo: tituloDoEvento(e),
+      petNome: nome(e.petId),
+      quando,
+      temHora: true,
+      tipo: (e.tipo ?? "").toLowerCase(),
+      selo: seloDaRotina(e),
+      cancelado: e.status === "cancelado",
+      podeApagar: true,
+      rota: `/add-evento?eventoId=${encodeURIComponent(e.id)}`,
+      parametros: { eventoId: e.id },
+      serie: e.recorrente ? e.id : undefined,
+    })),
+  );
 
   const dasConsultas: ItemAgenda[] = consultas.map((c) => ({
     chave: "consulta-" + c.id,

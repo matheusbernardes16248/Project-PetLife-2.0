@@ -50,6 +50,7 @@ import {
   consultaSomenteLeitura,
   criarConsulta,
   dataDaVacina,
+  hojeIso,
   isoParaBr,
   mensagemDeErro,
   statusPermitidos,
@@ -71,6 +72,12 @@ const TIPOS_NOVO = ['Vacina', 'Vermífugo', 'Antipulgas', 'Consulta', 'Tosa'];
 // Na edição de rotina: só os tipos de rotina da web.
 const TIPOS_ROTINA = ['Vermífugo', 'Antipulgas', 'Tosa'];
 const TIPO_PADRAO = 'Vermífugo';
+// Status da rotina, iguais aos da web.
+const STATUS_DA_ROTINA = [
+  { valor: 'agendado', rotulo: 'Agendado' },
+  { valor: 'concluido', rotulo: 'Concluído' },
+  { valor: 'cancelado', rotulo: 'Cancelado' },
+];
 const RECORRENCIAS = ['Sem recorrência', 'Diário', 'Semanal', 'Quinzenal', 'Mensal'];
 
 type Pet = PetDoTutor;
@@ -281,7 +288,10 @@ const AddCalendarioScreen = () => {
   const [recorrencia, setRecorrencia] = useState('Sem recorrência');
   const [saving, setSaving] = useState(false);
   // Status original do evento: a API substitui o status ao editar, então mandamos o mesmo de volta.
+  // Status da rotina (Agendado, Concluído, Cancelado), como na web.
   const [statusOriginal, setStatusOriginal] = useState('agendado');
+  // Data do item ao abrir a edição: se não mudar, um item antigo pode ser salvo.
+  const [dataOriginal, setDataOriginal] = useState('');
 
   const [pets, setPets] = useState<Pet[]>([]);
   const [petSelecionado, setPetSelecionado] = useState<Pet | null>(null);
@@ -306,7 +316,7 @@ const AddCalendarioScreen = () => {
   const [showPetDropdown, setShowPetDropdown] = useState(false);
   const [showTipoDropdown, setShowTipoDropdown] = useState(false);
   const [showRecorrenciaDropdown, setShowRecorrenciaDropdown] = useState(false);
-  const [aberto, setAberto] = useState<'' | 'vet' | 'tipoConsulta' | 'status'>('');
+  const [aberto, setAberto] = useState<'' | 'vet' | 'tipoConsulta' | 'status' | 'statusRotina'>('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   // Só o setter é usado (marca que a data foi mexida); o valor não é lido.
@@ -378,6 +388,7 @@ const AddCalendarioScreen = () => {
     limparConsultaVacina();
     resetForm(setData, setHora, setTipo, setRecorrencia, setPetSelecionado, setDateTouched);
     setStatusOriginal('agendado');
+    setDataOriginal('');
   }
 
   // Na edição, carrega o item da API (os setState ficam depois do await).
@@ -400,6 +411,7 @@ const AddCalendarioScreen = () => {
           setConsultaOriginal(c);
           setTipo('Consulta');
           setData(isoParaBr(c.data));
+          setDataOriginal(isoParaBr(c.data));
           setHora(c.hora ?? '');
           setVeterinarioId(c.veterinario_id ?? '');
           setTipoConsulta(c.tipo_atendimento || 'Rotina');
@@ -418,6 +430,7 @@ const AddCalendarioScreen = () => {
           setTipo('Vacina');
           setNomeVacina(v.tipo ?? '');
           setData(isoParaBr(dataDaVacina(v)));
+          setDataOriginal(isoParaBr(dataDaVacina(v)));
           setHora(v.hora ?? '');
           setVeterinarioId(v.veterinario_id ?? '');
           setDataProximaDose(isoParaBr(v.data_proxima_dose));
@@ -433,6 +446,7 @@ const AddCalendarioScreen = () => {
         setObservacoes(evento.observacoes ?? '');
         setTipo(nomeDoTipo(evento.tipo));
         setData(extractDateFromIso(evento.dataHora));
+        setDataOriginal(extractDateFromIso(evento.dataHora));
         setHora(extractTimeFromIso(evento.dataHora));
         setRecorrencia(extractRecorrencia(evento.recorrente, evento.intervaloDias));
         setStatusOriginal(evento.status || 'agendado');
@@ -519,7 +533,7 @@ const AddCalendarioScreen = () => {
       : recorrencia === 'Quinzenal' ? 15
       : recorrencia === 'Mensal' ? 30
       : null,
-    status: isEditMode ? statusOriginal : 'agendado',
+    status: statusOriginal,
   });
 
   const salvarConsulta = async () => {
@@ -601,6 +615,11 @@ const AddCalendarioScreen = () => {
     }
     if (!validarData(data)) {
       return parar('Data inválida', 'Verifique se essa data existe.');
+    }
+    // Rotina e consulta: só de hoje em diante. Na edição, a data antiga pode ficar.
+    const dataMudou = !isEditMode || data !== dataOriginal;
+    if (origem !== 'vacina' && dataMudou && brParaIso(data) < hojeIso()) {
+      return parar('Data inválida', 'Escolha uma data de hoje em diante.');
     }
     if (hora && !validarHora(hora)) {
       return parar('Hora inválida', 'Informe um horário válido entre 00:00 e 23:59.');
@@ -952,6 +971,18 @@ const AddCalendarioScreen = () => {
                   <CampoTexto label="Lote (opcional)" valor={lote} aoMudar={setLote} bloqueado={somenteLeitura} />
                   <CampoTexto label="Fabricante (opcional)" valor={fabricante} aoMudar={setFabricante} bloqueado={somenteLeitura} />
                 </>
+              )}
+
+              {/* Status da rotina (igual à web) */}
+              {origem === 'rotina' && (
+                <Seletor
+                  label="Status"
+                  valor={statusOriginal}
+                  aberto={aberto === 'statusRotina'}
+                  aoAbrir={() => { const a = aberto === 'statusRotina'; closeAllDropdowns(); setAberto(a ? '' : 'statusRotina'); }}
+                  opcoes={STATUS_DA_ROTINA}
+                  aoEscolher={(st) => { setStatusOriginal(st); setAberto(''); }}
+                />
               )}
 
               {/* Recorrência (só rotina) */}

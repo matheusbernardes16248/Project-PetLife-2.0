@@ -1,4 +1,11 @@
-import { brParaIso, isoParaBr, podeApagarConsulta, statusPermitidos, type Consulta } from "./agendaSaudeApi";
+import {
+  brParaIso,
+  datasDaRotina,
+  isoParaBr,
+  podeApagarConsulta,
+  statusPermitidos,
+  type Consulta,
+} from "./agendaSaudeApi";
 
 // Os caminhos "@/..." não funcionam no Jest do projeto, então eles são simulados aqui.
 jest.mock("@/lib/api", () => ({ __esModule: true, default: {} }), { virtual: true });
@@ -34,5 +41,20 @@ describe("agendaSaudeApi", () => {
   it("só quem criou a consulta pode apagar", () => {
     expect(podeApagarConsulta(consulta, "u1")).toBe(true);
     expect(podeApagarConsulta(consulta, "u2")).toBe(false);
+  });
+
+  it("rotina mensal aparece nas repetições do próximo ano", () => {
+    const tosa = {
+      id: "e1",
+      userId: "u1",
+      petId: "p1",
+      tipo: "tosa",
+      dataHora: "2026-01-01T12:00:00Z",
+      recorrente: true,
+      intervaloDias: 30,
+    };
+
+    expect(datasDaRotina(tosa, new Date(2026, 0, 1))).toHaveLength(13);
+    expect(datasDaRotina({ ...tosa, recorrente: false }, new Date(2026, 0, 1))).toHaveLength(1);
   });
 });

@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, ScrollView, Text, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ScrollView, Text, ActivityIndicator, RefreshControl } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from 'expo-router';
 import CalendarioCard from '@/components/CalendarioCard';
@@ -21,6 +21,8 @@ const CalendarioScreen = () => {
   const [itens, setItens] = useState<ItemAgenda[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // "Puxar para atualizar" (a lista continua na tela enquanto recarrega).
+  const [atualizando, setAtualizando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Usuário do login novo (useAuth), com o UserContext antigo como reserva.
@@ -46,8 +48,9 @@ const CalendarioScreen = () => {
       setError('Não foi possível carregar os eventos.');
     } finally {
       setLoading(false);
+      setAtualizando(false);
     }
-  }, [idDoUsuario, setLoading, setError, setUserId, setItens]);
+  }, [idDoUsuario, setLoading, setError, setUserId, setItens, setAtualizando]);
 
   // Recarrega sempre que a tela abre (ex.: depois de o vet confirmar pela web).
   useFocusEffect(
@@ -56,13 +59,37 @@ const CalendarioScreen = () => {
     }, [buscarEventos])
   );
 
+  // Só de hoje em diante. Rotina que se repete aparece uma vez (a próxima).
+  const agora = new Date();
+  const inicioDeHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
+  const seriesMostradas = new Set<string>();
+  const proximos = itens.filter((item) => {
+    if (item.quando.getTime() < inicioDeHoje) return false;
+    if (!item.serie) return true;
+    if (seriesMostradas.has(item.serie)) return false;
+    seriesMostradas.add(item.serie);
+    return true;
+  });
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
         <HomeHeader />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={atualizando}
+            onRefresh={() => {
+              setAtualizando(true);
+              buscarEventos();
+            }}
+          />
+        }
+      >
         <View style={styles.container}>
 
           {/* Topo igual ao da web: título, troca Lista/Mês e legenda de cores. */}
@@ -74,7 +101,7 @@ const CalendarioScreen = () => {
 
           <Text style={styles.sectionTitle}>Próximos agendamentos</Text>
 
-          {loading && (
+          {loading && !atualizando && itens.length === 0 && (
             <ActivityIndicator size="large" color={Colors.purpleMedium} style={styles.carregando} />
           )}
 
@@ -82,11 +109,11 @@ const CalendarioScreen = () => {
             <Text style={styles.errorText}>{error}</Text>
           )}
 
-          {!loading && !error && itens.length === 0 && (
-            <Text style={styles.emptyText}>Nenhum agendamento ainda.</Text>
+          {!loading && !error && proximos.length === 0 && (
+            <Text style={styles.emptyText}>Nenhum agendamento de hoje em diante.</Text>
           )}
 
-          {!loading && itens.map((item) => (
+          {proximos.map((item) => (
             <CalendarioCard
               key={item.chave}
               item={item}
