@@ -104,4 +104,14 @@ describe("notificacoesApi", () => {
       vacinaId: "v1",
     });
   });
+
+  it("acesso removido leva o vet ao início; lembrete de rotina abre a rotina do tutor", () => {
+    expect(destinoDaNotificacao({ tipo: "acesso_revogado", referenciaId: "pet9" }, true)).toEqual({
+      tela: "inicioVet",
+    });
+    expect(destinoDaNotificacao({ tipo: "lembrete_evento", referenciaId: "e1" }, false)).toEqual({
+      tela: "formulario",
+      eventoId: "e1",
+    });
+  });
 });

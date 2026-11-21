@@ -252,6 +252,40 @@ namespace PetLife.Api.Tests
             Assert.Equal("Lembrete: vermífugo de Rex hoje às 17:00.", chamada.Mensagem);
         }
 
+        [Fact]
+        public async Task Evento_QueRepete_NaoAvisaDuasVezes_EAvisaNaProximaVez()
+        {
+            _context.EventosRotina.Add(new EventoRotina
+            {
+                Id = "evento-rep",
+                UserId = "tutor-1",
+                PetId = "pet-1",
+                Tipo = "vermífugo",
+                DataHora = Agora.AddDays(-30).AddHours(5),
+                Recorrente = true,
+                IntervaloDias = 30
+            });
+            // Aviso desta vez já criado.
+            _context.Notificacoes.Add(new Notificacao
+            {
+                Id = "aviso-1",
+                UserId = "tutor-1",
+                Tipo = "lembrete_evento",
+                ReferenciaId = "evento-rep",
+                DataHora = Agora,
+                Canal = "push"
+            });
+            await _context.SaveChangesAsync();
+
+            // Mesma vez: não avisa de novo.
+            await _service.GerarLembretesAsync(Agora);
+            Assert.Empty(_notificacoes.Chamadas);
+
+            // Próxima vez (30 dias depois): avisa.
+            await _service.GerarLembretesAsync(Agora.AddDays(30));
+            Assert.Single(_notificacoes.Chamadas);
+        }
+
         // ---------- Pedido de consulta sem resposta ----------
 
         [Fact]
@@ -331,6 +365,40 @@ namespace PetLife.Api.Tests
             var chamada = Assert.Single(_notificacoes.Chamadas);
             Assert.Equal("lembrete_tratamento_fim", chamada.Tipo);
             Assert.Equal("O tratamento com Amoxicilina de Rex termina amanhã (16/11).", chamada.Mensagem);
+        }
+
+        [Fact]
+        public async Task Tratamento_MesmaDose_NaoAvisaDuasVezes()
+        {
+            AdicionarTratamento("2026-11-15T04:10", 8, "2026-11-20");
+            _context.Notificacoes.Add(new Notificacao
+            {
+                Id = "aviso-dose",
+                UserId = "tutor-1",
+                Tipo = "lembrete_dose",
+                ReferenciaId = "tratamento-1",
+                DataHora = Agora,
+                Canal = "push"
+            });
+            await _context.SaveChangesAsync();
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        [Fact]
+        public async Task Tratamento_Encerrado_NaoAvisa()
+        {
+            // Dose daqui a 10 minutos e fim amanhã, mas o tratamento não está mais ativo.
+            AdicionarTratamento("2026-11-15T04:10", 8, "2026-11-16");
+            var tratamento = await _context.Treatments.FirstAsync();
+            tratamento.Ativo = false;
+            await _context.SaveChangesAsync();
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Empty(_notificacoes.Chamadas);
         }
 
         // ---------- Sem repetição, com o serviço de notificação real ----------
