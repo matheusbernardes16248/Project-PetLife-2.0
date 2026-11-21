@@ -17,7 +17,7 @@ import { VetCard } from '@/components/cards/VetCard';
 import { Button } from '@/components/ui/button';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { FontFamily } from '@/constants/theme'
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { UserContext } from '@/contexts/userContext';
 import {
   createSharing,

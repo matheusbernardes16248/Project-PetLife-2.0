@@ -6,12 +6,7 @@ import {
   Spacing,
   Typography,
 } from "@/constants/theme";
-import { NotificationsContext } from "@/contexts/notificationsContext";
-import {
-  apagarNotificacao,
-  formatarDataNotificacao,
-  marcarComoLida,
-} from "@/lib/notificacoesApi";
+import { formatarDataNotificacao } from "@/lib/notificacoesApi";
 import {
   Bell,
   FileText,
@@ -20,8 +15,9 @@ import {
   Syringe,
   Trash2,
 } from "@/lib/lucide";
-import { useContext, useState } from "react";
+import { useState } from "react";
 import {
+  Alert,
   StyleSheet,
   TouchableOpacity,
   View,
@@ -29,6 +25,7 @@ import {
   Pressable,
 } from "react-native";
 
+// O cartão só mostra a notificação; quem chama a API é a tela de Notificações.
 interface NotificationItemProps {
   id: string;
   lida: boolean;
@@ -36,6 +33,12 @@ interface NotificationItemProps {
   mensagem: string;
   dataHora: string;
   tipo: string;
+  aoTocar: (id: string) => void;
+  aoApagar: (id: string) => void;
+  /** Cor da marcação de "não lida" (laranja no tutor, azul no vet). */
+  corDestaque?: string;
+  /** Fundo do cartão não lido. */
+  fundoNaoLida?: string;
 }
 
 // Ícone e cor a partir do tipo que o backend grava
@@ -55,6 +58,7 @@ function getVisual(tipo?: string) {
     t.includes("vermifugo") ||
     t.includes("antipulgas") ||
     t.includes("tratamento") ||
+    t.includes("dose") ||
     t.includes("medica")
   ) {
     return { icon: Pill, color: Colors.orangeMedium, bg: "#FFF4EC" };
@@ -69,57 +73,47 @@ const NotificationItem = ({
   mensagem,
   dataHora,
   tipo,
+  aoTocar,
+  aoApagar,
+  corDestaque = Colors.orangeMedium,
+  fundoNaoLida = "#FFF8F5",
 }: NotificationItemProps) => {
-  const [isRead, setIsRead] = useState(lida);
+  const isRead = lida;
   const [showDelete, setShowDelete] = useState(false);
-  const [deleted, setDeleted] = useState(false);
-  const { setNotifications } = useContext(NotificationsContext);
 
   const config = getVisual(tipo);
   const Icone = config.icon;
 
   const handleClick = () => {
-    if (isRead) return;
-    marcarComoLida(id)
-      .then(() => {
-        setIsRead(true);
-        setNotifications((prevState) => Math.max(0, prevState - 1));
-      })
-      .catch((error) =>
-        console.error("notificationItem >>>>> handleClick >>>>> ", error),
-      );
+    if (showDelete) {
+      setShowDelete(false);
+      return;
+    }
+    aoTocar(id);
   };
 
   const handleLongClick = () => {
     setShowDelete((prevState) => !prevState);
   };
 
+  // Pergunta antes de apagar, porque não dá para desfazer.
   const handleDelete = () => {
-    apagarNotificacao(id)
-      .then(() => {
-        setDeleted(true);
-        // Só diminui o sininho se ela ainda não tinha sido lida.
-        if (!isRead) {
-          setNotifications((prevState) => Math.max(0, prevState - 1));
-        }
-      })
-      .catch((error) =>
-        console.error("notificationItem >>>>> handleDelete >>>>> ", error),
-      );
+    Alert.alert("Apagar notificação?", "Ela sai da sua lista e não volta.", [
+      { text: "Cancelar", style: "cancel" },
+      { text: "Apagar", style: "destructive", onPress: () => aoApagar(id) },
+    ]);
   };
-
-  if (deleted) return null;
 
   return (
     <TouchableOpacity
       onLongPress={handleLongClick}
       onPress={handleClick}
       key={id}
-      style={[styles.card, !isRead && styles.cardNaoLida]}
+      style={[styles.card, !isRead && { backgroundColor: fundoNaoLida }]}
       activeOpacity={0.8}
     >
-      {/* borda laranja lateral para não lidas */}
-      {!isRead && <View style={styles.bordaLateral} />}
+      {/* borda lateral colorida para não lidas */}
+      {!isRead && <View style={[styles.bordaLateral, { backgroundColor: corDestaque }]} />}
 
       {/* ícone */}
       <View style={[styles.iconBox, { backgroundColor: config.bg }]}>
@@ -133,8 +127,8 @@ const NotificationItem = ({
         <Text style={styles.cardData}>{formatarDataNotificacao(dataHora)}</Text>
       </View>
 
-      {/* bolinha laranja para não lidas */}
-      {!isRead && !showDelete && <View style={styles.bolinha} />}
+      {/* bolinha colorida para não lidas */}
+      {!isRead && !showDelete && <View style={[styles.bolinha, { backgroundColor: corDestaque }]} />}
       {showDelete && (
         <Pressable style={styles.lixeira} onPress={handleDelete}>
           <Trash2 size={22} color={Colors.white} />
@@ -156,9 +150,6 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     overflow: "hidden",
     ...Shadows.md,
-  },
-  cardNaoLida: {
-    backgroundColor: "#FFF8F5",
   },
   bordaLateral: {
     position: "absolute",

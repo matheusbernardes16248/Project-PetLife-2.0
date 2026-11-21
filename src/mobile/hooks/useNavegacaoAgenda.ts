@@ -25,6 +25,7 @@ const TELAS = {
   notificacoes: "notifications",
   inicioTutor: "tutor",
   inicioVet: "vet/index",
+  agendaVet: "vet/agenda",
 } as const;
 
 export function useNavegacaoAgenda() {
@@ -49,6 +50,13 @@ export function useNavegacaoAgenda() {
     },
     abrirNotificacoes() {
       navigation.navigate(TELAS.notificacoes);
+    },
+    /**
+     * Abre a Agenda do vet; com itemId, já abre os detalhes daquela consulta/vacina.
+     * O "pedido" muda a cada toque, para abrir de novo mesmo se for o mesmo item.
+     */
+    abrirAgendaDoVet(itemId?: string) {
+      navigation.navigate(TELAS.agendaVet, { abrir: itemId, pedido: String(Date.now()) });
     },
     voltarParaInicio(ehVeterinario: boolean) {
       navigation.navigate(ehVeterinario ? TELAS.inicioVet : TELAS.inicioTutor);

@@ -16,6 +16,7 @@ import {
   Typography,
 } from "@/constants/theme";
 import { useNavegacaoAgenda } from "@/hooks/useNavegacaoAgenda";
+import { PERFIL_TUTOR, type CoresDoPerfil } from "@/constants/coresDoPerfil";
 import { corDoTipo, LEGENDA_AGENDA } from "@/lib/agendaSaudeApi";
 
 export type Visao = "lista" | "mes";
@@ -31,6 +32,8 @@ type Props = {
   legenda?: ItemLegenda[];
   /** Troca a visão na mesma tela (agenda do vet). Sem isso, abre a outra tela (tutor). */
   aoTrocarVisao?: (visao: Visao) => void;
+  /** Cores do perfil: laranja do tutor (padrão) ou azul do vet. */
+  cores?: CoresDoPerfil;
 };
 
 // Legenda padrão (tutor): os 5 tipos da web. O cancelado não precisa de legenda:
@@ -50,6 +53,7 @@ export default function AgendaTopo({
   subtitulo = "Acompanhe os agendamentos, as consultas e as vacinas dos seus pets.",
   legenda = LEGENDA_TUTOR,
   aoTrocarVisao,
+  cores = PERFIL_TUTOR,
 }: Props) {
   const navegar = useNavegacaoAgenda();
 
@@ -85,8 +89,8 @@ export default function AgendaTopo({
             >
               {ativa ? (
                 <LinearGradient
-                  // Degradê oficial do PetLife (o mesmo do botão Novo agendamento).
-                  colors={[Colors.orangeMedium, Colors.pinkMedium, Colors.blueMedium]}
+                  // Degradê do perfil (oficial no tutor, azul no vet).
+                  colors={cores.degrade}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.trocaAtiva}

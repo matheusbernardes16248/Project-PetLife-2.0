@@ -101,9 +101,40 @@ namespace PetLife.Api.Tests
         }
 
         [Fact]
-        public async Task Vacina_JaVencida_NaoAvisa()
+        public async Task Vacina_JaVencida_AvisaQueVenceu()
         {
             AdicionarVacina("2026-11-14");
+
+            await _service.GerarLembretesAsync(Agora);
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("lembrete_vacina_vencida", chamada.Tipo);
+            Assert.Equal("A vacina V8 de Rex venceu em 14/11. Agende o reforço.", chamada.Mensagem);
+        }
+
+        [Fact]
+        public async Task Vacina_VencidaHaMaisDeTrintaDias_NaoAvisa()
+        {
+            AdicionarVacina("2026-10-01");
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        [Fact]
+        public async Task Vacina_VencidaMasJaTomouDoseNova_NaoAvisa()
+        {
+            AdicionarVacina("2026-11-14");
+            _context.Vaccines.Add(new Vaccine
+            {
+                Id = "vacina-2",
+                PetId = "pet-1",
+                Tipo = "V8",
+                DataAplicacao = "2026-11-14",
+                DataProximaDose = "2027-11-14"
+            });
+            await _context.SaveChangesAsync();
 
             await _service.GerarLembretesAsync(Agora);
 
@@ -192,6 +223,178 @@ namespace PetLife.Api.Tests
         public async Task Evento_Cancelado_NaoAvisa()
         {
             AdicionarEvento(Agora.AddHours(5), status: "cancelado");
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        [Fact]
+        public async Task Evento_QueRepete_AvisaAProximaVez()
+        {
+            // Vermífugo a cada 30 dias; a primeira vez foi há 30 dias, a próxima é daqui a 5 horas.
+            _context.EventosRotina.Add(new EventoRotina
+            {
+                Id = "evento-rep",
+                UserId = "tutor-1",
+                PetId = "pet-1",
+                Tipo = "vermífugo",
+                DataHora = Agora.AddDays(-30).AddHours(5),
+                Recorrente = true,
+                IntervaloDias = 30
+            });
+            await _context.SaveChangesAsync();
+
+            await _service.GerarLembretesAsync(Agora);
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("lembrete_evento", chamada.Tipo);
+            Assert.Equal("Lembrete: vermífugo de Rex hoje às 17:00.", chamada.Mensagem);
+        }
+
+        [Fact]
+        public async Task Evento_QueRepete_NaoAvisaDuasVezes_EAvisaNaProximaVez()
+        {
+            _context.EventosRotina.Add(new EventoRotina
+            {
+                Id = "evento-rep",
+                UserId = "tutor-1",
+                PetId = "pet-1",
+                Tipo = "vermífugo",
+                DataHora = Agora.AddDays(-30).AddHours(5),
+                Recorrente = true,
+                IntervaloDias = 30
+            });
+            // Aviso desta vez já criado.
+            _context.Notificacoes.Add(new Notificacao
+            {
+                Id = "aviso-1",
+                UserId = "tutor-1",
+                Tipo = "lembrete_evento",
+                ReferenciaId = "evento-rep",
+                DataHora = Agora,
+                Canal = "push"
+            });
+            await _context.SaveChangesAsync();
+
+            // Mesma vez: não avisa de novo.
+            await _service.GerarLembretesAsync(Agora);
+            Assert.Empty(_notificacoes.Chamadas);
+
+            // Próxima vez (30 dias depois): avisa.
+            await _service.GerarLembretesAsync(Agora.AddDays(30));
+            Assert.Single(_notificacoes.Chamadas);
+        }
+
+        // ---------- Pedido de consulta sem resposta ----------
+
+        [Fact]
+        public async Task PedidoDeConsulta_SemRespostaHaMaisDeUmDia_AvisaOVet()
+        {
+            _context.Consultas.Add(new Consulta
+            {
+                Id = "consulta-1",
+                PetId = "pet-1",
+                VeterinarioId = "vet-1",
+                AutorId = "tutor-1",
+                TipoAtendimento = "consulta",
+                Data = "2026-11-20",
+                Hora = "10:00",
+                Status = StatusConsulta.SOLICITADA,
+                CriadoEm = Agora.AddHours(-30)
+            });
+            await _context.SaveChangesAsync();
+
+            await _service.GerarLembretesAsync(Agora);
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("vet-1", chamada.UserId);
+            Assert.Equal("lembrete_pedido_consulta", chamada.Tipo);
+            Assert.Equal("O pedido de consulta de Rex para 20/11/2026 às 10:00 ainda está sem resposta.", chamada.Mensagem);
+        }
+
+        // ---------- Tratamentos ----------
+
+        private void AdicionarTratamento(string inicio, int? frequenciaHoras, string? fim)
+        {
+            _context.Treatments.Add(new Treatment
+            {
+                Id = "tratamento-1",
+                PetId = "pet-1",
+                Medicamento = "Amoxicilina",
+                Dose = "1 comprimido",
+                FrequenciaHoras = frequenciaHoras,
+                DataInicio = inicio,
+                DataFim = fim,
+                Ativo = true
+            });
+            _context.SaveChanges();
+        }
+
+        [Fact]
+        public async Task Tratamento_DoseDaquiADezMinutos_AvisaOTutor()
+        {
+            // De 8 em 8 horas a partir das 04:10: a próxima dose é 12:10 (agora são 12:00).
+            AdicionarTratamento("2026-11-15T04:10", 8, "2026-11-20");
+
+            await _service.GerarLembretesAsync(Agora);
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("tutor-1", chamada.UserId);
+            Assert.Equal("lembrete_dose", chamada.Tipo);
+            Assert.Equal("Dose de Amoxicilina (1 comprimido) de Rex às 12:10.", chamada.Mensagem);
+        }
+
+        [Fact]
+        public async Task Tratamento_DoseDaquiATresHoras_AindaNaoAvisa()
+        {
+            AdicionarTratamento("2026-11-15T15:00", 8, "2026-11-30");
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        [Fact]
+        public async Task Tratamento_TerminaAmanha_AvisaOTutor()
+        {
+            AdicionarTratamento("2026-11-10", null, "2026-11-16");
+
+            await _service.GerarLembretesAsync(Agora);
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("lembrete_tratamento_fim", chamada.Tipo);
+            Assert.Equal("O tratamento com Amoxicilina de Rex termina amanhã (16/11).", chamada.Mensagem);
+        }
+
+        [Fact]
+        public async Task Tratamento_MesmaDose_NaoAvisaDuasVezes()
+        {
+            AdicionarTratamento("2026-11-15T04:10", 8, "2026-11-20");
+            _context.Notificacoes.Add(new Notificacao
+            {
+                Id = "aviso-dose",
+                UserId = "tutor-1",
+                Tipo = "lembrete_dose",
+                ReferenciaId = "tratamento-1",
+                DataHora = Agora,
+                Canal = "push"
+            });
+            await _context.SaveChangesAsync();
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        [Fact]
+        public async Task Tratamento_Encerrado_NaoAvisa()
+        {
+            // Dose daqui a 10 minutos e fim amanhã, mas o tratamento não está mais ativo.
+            AdicionarTratamento("2026-11-15T04:10", 8, "2026-11-16");
+            var tratamento = await _context.Treatments.FirstAsync();
+            tratamento.Ativo = false;
+            await _context.SaveChangesAsync();
 
             await _service.GerarLembretesAsync(Agora);
 

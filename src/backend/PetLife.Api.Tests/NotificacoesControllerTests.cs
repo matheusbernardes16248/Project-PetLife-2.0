@@ -56,6 +56,23 @@ namespace PetLife.Api.Tests
         }
 
         [Fact]
+        public async Task Listar_NotificacoesDeOutroUsuario_Proibe()
+        {
+            var resposta = await ControllerDo("ana").Listar("bia");
+
+            Assert.IsType<ForbidResult>(resposta);
+        }
+
+        [Fact]
+        public async Task Listar_SemInformarUsuario_TrazSoAsDoUsuarioLogado()
+        {
+            var resposta = Assert.IsType<OkObjectResult>(await ControllerDo("ana").Listar(null));
+
+            var lista = Assert.IsAssignableFrom<IEnumerable<Notificacao>>(resposta.Value);
+            Assert.Equal("notif-ana", Assert.Single(lista).Id);
+        }
+
+        [Fact]
         public async Task MarcarComoLida_DonoDaNotificacao_Marca()
         {
             var resposta = await ControllerDo("ana").MarcarComoLida("notif-ana");

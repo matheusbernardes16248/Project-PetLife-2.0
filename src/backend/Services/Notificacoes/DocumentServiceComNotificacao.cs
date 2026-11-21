@@ -4,8 +4,9 @@ using PetLife.Api.Models;
 namespace PetLife.Api.Services
 {
     /// <summary>
-    /// Envolve o DocumentService original (sem alterá-lo) e avisa o tutor
-    /// quando outra pessoa (o veterinário) adiciona um documento ao prontuário do pet.
+    /// Envolve o DocumentService original (sem alterá-lo) e avisa:
+    /// - o tutor, quando outra pessoa (o veterinário) adiciona um documento ao prontuário do pet;
+    /// - os veterinários que acompanham o pet, quando o tutor adiciona um documento (exame, receita...).
     /// </summary>
     public class DocumentServiceComNotificacao(
         DocumentService original,
@@ -43,6 +44,28 @@ namespace PetLife.Api.Services
                     $"{autor} adicionou \"{documento.Titulo}\" ao prontuário de {pet}.",
                     "documento_adicionado",
                     documento.Id);
+            }
+            else if (string.IsNullOrWhiteSpace(documento.ConsultaId)
+                && !string.IsNullOrWhiteSpace(tutorId)
+                && string.Equals(tutorId, documento.UsuarioId, StringComparison.Ordinal))
+            {
+                // Quem adicionou foi o tutor: avisa os vets que têm acesso ao pet.
+                var vets = await NotificacaoHelper.VetsDoPetAsync(_context, documento.PetId);
+                if (vets.Count > 0)
+                {
+                    var tutor = await NotificacaoHelper.NomeDoUsuarioAsync(_context, tutorId, "O tutor");
+                    var pet = await NotificacaoHelper.NomeDoPetAsync(_context, documento.PetId);
+                    foreach (var vetId in vets)
+                    {
+                        await NotificacaoHelper.NotificarAsync(
+                            _notificacaoService,
+                            vetId,
+                            "Novo documento do paciente",
+                            $"{tutor} adicionou \"{documento.Titulo}\" ao prontuário de {pet}.",
+                            "documento_tutor",
+                            documento.PetId);
+                    }
+                }
             }
 
             return documento;
