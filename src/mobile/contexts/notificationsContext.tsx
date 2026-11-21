@@ -72,14 +72,14 @@ const NotificationsProvider = ({ children }: { children: React.ReactNode }) => {
       if (novas.length > 0) {
         triggerNotificationVibration();
         // Aviso na barra do celular (Nível 1).
-        mostrarAvisos(novas);
+        mostrarAvisos(novas, ehVeterinario);
       }
       idsVistosRef.current = new Set([...(vistos ?? []), ...lista.map((n) => n.id)]);
       setNotifications(contarNaoLidas(lista));
     } catch {
       // Falha temporária de rede tratada silenciosamente
     }
-  }, [userId]);
+  }, [userId, ehVeterinario]);
 
   // Depois do login, pede (uma vez) permissão para mostrar avisos na barra do celular.
   useEffect(() => {
