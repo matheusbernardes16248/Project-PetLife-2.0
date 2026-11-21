@@ -18,7 +18,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { HomeHeader } from '@/components/home-header';
@@ -54,6 +54,7 @@ import {
   Spacing,
   Typography,
 } from '@/constants/theme';
+import { PERFIL_VET } from '@/constants/coresDoPerfil';
 
 const DIAS_SEMANA_LONGOS = [
   'Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira',
@@ -95,7 +96,10 @@ export default function AgendaDoVetScreen() {
   const [diaSelecionado, setDiaSelecionado] = useState<Date>(hoje);
 
   // Detalhes (consulta, vacina ou rotina)
-  const [itemAberto, setItemAberto] = useState<ItemAgendaVet | null>(null);
+  const [itemEscolhido, setItemEscolhido] = useState<ItemAgendaVet | null>(null);
+  // Vindo de uma notificação: "abrir" é o id da consulta/vacina e "pedido" muda a cada toque.
+  const { abrir, pedido } = useLocalSearchParams<{ abrir?: string; pedido?: string }>();
+  const [pedidoAtendido, setPedidoAtendido] = useState<string | undefined>(undefined);
   const [perguntandoRecusa, setPerguntandoRecusa] = useState(false);
   const [respondendo, setRespondendo] = useState(false);
   const [erroDetalhe, setErroDetalhe] = useState('');
@@ -141,6 +145,13 @@ export default function AgendaDoVetScreen() {
   );
 
   const itens = montarAgendaDoVet(pacientes, consultas, vacinas, rotina, vetId);
+
+  // Item pedido pela notificação (até a pessoa fechar ou abrir outro).
+  const itemDaNotificacao =
+    abrir && pedido !== pedidoAtendido
+      ? itens.find((i) => i.consulta?.id === abrir || i.vacina?.id === abrir)
+      : undefined;
+  const itemAberto = itemEscolhido ?? itemDaNotificacao ?? null;
   const pedidos = contarPedidosPendentes(itens);
 
   // Lista: de hoje em diante.
@@ -178,7 +189,8 @@ export default function AgendaDoVetScreen() {
   const abrirItem = (item: ItemAgendaVet | null) => {
     setErroDetalhe('');
     setPerguntandoRecusa(false);
-    setItemAberto(item);
+    setPedidoAtendido(pedido);
+    setItemEscolhido(item);
   };
 
   const responder = async (resposta: 'CONFIRMADA' | 'CANCELADA') => {
@@ -300,6 +312,8 @@ export default function AgendaDoVetScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
+            colors={[PERFIL_VET.destaque]}
+            tintColor={PERFIL_VET.destaque}
             refreshing={atualizando}
             onRefresh={() => {
               setAtualizando(true);
@@ -313,12 +327,13 @@ export default function AgendaDoVetScreen() {
           subtitulo="Consultas e vacinas dos seus pacientes."
           legenda={legenda}
           aoTrocarVisao={setVisao}
+          cores={PERFIL_VET}
         />
 
-        {/* Novo agendamento (degradê oficial, como o botão do tutor) */}
+        {/* Novo agendamento (degradê azul do vet) */}
         <Pressable onPress={abrirNovo} accessibilityLabel="Novo agendamento">
           <LinearGradient
-            colors={[Colors.orangeMedium, Colors.pinkMedium, Colors.blueMedium]}
+            colors={PERFIL_VET.degrade}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={styles.botaoNovo}
@@ -343,7 +358,7 @@ export default function AgendaDoVetScreen() {
           <Switch
             value={mostrarRotina}
             onValueChange={trocarRotina}
-            trackColor={{ true: Colors.orangeMedium, false: Colors.border }}
+            trackColor={{ true: PERFIL_VET.destaque, false: Colors.border }}
             thumbColor={Colors.white}
           />
         </View>
@@ -351,7 +366,7 @@ export default function AgendaDoVetScreen() {
         {!!erro && <Text style={styles.erro}>{erro}</Text>}
 
         {carregando ? (
-          <ActivityIndicator size="large" color={Colors.orangeMedium} style={styles.carregando} />
+          <ActivityIndicator size="large" color={PERFIL_VET.destaque} style={styles.carregando} />
         ) : visao === 'lista' ? (
           <>
             <Text style={styles.secao}>Próximos agendamentos</Text>
@@ -372,6 +387,7 @@ export default function AgendaDoVetScreen() {
               aoMesAnterior={() => (mes === 0 ? irParaMes(ano - 1, 11) : irParaMes(ano, mes - 1))}
               aoProximoMes={() => (mes === 11 ? irParaMes(ano + 1, 0) : irParaMes(ano, mes + 1))}
               aoHoje={() => irParaMes(new Date().getFullYear(), new Date().getMonth())}
+              cores={PERFIL_VET}
             />
             <Text style={styles.secao}>{tituloDoDia(diaSelecionado)}</Text>
             {itensDoDia.length === 0 ? (
@@ -622,9 +638,9 @@ const styles = StyleSheet.create({
   },
   botaoNovoTexto: { fontFamily: FontFamily.primary, fontSize: Typography.md, color: Colors.white },
   aviso: {
-    backgroundColor: '#FFF4EC',
+    backgroundColor: PERFIL_VET.fundoSuave,
     borderLeftWidth: Spacing.xs,
-    borderLeftColor: Colors.orangeMedium,
+    borderLeftColor: PERFIL_VET.destaque,
     borderRadius: Radius.md,
     padding: Spacing.md,
   },
@@ -714,7 +730,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.lg,
   },
-  botaoPrincipal: { backgroundColor: Colors.orangeMedium, borderColor: Colors.orangeMedium },
+  botaoPrincipal: { backgroundColor: PERFIL_VET.destaque, borderColor: PERFIL_VET.destaque },
   botaoPerigo: { backgroundColor: Colors.danger, borderColor: Colors.danger },
   botaoTexto: { fontFamily: FontFamily.secondary, fontSize: Typography.sm, color: Colors.light.text },
   botaoTextoClaro: { color: Colors.white },
@@ -728,9 +744,9 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
     paddingHorizontal: Spacing.md,
   },
-  opcaoAtiva: { borderColor: Colors.orangeMedium, backgroundColor: '#FFF4EC' },
+  opcaoAtiva: { borderColor: PERFIL_VET.destaque, backgroundColor: PERFIL_VET.fundoSuave },
   opcaoTexto: { fontFamily: FontFamily.body, fontSize: Typography.sm, color: Colors.light.text },
-  opcaoTextoAtivo: { fontFamily: FontFamily.secondary, color: Colors.orangeMedium },
+  opcaoTextoAtivo: { fontFamily: FontFamily.secondary, color: PERFIL_VET.destaque },
   metade: { flex: 1 },
   campo: {
     borderWidth: 1,

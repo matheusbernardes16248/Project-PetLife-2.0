@@ -15,6 +15,7 @@ import {
   Spacing,
   Typography,
 } from '@/constants/theme';
+import { PERFIL_TUTOR, type CoresDoPerfil } from '@/constants/coresDoPerfil';
 
 export const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -33,6 +34,8 @@ type Props = {
   aoMesAnterior: () => void;
   aoProximoMes: () => void;
   aoHoje: () => void;
+  /** Cores do perfil: laranja do tutor (padrão) ou azul do vet. */
+  cores?: CoresDoPerfil;
 };
 
 export default function GradeDoMes({
@@ -44,6 +47,7 @@ export default function GradeDoMes({
   aoMesAnterior,
   aoProximoMes,
   aoHoje,
+  cores = PERFIL_TUTOR,
 }: Props) {
   const hoje = new Date();
   const primeiro = new Date(ano, mes, 1).getDay();
@@ -94,7 +98,7 @@ export default function GradeDoMes({
 
           const selecionado = isDiaSelecionado(dia);
           const ehHoje = isHoje(dia);
-          const cores = coresDoDia(dia);
+          const pontos = coresDoDia(dia);
 
           return (
             <View key={dia} style={styles.celulaEspaco}>
@@ -103,11 +107,11 @@ export default function GradeDoMes({
                 onPress={() => aoEscolherDia(dia)}
                 accessibilityLabel={`Ver o dia ${dia} de ${MESES[mes].toLowerCase()}`}
               >
-                {/* Número num círculo: hoje com contorno laranja; dia escolhido
-                    com o degradê oficial do PetLife. */}
+                {/* Número num círculo: hoje com contorno na cor do perfil; dia escolhido
+                    com o degradê do perfil. */}
                 {selecionado ? (
                   <LinearGradient
-                    colors={[Colors.orangeMedium, Colors.pinkMedium, Colors.blueMedium]}
+                    colors={cores.degrade}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={styles.numeroCirculo}
@@ -115,13 +119,13 @@ export default function GradeDoMes({
                     <Text style={[styles.celulaText, styles.celulaTextSelecionado]}>{dia}</Text>
                   </LinearGradient>
                 ) : (
-                  <View style={[styles.numeroCirculo, ehHoje && styles.numeroHoje]}>
-                    <Text style={[styles.celulaText, ehHoje && styles.celulaTextHoje]}>{dia}</Text>
+                  <View style={[styles.numeroCirculo, ehHoje && styles.numeroHoje, ehHoje && { borderColor: cores.destaque }]}>
+                    <Text style={[styles.celulaText, ehHoje && styles.celulaTextHoje, ehHoje && { color: cores.destaque }]}>{dia}</Text>
                   </View>
                 )}
 
                 <View style={styles.pontos}>
-                  {cores.map((cor) => (
+                  {pontos.map((cor) => (
                     <View key={cor} style={[styles.ponto, { backgroundColor: cor }]} />
                   ))}
                 </View>
