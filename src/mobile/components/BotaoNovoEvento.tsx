@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { Button } from 'react-native-paper';
-import { useRouter } from 'expo-router';
+import { useNavegacaoAgenda } from '@/hooks/useNavegacaoAgenda';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import {
@@ -10,7 +10,7 @@ import {
 } from '@/constants/theme';
 
 export default function BotaoNovoEvento() {
-  const router = useRouter();
+  const navegar = useNavegacaoAgenda();
 
   return (
     <LinearGradient
@@ -30,9 +30,9 @@ export default function BotaoNovoEvento() {
         contentStyle={styles.buttonContent}
         style={styles.novoEventoBtn}
         labelStyle={styles.novoEventoLabel}
-        onPress={() => router.push('/add-evento')}
+        onPress={() => navegar.abrirFormulario()}
       >
-        Novo Evento
+        Novo agendamento
       </Button>
     </LinearGradient>
   );

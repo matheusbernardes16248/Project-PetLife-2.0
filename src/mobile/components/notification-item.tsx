@@ -7,16 +7,25 @@ import {
   Typography,
 } from "@/constants/theme";
 import { NotificationsContext } from "@/contexts/notificationsContext";
-import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
-import { Background } from "@react-navigation/elements";
-import { PawPrint, Settings, Stethoscope, Trash2 } from "lucide-react-native";
+import {
+  apagarNotificacao,
+  formatarDataNotificacao,
+  marcarComoLida,
+} from "@/lib/notificacoesApi";
+import {
+  Bell,
+  FileText,
+  Pill,
+  Stethoscope,
+  Syringe,
+  Trash2,
+} from "@/lib/lucide";
 import { useContext, useState } from "react";
 import {
   StyleSheet,
   TouchableOpacity,
   View,
   Text,
-  Button,
   Pressable,
 } from "react-native";
 
@@ -24,23 +33,41 @@ interface NotificationItemProps {
   id: string;
   lida: boolean;
   titulo: string;
-  descricao: string;
-  timestamp: number;
-  tipo: "pet" | "config" | "veterinario";
+  mensagem: string;
+  dataHora: string;
+  tipo: string;
 }
 
-const ICONS_TYPES = {
-  pet: { icon: PawPrint, color: Colors.pinkMedium, bg: "#FFF0F8" },
-  config: { icon: Settings, color: Colors.orangeMedium, bg: "#FFF4EC" },
-  veterinario: { icon: Stethoscope, color: Colors.greenMedium, bg: "#F0FDF9" },
-};
+// Ícone e cor a partir do tipo que o backend grava
+// (mesma regra da página de notificações da web).
+function getVisual(tipo?: string) {
+  const t = (tipo ?? "").toLowerCase();
+  if (t.includes("vacina")) {
+    return { icon: Syringe, color: Colors.greenMedium, bg: "#F0FDF9" };
+  }
+  if (t.includes("consulta")) {
+    return { icon: Stethoscope, color: Colors.blueMedium, bg: "#E0F2FE" };
+  }
+  if (t.includes("document") || t.includes("laudo") || t.includes("exame")) {
+    return { icon: FileText, color: Colors.purpleMedium, bg: "#F3E8FF" };
+  }
+  if (
+    t.includes("vermifugo") ||
+    t.includes("antipulgas") ||
+    t.includes("tratamento") ||
+    t.includes("medica")
+  ) {
+    return { icon: Pill, color: Colors.orangeMedium, bg: "#FFF4EC" };
+  }
+  return { icon: Bell, color: Colors.pinkMedium, bg: "#FFF0F8" };
+}
 
 const NotificationItem = ({
   id,
   lida,
   titulo,
-  descricao,
-  timestamp,
+  mensagem,
+  dataHora,
   tipo,
 }: NotificationItemProps) => {
   const [isRead, setIsRead] = useState(lida);
@@ -48,35 +75,15 @@ const NotificationItem = ({
   const [deleted, setDeleted] = useState(false);
   const { setNotifications } = useContext(NotificationsContext);
 
-  const formatarData = (data: number) => {
-    return new Date(data * 1000).toLocaleDateString("pt-BR");
-  };
-  const base = getJsonServerBaseUrl();
-
-  const config = ICONS_TYPES[tipo];
+  const config = getVisual(tipo);
   const Icone = config.icon;
 
   const handleClick = () => {
-    if (lida === true) return;
-    fetch(`${base}/notificacoes/${id}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        lida: true,
-      }),
-    })
-      .then((res) => {
-        if (res.ok) {
-          setIsRead(true);
-          setNotifications((prevState) => prevState - 1);
-        }
-        if (!res.ok) {
-          throw new Error(
-            `notificationItem >>>>> handleClick >>>>> HTTP: ${res.status}`,
-          );
-        }
+    if (isRead) return;
+    marcarComoLida(id)
+      .then(() => {
+        setIsRead(true);
+        setNotifications((prevState) => Math.max(0, prevState - 1));
       })
       .catch((error) =>
         console.error("notificationItem >>>>> handleClick >>>>> ", error),
@@ -88,18 +95,12 @@ const NotificationItem = ({
   };
 
   const handleDelete = () => {
-    fetch(`${base}/notificacoes/${id}`, {
-      method: "DELETE",
-    })
-      .then((res) => {
-        if (res.ok) {
-          setDeleted(true);
-          setNotifications((prevState) => prevState - 1);
-        }
-        if (!res.ok) {
-          throw new Error(
-            `notificationItem >>>>> handleDelete >>>>> HTTP: ${res.status}`,
-          );
+    apagarNotificacao(id)
+      .then(() => {
+        setDeleted(true);
+        // Só diminui o sininho se ela ainda não tinha sido lida.
+        if (!isRead) {
+          setNotifications((prevState) => Math.max(0, prevState - 1));
         }
       })
       .catch((error) =>
@@ -128,8 +129,8 @@ const NotificationItem = ({
       {/* conteúdo */}
       <View style={styles.cardContent}>
         <Text style={styles.cardTitulo}>{titulo}</Text>
-        <Text style={styles.cardDescricao}>{descricao}</Text>
-        <Text style={styles.cardData}>{formatarData(timestamp)}</Text>
+        <Text style={styles.cardDescricao}>{mensagem}</Text>
+        <Text style={styles.cardData}>{formatarDataNotificacao(dataHora)}</Text>
       </View>
 
       {/* bolinha laranja para não lidas */}

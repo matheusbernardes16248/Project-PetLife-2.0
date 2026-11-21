@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useContext, useState } from "react";
 import {
   View,
   StyleSheet,
@@ -7,28 +7,17 @@ import {
   FlatList,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { HomeHeader } from "@/components/home-header";
 import { ArrowLeftButton } from "@/components/icons";
 import { Colors, FontFamily, Spacing, Typography } from "@/constants/theme";
-import useApi from "@/hooks/useApi";
 import NotificationItem from "@/components/notification-item";
 import { useAuth } from "@/contexts/authContext";
 import { homePathForRole } from "@/lib/userRole";
+import { NotificationsContext } from "@/contexts/notificationsContext";
+import { buscarNotificacoes, type Notificacao } from "@/lib/notificacoesApi";
 
 const PAGINATION_LIMIT = 6;
-
-type Notificacoes = {
-  data: {
-    id: string;
-    titulo: string;
-    descricao: string;
-    timestamp: number;
-    tipo: "pet" | "config" | "veterinario";
-    lida: boolean;
-    usuario_id: string;
-  }[];
-};
 
 const NotificacoesScreen = () => {
   const router = useRouter();
@@ -38,29 +27,40 @@ const NotificacoesScreen = () => {
     router.replace(homePathForRole(user?.role));
   };
 
-  const mergePaginationData = (
-    prevData: Notificacoes | null,
-    newData: Notificacoes,
-  ) => {
-    if (Array.isArray(prevData?.data)) {
-      return {
-        ...prevData,
-        data: [...prevData.data, ...newData.data],
-      };
-    }
-    return null;
-  };
+  const { setNotifications } = useContext(NotificationsContext);
+  const [notificacoes, setNotificacoes] = useState<Notificacao[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  const { data, loading, error, fetchMore } = useApi<Notificacoes>(
-    "notificacoes",
-    PAGINATION_LIMIT,
-    "&_sort=-timestamp",
-    mergePaginationData,
+  // Recarrega sempre que a tela abre. A API devolve tudo de uma vez (sem paginação).
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+      setLoading(true);
+      setError(false);
+
+      buscarNotificacoes()
+        .then((lista) => {
+          if (!ativo) return;
+          setNotificacoes(lista);
+          // Atualiza o número do sininho com as não lidas.
+          setNotifications(lista.filter((n) => !n.lida).length);
+        })
+        .catch(() => {
+          if (ativo) setError(true);
+        })
+        .finally(() => {
+          if (ativo) setLoading(false);
+        });
+
+      return () => {
+        ativo = false;
+      };
+    }, [setNotifications]),
   );
 
-  const notificacoes = data?.data;
   const shouldRenderList =
-    Array.isArray(notificacoes) && notificacoes.length >= 1;
+    !loading && Array.isArray(notificacoes) && notificacoes.length >= 1;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -86,13 +86,11 @@ const NotificacoesScreen = () => {
             />
           )}
           {error && <Text style={styles.empty}>Oops! Algo deu errado.</Text>}
-          {notificacoes?.length === 0 && (
+          {!loading && !error && notificacoes?.length === 0 && (
             <Text style={styles.empty}>Nenhuma notificação.</Text>
           )}
           {shouldRenderList && (
             <FlatList
-              onEndReached={fetchMore}
-              onEndReachedThreshold={0.1}
               initialNumToRender={PAGINATION_LIMIT}
               showsVerticalScrollIndicator={false}
               data={notificacoes}
@@ -101,8 +99,8 @@ const NotificacoesScreen = () => {
                   id={item.id}
                   lida={item.lida}
                   titulo={item.titulo}
-                  descricao={item.descricao}
-                  timestamp={item.timestamp}
+                  mensagem={item.mensagem}
+                  dataHora={item.dataHora}
                   tipo={item.tipo}
                 />
               )}

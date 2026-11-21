@@ -1,79 +1,75 @@
-import React, { useState, useCallback, useContext } from 'react';
-import { View, StyleSheet, ScrollView, Text, ActivityIndicator } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, StyleSheet, ScrollView, Text, ActivityIndicator, RefreshControl } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Chip } from 'react-native-paper';
-import { Calendar } from '@/lib/lucide';
 import { useFocusEffect } from 'expo-router';
 import CalendarioCard from '@/components/CalendarioCard';
 import BotaoNovoEvento from '@/components/BotaoNovoEvento';
+import AgendaTopo from '@/components/AgendaTopo';
 import { HomeHeader } from "@/components/home-header";
-import { Colors, Spacing, FontFamily } from "@/constants/theme";
-import { UserContext } from '@/contexts/userContext';
-import { useRouter } from 'expo-router';
-import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
-
-const BASE_URL = getJsonServerBaseUrl();
-
-type Evento = {
-  id: string;
-  servico: string;
-  data_hora: string;
-  recorrente: boolean;
-  intervalo_dias: number | null;
-  pet_id: string | null;
-};
+import { Colors, FontFamily, Spacing, Typography } from "@/constants/theme";
+import { useUsuarioLogado } from '@/hooks/useUsuarioLogado';
+import {
+  buscarEventosDoUsuario,
+  buscarPetsDoTutor,
+  obterIdUsuario,
+} from '@/lib/agendaApi';
+import { buscarItensDaAgenda, type ItemAgenda } from '@/lib/agendaSaudeApi';
 
 const CalendarioScreen = () => {
 
-  const router = useRouter();
-  const [eventos, setEventos] = useState<Evento[]>([]);
+  // Rotina, consultas e vacinas dos pets (as mesmas da web e do prontuário).
+  const [itens, setItens] = useState<ItemAgenda[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // "Puxar para atualizar" (a lista continua na tela enquanto recarrega).
+  const [atualizando, setAtualizando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { user } = useContext(UserContext);
+  // Usuário do login novo (useAuth), com o UserContext antigo como reserva.
+  const { id: idDoUsuario } = useUsuarioLogado();
 
-  const buscarEventos = async () => {
-    if (!user?.id) return;
-
+  // Busca rotina + consultas + vacinas. Lista no useCallback tudo o que usa
+  // (exigência do React Compiler, que roda no lint).
+  const buscarEventos = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-console.log('ID do usuário:', user?.id); // ← adiciona essa linha
-    console.log('URL chamada:', `${BASE_URL}/eventos_rotina?tutor_id=${user.id}`);
-      const res = await fetch(`${BASE_URL}/eventos_rotina?tutor_id=${user.id}`);
-      if (!res.ok) throw new Error();
-      const dados = await res.json();
-      setEventos(dados);
+
+      const id = await obterIdUsuario(idDoUsuario);
+      setUserId(id);
+      if (!id) {
+        setError('Faça login para ver sua agenda.');
+        return;
+      }
+
+      const pets = await buscarPetsDoTutor().catch(() => []);
+      setItens(await buscarItensDaAgenda(id, buscarEventosDoUsuario, pets));
     } catch {
       setError('Não foi possível carregar os eventos.');
     } finally {
       setLoading(false);
+      setAtualizando(false);
     }
-  };
+  }, [idDoUsuario, setLoading, setError, setUserId, setItens, setAtualizando]);
+
+  // Recarrega sempre que a tela abre (ex.: depois de o vet confirmar pela web).
   useFocusEffect(
     useCallback(() => {
       buscarEventos();
-    }, [user?.id])
+    }, [buscarEventos])
   );
 
-  const formatarTipo = (evento: Evento) => {
-    if (!evento.recorrente) return 'único';
-    if (evento.intervalo_dias === 1) return 'diário';
-    if (evento.intervalo_dias === 7) return 'semanal';
-    if (evento.intervalo_dias === 15) return 'quinzenal';
-    if (evento.intervalo_dias === 30) return 'mensal';
-    return 'sem recorrência';
-  };
-
-const formatarData = (dataHora: string) => {
-  const parts = dataHora?.split('T')[0]?.split('-');
-  if (!parts || parts.length !== 3) return '';
-  const [ano, mes, dia] = parts;
-  return `${dia}/${mes}/${ano}`;
-};
-  const formatarHora = (dataHora: string) => {
-    return dataHora?.split('T')[1]?.slice(0, 5) ?? '';
-  };
+  // Só de hoje em diante. Rotina que se repete aparece uma vez (a próxima).
+  const agora = new Date();
+  const inicioDeHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
+  const seriesMostradas = new Set<string>();
+  const proximos = itens.filter((item) => {
+    if (item.quando.getTime() < inicioDeHoje) return false;
+    if (!item.serie) return true;
+    if (seriesMostradas.has(item.serie)) return false;
+    seriesMostradas.add(item.serie);
+    return true;
+  });
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -81,50 +77,48 @@ const formatarData = (dataHora: string) => {
         <HomeHeader />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={atualizando}
+            onRefresh={() => {
+              setAtualizando(true);
+              buscarEventos();
+            }}
+          />
+        }
+      >
         <View style={styles.container}>
 
-          <View style={styles.headerRow}>
-            <Text style={styles.title}>Rotina</Text>
-            <Chip
-              icon={({ size, color }) => <Calendar size={size} color={color} />}
-              mode="outlined"
-              style={styles.calendarChip}
-              textStyle={styles.calendarText}
-              onPress={() => router.push('/(tabs)/monthly-calendar')}
-            >
-              Calendário
-            </Chip>
-          </View>
+          {/* Topo igual ao da web: título, troca Lista/Mês e legenda de cores. */}
+          <AgendaTopo visao="lista" />
 
           <View style={styles.actionRow}>
             <BotaoNovoEvento />
           </View>
 
-          <Text style={styles.sectionTitle}>Próximos Eventos</Text>
+          <Text style={styles.sectionTitle}>Próximos agendamentos</Text>
 
-          {loading && (
-            <ActivityIndicator size="large" color="#4F46E5" style={{ marginTop: 32 }} />
+          {loading && !atualizando && itens.length === 0 && (
+            <ActivityIndicator size="large" color={Colors.purpleMedium} style={styles.carregando} />
           )}
 
           {error && (
             <Text style={styles.errorText}>{error}</Text>
           )}
 
-          {!loading && !error && eventos.length === 0 && (
-            <Text style={styles.emptyText}>Nenhum evento cadastrado ainda.</Text>
+          {!loading && !error && proximos.length === 0 && (
+            <Text style={styles.emptyText}>Nenhum agendamento de hoje em diante.</Text>
           )}
 
-          {!loading && eventos.map((evento) => (
+          {proximos.map((item) => (
             <CalendarioCard
-              key={evento.id}
-              eventoId={evento.id}
-              titulo={evento.servico}
-              pet={evento.pet_id ?? ''}
-              data={formatarData(evento.data_hora)}
-              hora={formatarHora(evento.data_hora)}
-              tipo={formatarTipo(evento)}
-               onDelete={buscarEventos}
+              key={item.chave}
+              item={item}
+              userId={userId}
+              onDelete={buscarEventos}
             />
           ))}
 
@@ -141,59 +135,38 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingBottom: 32,
+    paddingHorizontal: Spacing.xl,
+    paddingBottom: Spacing.xxxl,
   },
   container: {
     backgroundColor: Colors.light.background,
   },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-    marginTop: 10,
-  },
   actionRow: {
-    marginBottom: 20,
-  },
-  title: {
-    fontFamily: FontFamily.primary,
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#000',
+    marginBottom: Spacing.xl,
   },
   sectionTitle: {
-    fontSize: 20,
     fontFamily: FontFamily.primary,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 12,
+    fontSize: Typography.lg,
+    color: Colors.light.text,
+    marginBottom: Spacing.md,
   },
-  calendarChip: {
-    backgroundColor: '#FFF',
-    borderRadius: 12,
-    borderColor: '#E0E0E0',
-  },
-  calendarText: {
-    color: '#333',
-    fontFamily: FontFamily.primary,
-    fontWeight: '500',
+  carregando: {
+    marginTop: Spacing.xxxl,
   },
   errorText: {
     fontFamily: FontFamily.body,
-    color: '#b91c1c',
+    fontSize: Typography.sm,
+    color: Colors.danger,
     textAlign: 'center',
-    marginTop: 24,
+    marginTop: Spacing.xxl,
   },
   emptyText: {
-    color: '#9CA3AF',
     fontFamily: FontFamily.body,
+    fontSize: Typography.sm,
+    color: Colors.textMuted,
     textAlign: 'center',
-    marginTop: 24,
-    fontSize: 15,
+    marginTop: Spacing.xxl,
   },
-
 });
 
 export default CalendarioScreen;

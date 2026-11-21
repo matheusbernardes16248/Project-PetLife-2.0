@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
   StyleSheet,
   Text,
@@ -6,89 +6,69 @@ import {
   Pressable,
   Alert,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { Calendar, Clock } from "@/lib/lucide";
+import { useNavegacaoAgenda } from '@/hooks/useNavegacaoAgenda';
+import { Calendar, Clock, Stethoscope, Syringe } from "@/lib/lucide";
 import {
   Colors,
   Spacing,
   Typography,
   FontFamily,
+  Radius,
+  Shadows,
+  IconSize,
 } from "@/constants/theme";
 import { PencilIcon, TrashIcon } from "@/components/icons";
-import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
-import { getPet } from '@/lib/petApi';
+import { apagarEvento } from '@/lib/agendaApi';
+import { apagarItem, corDoTipo, type ItemAgenda } from '@/lib/agendaSaudeApi';
 
-const BASE_URL = getJsonServerBaseUrl();
-
-const getTipoMeta = (tipo: string) => {
-  switch (tipo?.toLowerCase()) {
-    case "mensal":
-      return { accentColor: Colors.purpleMedium, iconBg: "#F3E8FF" };
-    case "semanal":
-      return { accentColor: Colors.blueMedium, iconBg: "#E0F2FE" };
-    case "quinzenal":
-      return { accentColor: '#0891B2', iconBg: '#CFFAFE' };
-    case "diário":
-    case "diario":
-      return { accentColor: '#16A34A', iconBg: '#DCFCE7' };
-    case "único":
-    case "unico":
-      return { accentColor: '#D97706', iconBg: '#FEF3C7' };
-    default:
-      return { accentColor: Colors.textMuted, iconBg: "#F3F4F6" };
-  }
-};
-
+// Card de um item da Agenda: rotina, consulta ou vacina (mesmas cores da web).
 type Props = {
-  eventoId: string;
-  titulo: string;
-  pet: string;
-  data: string;
-  hora: string;
-  tipo: string;
+  item: ItemAgenda;
+  /** Id do tutor logado (a API pede quem está apagando a consulta). */
+  userId: string | null;
   onDelete?: () => void;
 };
 
-const CalendarioCard = ({
-  eventoId,
-  titulo,
-  pet,
-  data,
-  hora,
-  tipo,
-  onDelete,
-}: Props) => {
-  const router = useRouter();
-  const { accentColor, iconBg } = getTipoMeta(tipo);
-  const [petNome, setPetNome] = useState<string>('');
+const NOMES_ORIGEM = {
+  rotina: "evento",
+  consulta: "consulta",
+  vacina: "vacina",
+} as const;
 
-  useEffect(() => {
-    if (!pet) return;
-    getPet(String(pet))
-      .then((data) => setPetNome(data.nome ?? ''))
-      .catch(() => setPetNome(''));
-  }, [pet]);
+// Ícone por origem, como na web: consulta, vacina ou rotina.
+const ICONES = {
+  consulta: Stethoscope,
+  vacina: Syringe,
+  rotina: Calendar,
+} as const;
+
+const CalendarioCard = ({ item, userId, onDelete }: Props) => {
+  const navegar = useNavegacaoAgenda();
+  const { cor: accentColor, fundo: iconBg } = corDoTipo(item.tipo);
+  const nome = NOMES_ORIGEM[item.origem];
+  const Icone = ICONES[item.origem];
+
+  const data = item.quando.toLocaleDateString("pt-BR");
+  const hora = item.temHora
+    ? `${String(item.quando.getHours()).padStart(2, "0")}:${String(item.quando.getMinutes()).padStart(2, "0")}`
+    : "";
 
   const handleEdit = () => {
-    router.push(`/add-evento?eventoId=${eventoId}`);
+    navegar.abrirFormulario(item.parametros);
   };
 
   const handleDelete = () => {
-    Alert.alert("Excluir evento", "Tem certeza que deseja excluir?", [
+    Alert.alert(`Excluir ${nome}`, "Tem certeza que deseja excluir?", [
       { text: "Cancelar", style: "cancel" },
       {
         text: "Excluir",
         style: "destructive",
         onPress: async () => {
           try {
-            const response = await fetch(
-              `${BASE_URL}/eventos_rotina/${eventoId}`,
-              { method: "DELETE" }
-            );
-            if (!response.ok) throw new Error("Erro ao deletar");
+            await apagarItem(item, userId, apagarEvento);
             await onDelete?.();
-          } catch (e) {
-            Alert.alert("Erro", "Não foi possível excluir o evento.");
+          } catch {
+            Alert.alert("Erro", "Não foi possível excluir. Tente novamente.");
           }
         },
       },
@@ -96,35 +76,57 @@ const CalendarioCard = ({
   };
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, item.cancelado && styles.cardCancelado]}>
+      {/* Barra com a cor do tipo (mesma legenda da web). */}
+      <View style={[styles.barra, { backgroundColor: accentColor }]} />
+
       <View style={[styles.iconWrapper, { backgroundColor: iconBg }]}>
-        <Calendar size={18} color={accentColor} />
+        <Icone size={IconSize.sm} color={accentColor} />
       </View>
 
       <View style={styles.content}>
-        <Text style={styles.titulo}>{titulo}</Text>
-        {!!petNome && <Text style={styles.pet}>{petNome}</Text>}
+        <Text
+          style={[styles.titulo, item.cancelado && styles.tituloCancelado]}
+          numberOfLines={2}
+        >
+          {item.titulo}
+        </Text>
+        {!!item.petNome && <Text style={styles.pet}>{item.petNome}</Text>}
 
         <View style={styles.dateTimeRow}>
           <Text style={styles.dateTime}>{data}</Text>
-          <Clock size={12} color={Colors.textMuted} style={styles.clockIcon} />
-          <Text style={styles.dateTime}>{hora}</Text>
+          {!!hora && (
+            <>
+              <Clock size={IconSize.xs} color={Colors.textMuted} />
+              <Text style={styles.dateTime}>{hora}</Text>
+            </>
+          )}
         </View>
 
         <View style={[styles.badge, { backgroundColor: iconBg }]}>
-          <Text style={[styles.badgeText, { color: accentColor }]}>
-            {tipo}
-          </Text>
+          <Text style={[styles.badgeText, { color: accentColor }]}>{item.selo}</Text>
         </View>
       </View>
 
       <View style={styles.actions}>
-        <Pressable onPress={handleEdit} style={styles.actionButton}>
+        <Pressable
+          onPress={handleEdit}
+          style={styles.actionButton}
+          hitSlop={8}
+          accessibilityLabel={`Abrir ${nome}`}
+        >
           <PencilIcon size={18} color={Colors.info} />
         </Pressable>
-        <Pressable onPress={handleDelete} style={styles.actionButton}>
-          <TrashIcon size={18} color={Colors.danger} />
-        </Pressable>
+        {item.podeApagar && (
+          <Pressable
+            onPress={handleDelete}
+            style={styles.actionButton}
+            hitSlop={8}
+            accessibilityLabel={`Excluir ${nome}`}
+          >
+            <TrashIcon size={18} color={Colors.danger} />
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -135,36 +137,45 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: Colors.white,
-    borderRadius: 12,
+    borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: Colors.border,
     marginBottom: Spacing.md,
-    padding: Spacing.md,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 1,
-    position: "relative",
+    paddingVertical: Spacing.md,
+    paddingRight: Spacing.md,
+    overflow: "hidden",
+    ...Shadows.sm,
+  },
+  // Agendamento cancelado / vacina expirada fica apagado e riscado (igual à web).
+  cardCancelado: {
+    opacity: 0.55,
+  },
+  tituloCancelado: {
+    textDecorationLine: "line-through",
+  },
+  barra: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: Spacing.xs,
   },
   iconWrapper: {
     width: 36,
     height: 36,
-    borderRadius: 20,
+    borderRadius: Radius.pill,
     justifyContent: "center",
     alignItems: "center",
+    marginLeft: Spacing.lg,
     marginRight: Spacing.md,
-    marginTop: Spacing.lg,
   },
   content: {
     flex: 1,
-    gap: 3,
-    justifyContent: 'space-between',
+    gap: Spacing.xxs,
   },
   titulo: {
     fontFamily: FontFamily.primary,
     fontSize: Typography.md,
-    fontWeight: "600",
     color: Colors.light.text,
   },
   pet: {
@@ -175,11 +186,7 @@ const styles = StyleSheet.create({
   dateTimeRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    marginTop: 2,
-  },
-  clockIcon: {
-    marginHorizontal: 2,
+    gap: Spacing.xs,
   },
   dateTime: {
     fontFamily: FontFamily.secondary,
@@ -188,24 +195,22 @@ const styles = StyleSheet.create({
   },
   badge: {
     alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    marginTop: 4,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xxs,
+    borderRadius: Radius.pill,
+    marginTop: Spacing.xs,
   },
   badgeText: {
     fontFamily: FontFamily.secondary,
     fontSize: Typography.xs,
-    fontWeight: "500",
   },
   actions: {
-    flexDirection: "row",
-    alignItems: "flex-end",
     gap: Spacing.lg,
-    justifyContent: 'flex-end',
-    marginTop: 80,
+    alignItems: "center",
+    marginLeft: Spacing.sm,
   },
   actionButton: {
+    padding: Spacing.xxs,
   },
 });
 

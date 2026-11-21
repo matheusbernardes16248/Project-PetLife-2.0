@@ -2,7 +2,7 @@ import { HapticTab } from '@/components/haptic-tab';
 import { Colors, FontFamily } from '@/constants/theme';
 import { useAuth } from '@/contexts/authContext';
 import { isTutor, isVeterinario } from '@/lib/userRole';
-import { Tabs } from "expo-router";
+import { Tabs, usePathname } from "expo-router";
 import { Calendar, Home, Search, User, Plus } from '@/lib/lucide';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +11,9 @@ export default function TabLayout() {
   const { user } = useAuth();
   const isVetView = isVeterinario(user?.role);
   const isTutorView = isTutor(user?.role);
+  // A aba Agenda fica laranja também na visão Mês e no formulário da agenda.
+  const pathname = usePathname();
+  const naAgenda = pathname.startsWith("/monthly-calendar") || pathname.startsWith("/add-evento");
 
   return (
     <Tabs
@@ -70,9 +73,16 @@ export default function TabLayout() {
         name="calendar"
         options={{
           href: isTutorView ? "/calendar" : null,
-          title: "Calendário",
+          title: "Agenda",
+          tabBarInactiveTintColor: naAgenda ? Colors.orangeMedium : "#9ca3af",
+          tabBarItemStyle: {
+            borderRadius: 14,
+            marginHorizontal: 4,
+            paddingVertical: 4,
+            backgroundColor: naAgenda ? "#fde9de" : undefined,
+          },
           tabBarIcon: ({ color, focused }) => (
-            <Calendar size={22} color={color} strokeWidth={focused ? 2.5 : 2} />
+            <Calendar size={22} color={color} strokeWidth={focused || naAgenda ? 2.5 : 2} />
           ),
         }}
       />
@@ -106,6 +116,17 @@ export default function TabLayout() {
           title: "Adicionar",
           tabBarIcon: ({ color, focused }) => (
             <Plus size={24} color={color} strokeWidth={focused ? 2.5 : 2} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="vet/agenda"
+        options={{
+          href: isVetView ? "/vet/agenda" : null,
+          title: "Agenda",
+          tabBarIcon: ({ color, focused }) => (
+            <Calendar size={22} color={color} strokeWidth={focused ? 2.5 : 2} />
           ),
         }}
       />
@@ -185,7 +206,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="add-evento"
         options={{
-          href: null,
+          tabBarItemStyle: { display: "none" }, // escondida da barra, mas pode ser aberta (agenda)
           title: 'Adicionar Evento',
           }}
       />
@@ -193,15 +214,15 @@ export default function TabLayout() {
       <Tabs.Screen
         name="notifications"
         options={{
-          href: null,
+          tabBarItemStyle: { display: "none" }, // escondida da barra, mas pode ser aberta (agenda)
           title: 'Notificações'
           }}
       />
             <Tabs.Screen
               name="monthly-calendar"
               options={{
-                href: null,
-                title: 'Calendario mensal'
+                tabBarItemStyle: { display: "none" }, // escondida da barra, mas pode ser aberta (agenda)
+                title: 'Agenda do mês'
                 }}
             />
 
