@@ -18,24 +18,44 @@ import {
 import { useNavegacaoAgenda } from "@/hooks/useNavegacaoAgenda";
 import { corDoTipo, LEGENDA_AGENDA } from "@/lib/agendaSaudeApi";
 
-type Visao = "lista" | "mes";
+export type Visao = "lista" | "mes";
+
+type ItemLegenda = { nome: string; cor: string; apagado?: boolean };
 
 type Props = {
   /** Visão que está aberta: a lista (Rotina) ou o calendário do mês. */
   visao: Visao;
+  /** Texto embaixo do título (o padrão é o do tutor). */
+  subtitulo?: string;
+  /** Legenda de cores (o padrão é a do tutor: tipos + Cancelado). */
+  legenda?: ItemLegenda[];
+  /** Troca a visão na mesma tela (agenda do vet). Sem isso, abre a outra tela (tutor). */
+  aoTrocarVisao?: (visao: Visao) => void;
 };
+
+// Legenda padrão (tutor): os 5 tipos da web + Cancelado.
+const LEGENDA_TUTOR: ItemLegenda[] = [
+  ...LEGENDA_AGENDA.map((l) => ({ nome: l.nome, cor: corDoTipo(l.tipo).cor })),
+  { nome: "Cancelado", cor: corDoTipo("consulta").cor, apagado: true },
+];
 
 const VISOES: { valor: Visao; rotulo: string }[] = [
   { valor: "lista", rotulo: "Lista" },
   { valor: "mes", rotulo: "Mês" },
 ];
 
-export default function AgendaTopo({ visao }: Props) {
+export default function AgendaTopo({
+  visao,
+  subtitulo = "Acompanhe os agendamentos, as consultas e as vacinas dos seus pets.",
+  legenda = LEGENDA_TUTOR,
+  aoTrocarVisao,
+}: Props) {
   const navegar = useNavegacaoAgenda();
 
   const trocarVisao = (nova: Visao) => {
     if (nova === visao) return;
-    if (nova === "mes") navegar.abrirCalendarioMensal();
+    if (aoTrocarVisao) aoTrocarVisao(nova);
+    else if (nova === "mes") navegar.abrirCalendarioMensal();
     else navegar.abrirRotina();
   };
 
@@ -47,9 +67,7 @@ export default function AgendaTopo({ visao }: Props) {
         </View>
         <View style={styles.tituloTextos}>
           <Text style={styles.titulo}>Agenda</Text>
-          <Text style={styles.subtitulo}>
-            Acompanhe os agendamentos, as consultas e as vacinas dos seus pets.
-          </Text>
+          <Text style={styles.subtitulo}>{subtitulo}</Text>
         </View>
       </View>
 
@@ -91,22 +109,14 @@ export default function AgendaTopo({ visao }: Props) {
         contentContainerStyle={styles.legenda}
         accessibilityLabel="Legenda"
       >
-        {LEGENDA_AGENDA.map((l) => (
+        {legenda.map((l) => (
           <View key={l.nome} style={styles.legendaItem}>
-            <View style={[styles.legendaCor, { backgroundColor: corDoTipo(l.tipo).cor }]} />
+            <View
+              style={[styles.legendaCor, l.apagado && styles.legendaCancelado, { backgroundColor: l.cor }]}
+            />
             <Text style={styles.legendaTexto}>{l.nome}</Text>
           </View>
         ))}
-        <View style={styles.legendaItem}>
-          <View
-            style={[
-              styles.legendaCor,
-              styles.legendaCancelado,
-              { backgroundColor: corDoTipo("consulta").cor },
-            ]}
-          />
-          <Text style={styles.legendaTexto}>Cancelado</Text>
-        </View>
       </ScrollView>
     </View>
   );

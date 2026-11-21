@@ -1,15 +1,14 @@
 import { HapticTab } from '@/components/haptic-tab';
 import { Colors, FontFamily } from '@/constants/theme';
-import { UserContext } from '@/contexts/userContext';
+import { useUsuarioLogado } from '@/hooks/useUsuarioLogado';
 import { Tabs } from "expo-router";
 import { Calendar, Home, Search, User, Plus } from '@/lib/lucide';
-import { useContext } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
-  const { user } = useContext(UserContext);
-  const isVetView = user?.perfil === "veterinario";
+  // Vet ou tutor pelo login novo (useAuth); o UserContext antigo fica de reserva.
+  const { ehVeterinario: isVetView } = useUsuarioLogado();
 
   return (
     <Tabs
@@ -105,6 +104,17 @@ export default function TabLayout() {
           title: "Adicionar",
           tabBarIcon: ({ color, focused }) => (
             <Plus size={24} color={color} strokeWidth={focused ? 2.5 : 2} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="vet/agenda"
+        options={{
+          href: isVetView ? "/vet/agenda" : null,
+          title: "Agenda",
+          tabBarIcon: ({ color, focused }) => (
+            <Calendar size={22} color={color} strokeWidth={focused ? 2.5 : 2} />
           ),
         }}
       />
