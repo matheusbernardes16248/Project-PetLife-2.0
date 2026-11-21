@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import { AlertCircle, Search } from '@/lib/lucide';
 import { useCallback, useContext, useMemo, useState } from 'react';
 import {
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -30,6 +31,7 @@ export default function VetHomeScreen() {
   const [patients, setPatients] = useState<VetPatientRow[]>([]);
   const [vaccineReminderCount, setVaccineReminderCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
@@ -63,6 +65,15 @@ export default function VetHomeScreen() {
   );
 
   useFocusedReload(load, user?.id);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await load({ showSpinner: false });
+    } finally {
+      setRefreshing(false);
+    }
+  }, [load]);
 
   const filteredPatients = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -99,7 +110,18 @@ export default function VetHomeScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Colors.blueMedium}
+            colors={[Colors.blueMedium]}
+          />
+        }
+      >
         <HomeHeader />
 
         <LinearGradient

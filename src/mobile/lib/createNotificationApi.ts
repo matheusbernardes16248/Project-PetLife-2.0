@@ -45,5 +45,8 @@ export const createNotification = (
         // ignora erro ao consultar usuário
       }
       callback?.();
+    })
+    .catch(() => {
+      callback?.();
     });
 };

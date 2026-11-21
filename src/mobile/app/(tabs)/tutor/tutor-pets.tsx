@@ -1,12 +1,12 @@
 import { PatientCard } from '@/components/patient-card';
 import { Colors } from '@/constants/theme';
-import { UserContext } from '@/contexts/userContext';
+import { useAuth } from '@/contexts/authContext';
 import { useFocusedReload } from '@/hooks/use-focused-reload';
 import { fetchTutorPetsList, type TutorPetListRow } from '@/lib/tutorHomeData';
 import { Plus, Heart } from "@/lib/lucide";
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from "expo-router";
-import { useCallback, useContext, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -19,7 +19,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function TutorPets() {
   const router = useRouter();
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
 
   const [pets, setPets] = useState<TutorPetListRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,7 +92,12 @@ export default function TutorPets() {
             <Text style={styles.emptyTitle}>Nenhum pet cadastrado</Text>
             <Text style={styles.emptySubtitle}>Adicione seu primeiro pet para começar</Text>
           </View>
-          <Pressable onPress={() => router.push('/tutor/pets/add-pet')} style={styles.addButton}>
+          <Pressable
+            onPress={() => router.push('/tutor/pets/add-pet')}
+            style={styles.addButton}
+            accessibilityRole="button"
+            accessibilityLabel="Adicionar Pet"
+          >
             <LinearGradient
               colors={[Colors.orangeMedium, Colors.pinkMedium]}
               style={styles.addButtonGradient}
@@ -113,7 +118,12 @@ export default function TutorPets() {
       <ScrollView style={styles.scrollView}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Meus Pets</Text>
-          <Pressable onPress={() => router.push('/tutor/pets/add-pet')} style={styles.newButton}>
+          <Pressable
+            onPress={() => router.push('/tutor/pets/add-pet')}
+            style={styles.newButton}
+            accessibilityRole="button"
+            accessibilityLabel="Novo"
+          >
             <LinearGradient
               colors={[Colors.orangeMedium, Colors.pinkMedium]}
               style={styles.newButtonGradient}

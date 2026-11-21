@@ -167,7 +167,7 @@ test.describe("Fluxos de conta (E2E)", () => {
     await page.getByRole("button", { name: /Sou tutor/ }).click();
     const request = await requestPromise;
 
-    expect(JSON.parse(request.postData() ?? "null")).toBe("Tutor");
+    expect(JSON.parse(request.postData() ?? "null")).toEqual({ role: "Tutor" });
     await expect(page).toHaveURL(/\/tutor$/);
     await expect(page.getByRole("heading", { name: /Olá, Ana/ })).toBeVisible();
   });

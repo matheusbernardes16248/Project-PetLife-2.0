@@ -6,13 +6,14 @@ import { PetProfileHero } from '@/components/pet-profile/pet-profile-hero';
 import { PetSegmentTabs } from '@/components/pet-profile/pet-segment-tabs';
 import { LoadingFullscreen } from '@/components/state/loading-fullscreen';
 import { Colors, FontFamily } from '@/constants/theme';
-import { UserContext } from '@/contexts/userContext';
+import { useAuth } from '@/contexts/authContext';
 import { type PetProfile } from "@/data/pets";
 import { fetchPetProfileDetail } from '@/lib/tutorHomeData';
+import { isWebPlatform } from '@/lib/isWebPlatform';
 import { deletePet, getPetApiErrorMessage, isForbiddenError } from '@/lib/petApi';
 import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from 'expo-router';
 import { Share2, SquarePen, Trash2 } from '@/lib/lucide';
-import { useCallback, useContext, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -20,7 +21,7 @@ type TutorSegment = "overview" | "health" | "routine";
 
 export default function TutorPetProfileScreen() {
   const router = useRouter();
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
   const { petId } = useLocalSearchParams<{ petId: string }>();
   const resolvedPetId = Array.isArray(petId) ? petId[0] : petId;
 
@@ -56,8 +57,53 @@ export default function TutorPetProfileScreen() {
     }, [load]),
   );
 
+  const runDeletePet = useCallback(async () => {
+    if (!resolvedPetId || !user?.id) {
+      if (isWebPlatform()) {
+        window.alert("Não foi possível identificar o pet para exclusão.");
+      } else {
+        Alert.alert("Erro", "Não foi possível identificar o pet para exclusão.");
+      }
+      return;
+    }
+    setDeleting(true);
+    try {
+      await deletePet(resolvedPetId);
+      if (isWebPlatform()) {
+        window.alert("O cadastro do pet foi removido.");
+        router.back();
+      } else {
+        Alert.alert(
+          "Pet excluído",
+          "O cadastro do pet foi removido.",
+          [{ text: "OK", onPress: () => router.back() }],
+        );
+      }
+    } catch (error) {
+      const message = isForbiddenError(error)
+        ? "Você não tem permissão para excluir este pet."
+        : getPetApiErrorMessage(
+            error,
+            "Não foi possível excluir o pet agora. Tente novamente.",
+          );
+      if (isWebPlatform()) {
+        window.alert(message);
+      } else {
+        Alert.alert("Erro ao excluir", message);
+      }
+    } finally {
+      setDeleting(false);
+    }
+  }, [resolvedPetId, router, user?.id]);
+
   const handleDeletePet = useCallback(() => {
     if (deleting) return;
+    if (isWebPlatform()) {
+      if (window.confirm("Tem certeza? Esta ação não pode ser desfeita.")) {
+        void runDeletePet();
+      }
+      return;
+    }
     Alert.alert(
       "Excluir pet",
       "Tem certeza? Esta ação não pode ser desfeita.",
@@ -66,38 +112,13 @@ export default function TutorPetProfileScreen() {
         {
           text: "Excluir",
           style: "destructive",
-          onPress: async () => {
-            if (!resolvedPetId || !user?.id) {
-              Alert.alert(
-                "Erro",
-                "Não foi possível identificar o pet para exclusão.",
-              );
-              return;
-            }
-            setDeleting(true);
-            try {
-              await deletePet(resolvedPetId);
-              Alert.alert(
-                "Pet excluído",
-                "O cadastro do pet foi removido.",
-                [{ text: "OK", onPress: () => router.back() }],
-              );
-            } catch (error) {
-              const message = isForbiddenError(error)
-                ? "Você não tem permissão para excluir este pet."
-                : getPetApiErrorMessage(
-                    error,
-                    "Não foi possível excluir o pet agora. Tente novamente.",
-                  );
-              Alert.alert("Erro ao excluir", message);
-            } finally {
-              setDeleting(false);
-            }
+          onPress: () => {
+            void runDeletePet();
           },
         },
       ],
     );
-  }, [deleting, resolvedPetId, router, user?.id]);
+  }, [deleting, runDeletePet]);
 
   if (loading) {
     return (

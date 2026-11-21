@@ -1,14 +1,16 @@
 import { HapticTab } from '@/components/haptic-tab';
 import { Colors, FontFamily } from '@/constants/theme';
-import { useUsuarioLogado } from '@/hooks/useUsuarioLogado';
+import { useAuth } from '@/contexts/authContext';
+import { isTutor, isVeterinario } from '@/lib/userRole';
 import { Tabs, usePathname } from "expo-router";
 import { Calendar, Home, Search, User, Plus } from '@/lib/lucide';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
-  // Vet ou tutor pelo login novo (useAuth); o UserContext antigo fica de reserva.
-  const { ehVeterinario: isVetView } = useUsuarioLogado();
+  const { user } = useAuth();
+  const isVetView = isVeterinario(user?.role);
+  const isTutorView = isTutor(user?.role);
   // A aba Agenda fica laranja também na visão Mês e no formulário da agenda.
   const pathname = usePathname();
   const naAgenda = pathname.startsWith("/monthly-calendar") || pathname.startsWith("/add-evento");
@@ -50,7 +52,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="tutor"
         options={{
-          href: isVetView ? null : "/tutor",
+          href: isTutorView ? "/tutor" : null,
           title: "Início",
           tabBarIcon: ({ color, focused }) => (
             <Home size={22} color={color} strokeWidth={focused ? 2.5 : 2} />
@@ -60,7 +62,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="search"
         options={{
-          href: isVetView ? null : "/search",
+          href: isTutorView ? "/search" : null,
           title: "Buscar",
           tabBarIcon: ({ color, focused }) => (
             <Search size={22} color={color} strokeWidth={focused ? 2.5 : 2} />
@@ -70,7 +72,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="calendar"
         options={{
-          href: isVetView ? null : "/calendar",
+          href: isTutorView ? "/calendar" : null,
           title: "Agenda",
           tabBarInactiveTintColor: naAgenda ? Colors.orangeMedium : "#9ca3af",
           tabBarItemStyle: {
@@ -87,7 +89,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          href: isVetView ? null : "/profile",
+          href: isTutorView ? "/profile" : null,
           title: "Perfil",
           tabBarIcon: ({ color, focused }) => (
             <User size={22} color={color} strokeWidth={focused ? 2.5 : 2} />

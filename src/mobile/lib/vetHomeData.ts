@@ -1,5 +1,6 @@
 import api from "@/lib/api";
 import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
+import { ageLabelFromBirth } from "@/lib/petFormParse";
 import { loadVetEnderecoTrabalho } from "@/lib/vetCompleteProfileApi";
 import type { ImageSource } from "expo-image";
 import { formatIsoDateToBr } from "@/lib/tutorCompleteProfileApi";
@@ -33,20 +34,6 @@ const PLACEHOLDER_IMAGES: ImageSource[] = [
   require("@/assets/images/pet-of-day.png"),
   require("@/assets/images/pet-mingau.png"),
 ];
-
-function ageLabelFromBirth(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const birth = new Date(iso);
-  if (Number.isNaN(birth.getTime())) return "";
-  const now = new Date();
-  let years = now.getFullYear() - birth.getFullYear();
-  const m = now.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) {
-    years--;
-  }
-  if (years <= 0) return "menos de 1 ano";
-  return `${years} ${years === 1 ? "ano" : "anos"}`;
-}
 
 function petImageForIndex(index: number): ImageSource {
   return PLACEHOLDER_IMAGES[index % PLACEHOLDER_IMAGES.length];

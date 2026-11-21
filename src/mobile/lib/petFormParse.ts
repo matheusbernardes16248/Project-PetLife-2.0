@@ -5,41 +5,53 @@ export function parsePesoKg(raw: string): number | null {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
 }
 
-export function parseIdadeToDataNascimento(idadeStr: string): string | null {
-  const t = idadeStr.trim().toLowerCase();
-  const re = /^(\d+)\s*(ano|anos)?$/;
-  const mYears = re.exec(t);
-  if (!mYears) return null;
-  const years = Number.parseInt(mYears[1], 10);
-  if (!Number.isFinite(years) || years < 0 || years > 40) return null;
-  const d = new Date();
-  d.setFullYear(d.getFullYear() - years);
-  return d.toISOString().slice(0, 10);
+/** Converte `yyyy-mm-dd` em Date local, ou null se inválido. */
+export function isoDateToLocalDate(iso: string | null | undefined): Date | null {
+  if (!iso?.trim()) return null;
+  const p = iso.trim().slice(0, 10).split("-");
+  if (p.length !== 3) return null;
+  const year = Number(p[0]);
+  const month = Number(p[1]);
+  const day = Number(p[2]);
+  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
+    return null;
+  }
+  const dt = new Date(year, month - 1, day);
+  if (
+    dt.getFullYear() !== year ||
+    dt.getMonth() !== month - 1 ||
+    dt.getDate() !== day
+  ) {
+    return null;
+  }
+  return dt;
 }
 
-/** Preenche o campo de idade a partir de data ISO; round-trip com parseIdade só quando anos ≥ 1. */
-export function birthIsoToApproximateIdadeField(iso: string | null | undefined): {
-  idadeDisplay: string;
-  canRoundTripWithParser: boolean;
-} {
-  if (!iso?.trim()) {
-    return { idadeDisplay: "", canRoundTripWithParser: true };
-  }
-  const birth = new Date(iso);
-  if (Number.isNaN(birth.getTime())) {
-    return { idadeDisplay: "", canRoundTripWithParser: false };
-  }
-  const now = new Date();
+export function localDateToIso(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function sliceIsoDate(raw: string | null | undefined): string {
+  if (!raw?.trim()) return "";
+  const iso = raw.trim().slice(0, 10);
+  return isoDateToLocalDate(iso) ? iso : "";
+}
+
+/** Idade derivada da data de nascimento (nunca armazenada como string livre). */
+export function ageLabelFromBirth(
+  iso: string | null | undefined,
+  now: Date = new Date(),
+): string {
+  const birth = isoDateToLocalDate(iso);
+  if (!birth) return "";
   let years = now.getFullYear() - birth.getFullYear();
-  const m = now.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) {
+  const monthDelta = now.getMonth() - birth.getMonth();
+  if (monthDelta < 0 || (monthDelta === 0 && now.getDate() < birth.getDate())) {
     years--;
   }
-  if (years <= 0) {
-    return { idadeDisplay: "", canRoundTripWithParser: false };
-  }
-  return {
-    idadeDisplay: `${years} ${years === 1 ? "ano" : "anos"}`,
-    canRoundTripWithParser: true,
-  };
+  if (years <= 0) return "menos de 1 ano";
+  return `${years} ${years === 1 ? "ano" : "anos"}`;
 }

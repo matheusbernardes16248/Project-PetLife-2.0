@@ -73,38 +73,59 @@ namespace PetLife.Api.Controllers
 
         [HttpPost("registerrole")]
         [Authorize]
-        public async Task<IActionResult> RegisterRole([FromBody] string role)
+        public async Task<IActionResult> RegisterRole([FromBody] RegisterRoleRequest request)
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null)
             {
                 return NotFound(new { Message = "Usuário não encontrado." });
             }
+            if (!UserRoleResolver.IsKnownRole(request.Role))
+            {
+                return BadRequest(new { Message = "Perfil inválido." });
+            }
+
+            if (request.Role == UserRoleResolver.Veterinario)
+            {
+                if (!UserRoleResolver.HasValidCrmv(request.Crmv))
+                {
+                    return BadRequest(new { Message = "Informe um CRMV válido para o perfil de veterinário." });
+                }
+
+                user.Crmv = request.Crmv!.Trim();
+            }
+
+            var previousRoles = await _userManager.GetRolesAsync(user);
+            var previousRole = UserRoleResolver.Resolve(previousRoles, user.Crmv);
+            var swapResult = await SwapUserRoleAsync(user, previousRole, request.Role);
+            if (!swapResult.Succeeded)
+            {
+                foreach (var error in swapResult.Errors)
+                {
+                    ModelState.AddModelError(error.Code, error.Description);
+                }
+                return BadRequest(ModelState);
+            }
+
             user.HasSelectedRole = true;
-            await _userManager.UpdateAsync(user);
-            await _userManager.RemoveFromRoleAsync(user, "Tutor");
-            await _userManager.RemoveFromRoleAsync(user, "Veterinário");
-            await _userManager.AddToRoleAsync(user, role);
-            var token = _tokenService.GenerateToken(user, role);
+            var updateResult = await _userManager.UpdateAsync(user);
+            if (!updateResult.Succeeded)
+            {
+                foreach (var error in updateResult.Errors)
+                {
+                    ModelState.AddModelError(error.Code, error.Description);
+                }
+                return BadRequest(ModelState);
+            }
+
+            var token = _tokenService.GenerateToken(user, request.Role);
             var expiresAt = _tokenService.GetExpirationDate();
 
             return Ok(new AuthResponseDto
             {
                 Token = token,
                 ExpiresAt = expiresAt,
-                User = new UserDto
-                {
-                    Id = user.Id,
-                    Name = user.Name,
-                    Email = user.Email,
-                    Role = role,
-                    Crmv = user.Crmv,
-                    Telefone = user.PhoneNumber,
-                    Endereço = user.Endereço,
-                    Cpf = user.Cpf,
-                    Image = user.Image,
-                    HasSelectedRole = user.HasSelectedRole
-                }
+                User = MapUserDto(user, request.Role)
             });
         }
 
@@ -128,30 +149,18 @@ namespace PetLife.Api.Controllers
                     return BadRequest(new { Message = "E-mail ou senha incorretos." });
                 }
 
-                var roles = await _userManager.GetRolesAsync(user);
-                var role = roles.FirstOrDefault() ?? "Tutor";
+                var role = await EnsureEffectiveRoleAsync(user);
 
                 var token = _tokenService.GenerateToken(user, role);
                 var expiresAt = _tokenService.GetExpirationDate();
+                var userDto = MapUserDto(user, role);
+                userDto.Email = user.Email ?? request.Email;
 
                 return Ok(new AuthResponseDto
                 {
                     Token = token,
                     ExpiresAt = expiresAt,
-                    User = new UserDto
-                    {
-                        Id = user.Id,
-                        Name = user.Name,
-                        Email = user.Email ?? request.Email,
-                        Role = role,
-                        Crmv = user.Crmv,
-                        Telefone = user.PhoneNumber,
-                        Endereço = user.Endereço,
-                        Cpf = user.Cpf,
-                        Image = user.Image,
-                        HasSelectedRole = user.HasSelectedRole
-                        
-                    }
+                    User = userDto
                 });
             }
             catch (Exception ex)
@@ -221,9 +230,6 @@ namespace PetLife.Api.Controllers
                 var result = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
                 if (result.Succeeded)
                 {
-                    var roles = await _userManager.GetRolesAsync(user);
-                    var role = roles.FirstOrDefault() ?? "Tutor";
-
                     return Ok(new {Message = "Senha alterada com sucesso."});
                 } else
                 {
@@ -259,29 +265,24 @@ namespace PetLife.Api.Controllers
                     user.Image = uploadResult.SecureUrl;
                     user.ImageId = uploadResult.PublicId;
                 }
+                var previousRoles = await _userManager.GetRolesAsync(user);
+                var previousRole = UserRoleResolver.Resolve(previousRoles, user.Crmv);
+
                 user.Name = model.Name;
-                user.Crmv = model.Crmv;
+                user.Crmv = string.IsNullOrWhiteSpace(model.Crmv) ? null : model.Crmv.Trim();
                 user.PhoneNumber = model.Telefone;
                 user.Cpf = model.Cpf;
                 user.Endereço = model.Endereço;
                 var result = await _userManager.UpdateAsync(user);
-                var roles = await _userManager.GetRolesAsync(user);
-                var role = roles.FirstOrDefault() ?? "Tutor";
-
                 if (result.Succeeded)
                 {
-                    return Ok(new UserDto
+                    var role = await EnsureEffectiveRoleAsync(user);
+                    if (role != previousRole)
                     {
-                        Id = user.Id,
-                        Name = user.Name,
-                        Email = user.Email,
-                        Role = role,
-                        Crmv = user.Crmv,
-                        Telefone = user.PhoneNumber,
-                        Endereço = user.Endereço,
-                        Cpf = user.Cpf,
-                        Image = user.Image
-                    });
+                        Response.Headers[UserRoleResolver.AccessTokenHeader] = _tokenService.GenerateToken(user, role);
+                    }
+
+                    return Ok(MapUserDto(user, role));
                 }
                 foreach (var error in result.Errors)
                 {
@@ -313,22 +314,14 @@ namespace PetLife.Api.Controllers
                     return NotFound(new { Message = "Usuário não encontrado." });
                 }
 
-                var roles = await _userManager.GetRolesAsync(user);
-                var role = roles.FirstOrDefault() ?? "Tutor";
-
-                return Ok(new UserDto
+                var tokenRole = User.FindFirst(JwtAuth.RoleClaimType)?.Value;
+                var role = await EnsureEffectiveRoleAsync(user);
+                if (!string.Equals(tokenRole, role, StringComparison.Ordinal))
                 {
-                    Id = user.Id,
-                    Name = user.Name,
-                    Email = user.Email ?? string.Empty,
-                    Role = role,
-                    Crmv = user.Crmv,
-                    Telefone = user.PhoneNumber,
-                    Endereço = user.Endereço,
-                    Cpf = user.Cpf,
-                    Image = user.Image,
-                    HasSelectedRole = user.HasSelectedRole
-                });
+                    Response.Headers[UserRoleResolver.AccessTokenHeader] = _tokenService.GenerateToken(user, role);
+                }
+
+                return Ok(MapUserDto(user, role));
             }
             catch (Exception ex)
             {
@@ -352,7 +345,9 @@ namespace PetLife.Api.Controllers
                 {
                     return NotFound(new { Message = "Usuário não encontrado." });
                 }
-                var users = await _userManager.GetUsersInRoleAsync("Veterinário");
+                var users = (await _userManager.GetUsersInRoleAsync("Veterinário"))
+                    .Where(u => UserRoleResolver.HasValidCrmv(u.Crmv))
+                    .ToList();
 
                 if (string.IsNullOrWhiteSpace(search))
                 {
@@ -385,6 +380,79 @@ namespace PetLife.Api.Controllers
             {
                 return StatusCode(500, new { Message = $"Erro ao obter perfil: {ex.Message}" });
             }
+        }
+
+        private async Task<string> EnsureEffectiveRoleAsync(User user)
+        {
+            var roles = await _userManager.GetRolesAsync(user);
+            var effectiveRole = UserRoleResolver.Resolve(roles, user.Crmv);
+            var storedRole = roles.Contains(UserRoleResolver.Veterinario)
+                ? UserRoleResolver.Veterinario
+                : UserRoleResolver.Tutor;
+
+            if (storedRole == effectiveRole)
+            {
+                return effectiveRole;
+            }
+
+            await SwapUserRoleAsync(user, storedRole, effectiveRole);
+            return effectiveRole;
+        }
+
+        private static UserDto MapUserDto(User user, string role) => new()
+        {
+            Id = user.Id,
+            Name = user.Name,
+            Email = user.Email ?? string.Empty,
+            Role = role,
+            Crmv = user.Crmv,
+            Telefone = user.PhoneNumber,
+            Endereço = user.Endereço,
+            Cpf = user.Cpf,
+            Image = user.Image,
+            HasSelectedRole = user.HasSelectedRole
+        };
+
+        private async Task<IdentityResult> SwapUserRoleAsync(User user, string previousRole, string nextRole)
+        {
+            foreach (var knownRole in new[] { UserRoleResolver.Tutor, UserRoleResolver.Veterinario })
+            {
+                if (knownRole == nextRole)
+                {
+                    continue;
+                }
+
+                if (!await _userManager.IsInRoleAsync(user, knownRole))
+                {
+                    continue;
+                }
+
+                var removeResult = await _userManager.RemoveFromRoleAsync(user, knownRole);
+                if (!removeResult.Succeeded)
+                {
+                    return removeResult;
+                }
+            }
+
+            if (!await _userManager.IsInRoleAsync(user, nextRole))
+            {
+                var addResult = await _userManager.AddToRoleAsync(user, nextRole);
+                if (addResult.Succeeded)
+                {
+                    return addResult;
+                }
+
+                if (!string.IsNullOrWhiteSpace(previousRole)
+                    && previousRole != nextRole
+                    && !await _userManager.IsInRoleAsync(user, previousRole))
+                {
+                    await _userManager.AddToRoleAsync(user, previousRole);
+                }
+
+                return addResult;
+            }
+
+            return IdentityResult.Success;
         }
     }
 }

@@ -5,6 +5,7 @@ import api from "@/lib/api";
 import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
 import { loadTutorEnderecoResidencial } from "@/lib/tutorCompleteProfileApi";
 import { formatIsoDateToBr } from "@/lib/tutorCompleteProfileApi";
+import { ageLabelFromBirth } from "@/lib/petFormParse";
 import {
   getPet,
   isForbiddenError,
@@ -114,20 +115,6 @@ function isInCurrentWeek(value: string | null | undefined): boolean {
   end.setDate(end.getDate() + 7);
 
   return ms >= start.getTime() && ms < end.getTime();
-}
-
-function ageLabelFromBirth(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const birth = new Date(iso);
-  if (Number.isNaN(birth.getTime())) return "";
-  const now = new Date();
-  let years = now.getFullYear() - birth.getFullYear();
-  const m = now.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) {
-    years--;
-  }
-  if (years <= 0) return "menos de 1 ano";
-  return `${years} ${years === 1 ? "ano" : "anos"}`;
 }
 
 function petImageForIndex(index: number): ImageSource {
@@ -318,6 +305,11 @@ export async function fetchTutorHomeData(tutorId: string): Promise<{
   vetUpdates: HomeVetUpdate[];
 }> {
   const pets = await listPets();
+  console.log("[tutorHome] GET /api/pets", {
+    tutorId,
+    count: pets.length,
+    petIds: pets.map((p) => nid(p.id)),
+  });
   if (pets.length === 0) {
     return { pets: [], featured: null, alerts: [], vetUpdates: [] };
   }
