@@ -167,9 +167,14 @@ builder.Services.AddScoped<VaccineService>();
 builder.Services.AddScoped<IVaccineService, VaccineServiceComNotificacao>();
 builder.Services.AddScoped<DocumentService>();
 builder.Services.AddScoped<IDocumentService, DocumentServiceComNotificacao>();
+builder.Services.AddScoped<TreatmentService>();
+builder.Services.AddScoped<ITreatmentService, TreatmentServiceComNotificacao>();
+builder.Services.AddScoped<PetDiaryService>();
+builder.Services.AddScoped<IPetDiaryService, PetDiaryServiceComNotificacao>();
 
-// Lembretes automáticos (RF-10): de hora em hora avisa sobre vacinas perto da
-// próxima dose e eventos de rotina das próximas 24 horas. Ver Services/Lembretes.
+// Lembretes automáticos (RF-10): a cada 15 minutos avisa sobre vacinas (perto de
+// vencer e vencidas), rotina, consultas, pedidos sem resposta e doses de remédio.
+// Ver Services/Lembretes.
 builder.Services.AddScoped<LembreteService>();
 builder.Services.AddHostedService<LembretesBackgroundService>();
 

@@ -5,7 +5,7 @@ using PetLife.Api.Data;
 namespace PetLife.Api.Services
 {
     /// Funções de apoio usadas pelos serviços que geram notificações
-    /// (compartilhamento, consultas, vacinas e documentos).
+    /// (compartilhamento, consultas, vacinas, documentos, tratamentos e diário).
     internal static class NotificacaoHelper
     {
         public static async Task<string> NomeDoUsuarioAsync(ApplicationDbContext context, string? userId, string padrao)
@@ -34,6 +34,16 @@ namespace PetLife.Api.Services
                 .Where(p => p.Id == petId)
                 .Select(p => p.TutorId)
                 .FirstOrDefaultAsync();
+        }
+
+        // Veterinários que têm acesso ao pet (o tutor compartilhou com eles).
+        public static async Task<List<string>> VetsDoPetAsync(ApplicationDbContext context, string petId)
+        {
+            var vets = await context.Shares
+                .Where(s => s.PetId == petId)
+                .Select(s => s.VetId)
+                .ToListAsync();
+            return vets.Where(v => !string.IsNullOrWhiteSpace(v)).Distinct().ToList();
         }
 
         // Converte "2026-11-20" em "20/11/2026"; se não conseguir, devolve o texto original.

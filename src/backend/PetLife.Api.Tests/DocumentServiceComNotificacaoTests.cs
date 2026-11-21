@@ -57,7 +57,7 @@ namespace PetLife.Api.Tests
         }
 
         [Fact]
-        public async Task CreateAsync_PeloTutor_NaoNotifica()
+        public async Task CreateAsync_PeloTutor_SemVetCompartilhado_NaoNotifica()
         {
             await _service.CreateAsync(new CreateDocumentDto
             {
@@ -69,6 +69,28 @@ namespace PetLife.Api.Tests
             });
 
             Assert.Empty(_notificacoes.Chamadas);
+        }
+
+        [Fact]
+        public async Task CreateAsync_PeloTutor_AvisaOsVetsQueAcompanhamOPet()
+        {
+            _context.Shares.Add(new Share { Id = "share-1", PetId = "pet-1", VetId = "vet-1", TutorId = "tutor-1" });
+            await _context.SaveChangesAsync();
+
+            await _service.CreateAsync(new CreateDocumentDto
+            {
+                PetId = "pet-1",
+                UsuarioId = "tutor-1",
+                PerfilAutor = "Tutor",
+                Titulo = "Exame de sangue",
+                ArquivoUrl = "https://cloud/exame.pdf"
+            });
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("vet-1", chamada.UserId);
+            Assert.Equal("documento_tutor", chamada.Tipo);
+            Assert.Equal("pet-1", chamada.ReferenciaId);
+            Assert.Equal("Ana Souza adicionou \"Exame de sangue\" ao prontuário de Rex.", chamada.Mensagem);
         }
 
         [Fact]

@@ -1,6 +1,7 @@
 namespace PetLife.Api.Services
 {
-    // Roda junto com a API e, de hora em hora, cria os lembretes automáticos.
+    // Roda junto com a API e, a cada 15 minutos, cria os lembretes automáticos
+    // (15 min para o lembrete de dose de remédio não chegar atrasado).
     public class LembretesBackgroundService(IServiceScopeFactory scopeFactory, ILogger<LembretesBackgroundService> logger) : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -19,11 +20,11 @@ namespace PetLife.Api.Services
                 }
                 catch (Exception ex)
                 {
-                    // Se der erro, a API continua no ar e tenta de novo na próxima hora.
+                    // Se der erro, a API continua no ar e tenta de novo na próxima rodada.
                     logger.LogError(ex, "Erro ao criar os lembretes.");
                 }
 
-                await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
+                await Task.Delay(TimeSpan.FromMinutes(15), stoppingToken);
             }
         }
     }
