@@ -6,10 +6,8 @@ namespace PetLife.Api.Services
 {
     public class TreatmentService(ApplicationDbContext context) : ITreatmentService
     {
-        // Injeção do banco de dados
         private readonly ApplicationDbContext _context = context;
 
-        // Implementação real: COMO buscar no banco
         public async Task<IEnumerable<Treatment>> GetByPetAsync(string petId)
         {
             return await _context.Treatments
@@ -17,30 +15,58 @@ namespace PetLife.Api.Services
                 .ToListAsync();
         }
 
-        // Implementação real: COMO salvar no banco
         public async Task<Treatment> CreateAsync(Treatment treatment)
         {
+            if (string.IsNullOrWhiteSpace(treatment.Id))
+            {
+                treatment.Id = Guid.NewGuid().ToString();
+            }
+
+            if (string.IsNullOrWhiteSpace(treatment.PrescritoPor))
+            {
+                treatment.PrescritoPor = string.IsNullOrWhiteSpace(treatment.VeterinarioId)
+                    ? "Tutor"
+                    : "Veterinário";
+            }
+
             _context.Treatments.Add(treatment);
             await _context.SaveChangesAsync();
             return treatment;
         }
 
-        // Implementação real: COMO atualizar e salvar
         public async Task<Treatment?> UpdateAsync(string id, Treatment updated)
         {
             var existing = await _context.Treatments.FirstOrDefaultAsync(t => t.Id == id);
             if (existing == null) return null;
 
+            existing.VeterinarioId = updated.VeterinarioId ?? existing.VeterinarioId;
             existing.Medicamento = updated.Medicamento;
             existing.Dose = updated.Dose;
+            existing.FrequenciaHoras = updated.FrequenciaHoras;
+            existing.DuracaoUso = updated.DuracaoUso ?? existing.DuracaoUso;
+            existing.Recorrencia = updated.Recorrencia ?? existing.Recorrencia;
+            existing.Ciclos = updated.Ciclos ?? existing.Ciclos;
+            existing.DataInicio = string.IsNullOrWhiteSpace(updated.DataInicio)
+                ? existing.DataInicio
+                : updated.DataInicio;
+            existing.DataFim = updated.DataFim;
             existing.Ativo = updated.Ativo;
-            existing.HistoricoDoses = updated.HistoricoDoses;
-            
+            existing.Observacoes = updated.Observacoes;
+
+            if (!string.IsNullOrWhiteSpace(updated.PrescritoPor))
+            {
+                existing.PrescritoPor = updated.PrescritoPor;
+            }
+
+            if (updated.HistoricoDoses != null)
+            {
+                existing.HistoricoDoses = updated.HistoricoDoses;
+            }
+
             await _context.SaveChangesAsync();
             return existing;
         }
 
-        // Implementação real: COMO deletar
         public async Task<bool> DeleteAsync(string id)
         {
             var treatment = await _context.Treatments.FirstOrDefaultAsync(t => t.Id == id);
@@ -50,7 +76,7 @@ namespace PetLife.Api.Services
             await _context.SaveChangesAsync();
             return true;
         }
-        
+
         public async Task<Treatment?> GetByIdAsync(string id)
         {
             return await _context.Treatments.FirstOrDefaultAsync(t => t.Id == id);

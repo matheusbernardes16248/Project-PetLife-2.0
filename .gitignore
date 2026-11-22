@@ -32,3 +32,5 @@ src/backend/appsettings.Local.json
 
 # Roteiro de deploy (uso interno, não versionar)
 docs/deploy-azure.md
+
+src/mobile/appsettings.json
