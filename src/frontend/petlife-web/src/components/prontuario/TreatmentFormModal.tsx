@@ -85,17 +85,17 @@ export default function TreatmentFormModal({
 
     try {
       const payload = {
-        pet_id: petId,
-        veterinario_id: isVet ? vetId ?? null : null,
-        medicamento: medicamento.trim(),
-        dose: dose.trim(),
-        frequencia_horas: frequenciaHoras ? Number(frequenciaHoras) : null,
-        data_inicio: dataInicio,
-        data_fim: dataFim || null,
-        ativo: status === "Ativo",
-        observacoes: observacoes.trim() || null,
-      };
-
+  pet_id: petId,
+  veterinario_id: isVet ? vetId ?? null : null,
+  medicamento: medicamento.trim(),
+  dose: dose.trim(),
+  frequencia_horas: frequenciaHoras ? Number(frequenciaHoras) : null,
+  data_inicio: dataInicio,
+  data_fim: dataFim || null,
+  ativo: status === "Ativo",
+  observacoes: observacoes.trim() || null,
+  prescrito_por: isVet ? "Veterinário" : "Tutor",
+};
       let result: TreatmentView;
       if (treatmentToEdit) {
         result = await updateTreatment(treatmentToEdit.id, payload);
