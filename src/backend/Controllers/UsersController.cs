@@ -333,18 +333,7 @@ namespace PetLife.Api.Controllers
         public async Task<IActionResult> ListVets([FromQuery] string? search)
         {
             try
-            {
-                var userId = _userManager.GetUserId(User);
-                if (string.IsNullOrEmpty(userId))
-                {
-                    return Unauthorized(new { Message = "Usuário não identificado." });
-                }
-
-                var user = await _userManager.FindByIdAsync(userId);
-                if (user == null)
-                {
-                    return NotFound(new { Message = "Usuário não encontrado." });
-                }
+            { 
                 var users = (await _userManager.GetUsersInRoleAsync("Veterinário"))
                     .Where(u => UserRoleResolver.HasValidCrmv(u.Crmv))
                     .ToList();
