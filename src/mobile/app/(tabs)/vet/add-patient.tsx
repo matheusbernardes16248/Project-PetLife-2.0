@@ -76,6 +76,15 @@ export default function VetAddPatientScreen() {
     }
   }
 
+  function handleCodeRedeemed() {
+    setNotifications((prev) => prev + 1);
+    Alert.alert(
+      "Perfil vinculado",
+      "O perfil do pet foi vinculado ao seu acesso com sucesso.",
+    );
+    setCode("");
+  }
+
   async function handleOpenScanner() {
     if (!permission?.granted) {
       const result = await requestPermission();
@@ -113,7 +122,7 @@ export default function VetAddPatientScreen() {
           <View style={styles.headerTitles}>
             <Text style={styles.headerTitle}>Adicionar paciente</Text>
             <Text style={styles.headerSubtitle}>
-              Digite ou leia o código QR gerado pelo tutor.
+              Digite o código gerado pelo tutor.
             </Text>
           </View>
         </View>
@@ -122,7 +131,7 @@ export default function VetAddPatientScreen() {
           code={code}
           loading={loading}
           onChangeCode={setCode}
-          onValidateCode={() => handleRedeem()}
+          onValidateCode={handleCodeRedeemed}
           onOpenScanner={handleOpenScanner}
         />
 

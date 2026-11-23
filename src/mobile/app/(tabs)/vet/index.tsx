@@ -3,13 +3,12 @@ import { PatientCard } from '@/components/patient-card';
 import { ErrorRetry } from '@/components/state/error-retry';
 import { LoadingFullscreen } from '@/components/state/loading-fullscreen';
 import { Colors, FontFamily } from '@/constants/theme';
-import { UserContext } from '@/contexts/userContext';
 import { useFocusedReload } from '@/hooks/use-focused-reload';
 import { fetchVetHomeData, type VetPatientRow } from '@/lib/vetHomeData';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { AlertCircle, Search } from '@/lib/lucide';
-import { useCallback, useContext, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   RefreshControl,
   ScrollView,
@@ -23,10 +22,7 @@ import { useAuth } from '@/contexts/authContext';
 
 export default function VetHomeScreen() {
   const router = useRouter();
-  const { user } = useContext(UserContext);
-
-  const {user: userNew} = useAuth();
-  console.log(userNew);
+  const { user } = useAuth();
 
   const [patients, setPatients] = useState<VetPatientRow[]>([]);
   const [vaccineReminderCount, setVaccineReminderCount] = useState(0);
@@ -48,7 +44,7 @@ export default function VetHomeScreen() {
       if (showSpinner) setLoading(true);
       setError(null);
       try {
-        const data = await fetchVetHomeData(user.id);
+        const data = await fetchVetHomeData();
         setPatients(data.patients);
         setVaccineReminderCount(data.vaccineReminderCount);
       } catch {
