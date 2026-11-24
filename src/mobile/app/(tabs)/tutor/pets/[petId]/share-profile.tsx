@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useState } from "react";
+import React, { useCallback, useContext, useRef, useState } from "react";
 import { ArrowLeftButton } from "@/components/icons";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import {
@@ -18,12 +18,12 @@ import { ShareCard } from "@/components/cards/ShareCard";
 import { HomeHeader } from "@/components/home-header";
 import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
 import { FontFamily } from "@/constants/theme";
-import { UserContext } from "@/contexts/userContext";
+import { useAuth } from "@/contexts/authContext";
 import { getPetById } from "@/lib/clinicalHistoryApi";
 import {
   createSharing,
   deleteSharing,
-  getAddresses,
+  getSharedVetProfiles,
   getSharingsByPet,
   getVeterinarians,
 } from "@/lib/sharingApi";
@@ -38,13 +38,14 @@ type ShareVetItem = {
   crmv?: string;
   email?: string;
   phone?: string;
+  imagem?: string | null;
 };
 
 export default function ShareProfileScreen() {
   const router = useRouter();
   const { petId } = useLocalSearchParams<{ petId?: string }>();
   const { setNotifications } = useContext(NotificationsContext);
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
 
   const petIdRaw = Array.isArray(petId) ? petId[0] : petId;
 
@@ -52,6 +53,8 @@ export default function ShareProfileScreen() {
   const [vets, setVets] = useState<ShareVetItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedVet, setSelectedVet] = useState<ShareVetItem | null>(null);
+  const [busyVetId, setBusyVetId] = useState<string | null>(null);
+  const busyVetRef = useRef<string | null>(null);
 
   const loadData = useCallback(async () => {
     if (!petId) return;
@@ -59,36 +62,37 @@ export default function ShareProfileScreen() {
     try {
       setLoading(true);
 
-      const [petData, vetsData, sharingsData, addressesData] =
+      const [petData, vetsData, sharingsData, sharedProfiles] =
         await Promise.all([
           getPetById(String(petId)),
           getVeterinarians(),
           getSharingsByPet(String(petId)),
-          getAddresses(),
+          getSharedVetProfiles(),
         ]);
 
       setPetName(petData?.nome ?? "Pet");
+      const sharedVetIds = new Set(
+        sharedProfiles.map((profile) => String(profile.id)),
+      );
 
       const mapped = (Array.isArray(vetsData) ? vetsData : []).map((vet) => {
         const matchingSharing = (
           Array.isArray(sharingsData) ? sharingsData : []
-        ).find((sharing) => String(sharing.veterinario_id) === String(vet.id));
-
-        const vetAddress = (
-          Array.isArray(addressesData) ? addressesData : []
-        ).find((address) => String(address.usuario_id) === String(vet.id));
+        ).find((sharing) => String(sharing.vet_id) === String(vet.id));
+        const hasSharedProfile = sharedVetIds.has(String(vet.id));
 
         return {
           id: String(vet.id),
           name: String(vet.nome ?? vet.name ?? "Veterinário"),
           clinic:
-            vetAddress?.clinica_nome ||
+            vet.endereço ||
             (vet.crmv ? `CRMV: ${vet.crmv}` : "Clínica não informada"),
-          hasAccess: !!matchingSharing,
+          hasAccess: hasSharedProfile && !!matchingSharing,
           sharingId: matchingSharing ? String(matchingSharing.id) : undefined,
           crmv: vet.crmv ? String(vet.crmv) : undefined,
           email: vet.email ? String(vet.email) : undefined,
           phone: vet.telefone ? String(vet.telefone) : undefined,
+          imagem: vet.imagem
         };
       });
 
@@ -112,16 +116,14 @@ export default function ShareProfileScreen() {
       Alert.alert("Erro", "Usuário ou pet não identificado.");
       return;
     }
+    if (busyVetRef.current) return;
 
+    busyVetRef.current = vet.id;
+    setBusyVetId(vet.id);
     try {
       if (vet.hasAccess && vet.sharingId) {
-        await deleteSharing(
-          vet.sharingId,
-          vet.name,
-          vet.id,
-          petName,
-          user.id,
-        ).then(() => setNotifications((prev) => prev + 1));
+        await deleteSharing(vet.sharingId);
+        setNotifications((prev) => prev + 1);
 
         setVets((current) =>
           current.map((item) =>
@@ -132,20 +134,15 @@ export default function ShareProfileScreen() {
         );
 
         Alert.alert("Sucesso", "Compartilhamento revogado com sucesso.");
+        setSelectedVet(null);
         return;
       }
 
       const created = await createSharing({
-        vet_name: vet.name,
-        pet_name: petName,
         pet_id: String(petId),
-        tutor_id: String(user.id),
-        veterinario_id: String(vet.id),
-        origin: "direct",
-      }).then((data) => {
-        setNotifications((prev) => prev + 1);
-        return data;
+        vet_id: String(vet.id),
       });
+      setNotifications((prev) => prev + 1);
 
       setVets((current) =>
         current.map((item) =>
@@ -160,9 +157,13 @@ export default function ShareProfileScreen() {
       );
 
       Alert.alert("Sucesso", "Perfil compartilhado com sucesso.");
+      setSelectedVet(null);
     } catch (error) {
       console.error("Erro ao alterar compartilhamento:", error);
       Alert.alert("Erro", "Não foi possível alterar o compartilhamento.");
+    } finally {
+      busyVetRef.current = null;
+      setBusyVetId(null);
     }
   };
 
@@ -192,7 +193,6 @@ export default function ShareProfileScreen() {
         {petIdRaw && user?.id ? (
           <ShareCard
             petId={String(petIdRaw)}
-            tutorId={String(user.id)}
             petName={petName}
           />
         ) : null}
@@ -211,8 +211,11 @@ export default function ShareProfileScreen() {
               key={vet.id}
               name={vet.name}
               clinic={vet.clinic}
-              avatar={require("@/assets/images/profile-photo.jpg")}
+              avatar={vet.imagem ? { uri: vet.imagem } : require("@/assets/images/profile-photo.jpg")}
               hasAccess={vet.hasAccess}
+              statusText={vet.hasAccess ? "Ativo" : "Compartilhar"}
+              actionText={vet.hasAccess ? "Revogar" : "Compartilhar"}
+              busy={busyVetId === vet.id}
               onActionPress={() => handleToggleSharing(vet)}
               onCardPress={() => setSelectedVet(vet)}
             />
@@ -288,15 +291,15 @@ export default function ShareProfileScreen() {
                       styles.shareButton,
                       selectedVet.hasAccess && styles.revokeButton,
                     ]}
-                    onPress={() => {
-                      void handleToggleSharing(selectedVet);
-                      setSelectedVet(null);
-                    }}
+                    disabled={busyVetId === selectedVet.id}
+                    onPress={() => void handleToggleSharing(selectedVet)}
                   >
                     <Text style={styles.shareButtonText}>
-                      {selectedVet.hasAccess
-                        ? "Revogar acesso"
-                        : "Compartilhar"}
+                      {busyVetId === selectedVet.id
+                        ? "Aguarde..."
+                        : selectedVet.hasAccess
+                          ? "Revogar acesso"
+                          : "Compartilhar"}
                     </Text>
                   </Pressable>
                 </View>

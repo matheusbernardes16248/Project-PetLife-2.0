@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using PetLife.Api.Models;
 using PetLife.Api.Services;
@@ -9,18 +8,15 @@ namespace PetLife.Api.Controllers
     [Route("api/[controller]")]
     [ApiController]
 
-    public class SharesController(IShareService shareService, UserManager<User> userManager) : ControllerBase
+    public class SharesController(IShareService shareService) : ControllerBase
     {
         private readonly IShareService _shareService = shareService;
-        private readonly UserManager<User> _userManager = userManager;
 
         [HttpGet("getprofiles")]
         [Authorize(Roles = "Tutor")]
         public async Task<IActionResult> GetProfiles()
         {
-            var userId = _userManager.GetUserId(User);
-            if (string.IsNullOrEmpty(userId)) return Unauthorized();
-
+            var userId = JwtAuth.GetUserId(User);
             var profiles = await _shareService.GetProfilesAsync(userId);
             return Ok(profiles);
         }
@@ -29,7 +25,7 @@ namespace PetLife.Api.Controllers
         [Authorize(Roles = "Tutor")]
         public async Task<IActionResult> GetShares()
         {
-            var userId = _userManager.GetUserId(User);
+            var userId = JwtAuth.GetUserId(User);
             if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
             var shares = await _shareService.GetSharesAsync(userId);
@@ -43,7 +39,7 @@ namespace PetLife.Api.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var userId = _userManager.GetUserId(User);
+            var userId = JwtAuth.GetUserId(User);
             if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
             var result = await _shareService.CreateShareAsync(model, userId);
@@ -54,7 +50,10 @@ namespace PetLife.Api.Controllers
         [Authorize(Roles = "Tutor")]
         public async Task<IActionResult> DeleteShare(string id)
         {
-            var success = await _shareService.DeleteShareAsync(id);
+            var userId = JwtAuth.GetUserId(User);
+            if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+            var success = await _shareService.DeleteShareAsync(id, userId);
             if (!success)
             {
                 return NotFound("Nenhum item foi encontrado para deletar.");
@@ -70,7 +69,7 @@ namespace PetLife.Api.Controllers
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            var userId = _userManager.GetUserId(User);
+            var userId = JwtAuth.GetUserId(User);
             if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
             var result = await _shareService.CreateShareCodeAsync(model, userId);
@@ -82,7 +81,7 @@ namespace PetLife.Api.Controllers
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
-            var userId = _userManager.GetUserId(User);
+            var userId = JwtAuth.GetUserId(User);
             if (string.IsNullOrEmpty(userId)) return Unauthorized();
             var result = await _shareService.ValidateShareCode(code, userId);
             if (result == null)

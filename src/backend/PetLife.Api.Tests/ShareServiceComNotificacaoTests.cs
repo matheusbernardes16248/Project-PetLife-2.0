@@ -52,7 +52,7 @@ namespace PetLife.Api.Tests
             _context.Shares.Add(new Share { Id = "share-1", PetId = "pet-1", VetId = "vet-1", TutorId = "tutor-1" });
             await _context.SaveChangesAsync();
 
-            var removido = await _service.DeleteShareAsync("share-1");
+            var removido = await _service.DeleteShareAsync("share-1", "tutor-1");
 
             Assert.True(removido);
             var chamada = Assert.Single(_notificacoes.Chamadas);
@@ -64,7 +64,7 @@ namespace PetLife.Api.Tests
         [Fact]
         public async Task DeleteShareAsync_Inexistente_NaoNotifica()
         {
-            var removido = await _service.DeleteShareAsync("nao-existe");
+            var removido = await _service.DeleteShareAsync("nao-existe", "tutor-1");
 
             Assert.False(removido);
             Assert.Empty(_notificacoes.Chamadas);
