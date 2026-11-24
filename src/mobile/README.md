@@ -97,6 +97,13 @@ do celular: `http://<IP-do-Mac>:5210/scalar/v1`.
   no `package.json` — arquivo utilitário não utilizado) e `HomeHeader` recebe uma prop
   `notificationCount` não declarada. Não afetam a execução; serão tratados na limpeza.
 
+## Prontuário clínico no mobile
+
+- Consultas, vacinas e documentos estão disponíveis no perfil do pet para tutor e veterinário.
+- As telas usam a API .NET (`/api/consultas`, `/api/vaccines` e `/api/documents`), que persiste os registros no MongoDB.
+- O atalho antigo de histórico clínico foi substituído por Consultas; os dados do prontuário continuam vinculados ao pet.
+- O envio de documentos usa `/api/documents/upload` e requer a configuração de upload do backend.
+
 ## 🔗 Referências
 
 - [Documentação Expo](https://docs.expo.dev/)

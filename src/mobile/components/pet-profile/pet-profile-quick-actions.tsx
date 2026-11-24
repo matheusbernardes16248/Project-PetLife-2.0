@@ -3,7 +3,7 @@ import {
   type PetQuickActionItem,
 } from '@/components/pet-profile/pet-quick-actions';
 import { Colors } from '@/constants/theme';
-import { BookOpen, FileText, Pill, Syringe } from '@/lib/lucide';
+import { BookOpen, FileText, Pill, Stethoscope, Syringe } from '@/lib/lucide';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -44,6 +44,34 @@ export function PetProfileQuickActions({
           }),
       },
       {
+        id: 'consultas',
+        label: 'Consultas',
+        icon: (
+          <View style={styles.consultasIconBadge}>
+            <Stethoscope size={20} color={Colors.white} strokeWidth={2} />
+          </View>
+        ),
+        onPress: () =>
+          router.push({
+            pathname: '/shared/pets/[petId]/consultas',
+            params: { petId },
+          }),
+      },
+      {
+        id: 'documents',
+        label: 'Documentos',
+        icon: (
+          <View style={styles.documentsIconBadge}>
+            <FileText size={20} color={Colors.white} strokeWidth={2} />
+          </View>
+        ),
+        onPress: () =>
+          router.push({
+            pathname: '/shared/pets/[petId]/documents',
+            params: { petId },
+          }),
+      },
+      {
         id: 'medicines',
         label: 'Remédios',
         icon: (
@@ -55,20 +83,6 @@ export function PetProfileQuickActions({
         onPress: () =>
           router.push({
             pathname: '/shared/pets/[petId]/treatments/treatments',
-            params: { petId },
-          }),
-      },
-      {
-        id: 'history',
-        label: 'Histórico',
-        icon: (
-          <View style={styles.historyIconBadge}>
-            <FileText size={20} color={Colors.white} strokeWidth={2} />
-          </View>
-        ),
-        onPress: () =>
-          router.push({
-            pathname: '/shared/pets/[petId]/clinical-history/clinical-history',
             params: { petId },
           }),
       },
@@ -110,7 +124,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  historyIconBadge: {
+  consultasIconBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    backgroundColor: Colors.orangeMedium,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  documentsIconBadge: {
     width: 38,
     height: 38,
     borderRadius: 13,
