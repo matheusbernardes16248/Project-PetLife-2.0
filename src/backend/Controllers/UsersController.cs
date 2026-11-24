@@ -50,16 +50,11 @@ namespace PetLife.Api.Controllers
                 var token = _tokenService.GenerateToken(user, "Tutor");
                 var expiresAt = _tokenService.GetExpirationDate();
 
-                return CreatedAtAction(nameof(GetUserProfile), new AuthResponseDto 
+                return StatusCode(StatusCodes.Status201Created, new AuthResponseDto
                 {
                     Token = token,
                     ExpiresAt = expiresAt,
-                    User = new UserDto
-                    {
-                        Id = user.Id,
-                        Name = user.Name,
-                        Email = user.Email!,
-                    }
+                    User = MapUserDto(user, UserRoleResolver.Tutor)
                 });
             }
 
@@ -75,7 +70,7 @@ namespace PetLife.Api.Controllers
         [Authorize]
         public async Task<IActionResult> RegisterRole([FromBody] RegisterRoleRequest request)
         {
-            var user = await _userManager.GetUserAsync(User);
+            var user = await FindCurrentUserAsync();
             if (user == null)
             {
                 return NotFound(new { Message = "Usuário não encontrado." });
@@ -222,7 +217,7 @@ namespace PetLife.Api.Controllers
                 return BadRequest(ModelState);
             try
             {
-                var user = await _userManager.GetUserAsync(User);
+                var user = await FindCurrentUserAsync();
                 if (user == null)
                 {
                     return NotFound(new { Message = "Usuário não encontrado." });
@@ -250,7 +245,7 @@ namespace PetLife.Api.Controllers
                 return BadRequest(ModelState);
             try
             {
-                var user = await _userManager.GetUserAsync(User);
+                var user = await FindCurrentUserAsync();
                 if (user == null)
                 {
                     return NotFound(new { Message = "Usuário não encontrado." });
@@ -302,16 +297,10 @@ namespace PetLife.Api.Controllers
         {
             try
             {
-                var userId = _userManager.GetUserId(User);
-                if (string.IsNullOrEmpty(userId))
-                {
-                    return Unauthorized(new { Message = "Usuário não identificado." });
-                }
-
-                var user = await _userManager.FindByIdAsync(userId);
+                var user = await FindCurrentUserAsync();
                 if (user == null)
                 {
-                    return NotFound(new { Message = "Usuário não encontrado." });
+                    return Unauthorized(new { Message = "Usuário não identificado." });
                 }
 
                 var tokenRole = User.FindFirst(JwtAuth.RoleClaimType)?.Value;
@@ -386,6 +375,17 @@ namespace PetLife.Api.Controllers
 
             await SwapUserRoleAsync(user, storedRole, effectiveRole);
             return effectiveRole;
+        }
+
+        private async Task<User?> FindCurrentUserAsync()
+        {
+            var userId = JwtAuth.GetUserId(User) ?? _userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId))
+            {
+                return null;
+            }
+
+            return await _userManager.FindByIdAsync(userId);
         }
 
         private static UserDto MapUserDto(User user, string role) => new()

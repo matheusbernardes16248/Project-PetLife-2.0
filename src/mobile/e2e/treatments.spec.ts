@@ -77,7 +77,11 @@ test.describe("Gestão de tratamentos (E2E mobile)", () => {
         });
         return;
       }
-      await route.continue();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([]),
+      });
     });
 
     await page.goto(

@@ -28,6 +28,7 @@ import { useAuth } from "@/contexts/authContext";
 import { api, persistUserFromResponse } from "@/lib/api";
 import type { AuthUser } from "@/lib/authStorage";
 import { isVeterinario } from "@/lib/userRole";
+import { isAxiosError } from "axios";
 
 export default function ProfileVetScreen() {
   const router = useRouter();
@@ -154,7 +155,6 @@ export default function ProfileVetScreen() {
       const response = await api.post<AuthUser>(
         "/api/users/changeprofile",
         payload,
-        { headers: { "Content-Type": "multipart/form-data" } },
       );
       const updatedUser = await persistUserFromResponse(
         currentUser,
@@ -193,7 +193,9 @@ export default function ProfileVetScreen() {
       );
       Alert.alert(
         "Erro",
-        "Não foi possível atualizar o perfil. Tente novamente.",
+        isAxiosError(saveError) && saveError.response?.status === 401
+          ? "Sua sessão expirou. Entre novamente."
+          : "Não foi possível atualizar o perfil. Tente novamente.",
       );
     } finally {
       setSaving(false);

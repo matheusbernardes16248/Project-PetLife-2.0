@@ -182,10 +182,7 @@ export default function VetHomeScreen() {
               tutor={patient.tutor}
               image={patient.photo}
               onPress={() =>
-                router.push({
-                  pathname: "/vet/patients/[petId]",
-                  params: { petId: String(patient.id) },
-                })
+                router.push(`/vet/patients/${encodeURIComponent(String(patient.id))}`)
               }
             />
           ))}

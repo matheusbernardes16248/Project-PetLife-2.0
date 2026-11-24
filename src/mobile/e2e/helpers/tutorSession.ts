@@ -8,6 +8,15 @@ export const TUTOR = {
   hasSelectedRole: true,
 };
 
+export const VET = {
+  id: "vet-1",
+  name: "Dra. Paula",
+  email: "paula@petlife.test",
+  role: "Veterinário",
+  hasSelectedRole: true,
+  crmv: "SP-12345",
+};
+
 const JSON_HEADERS = {
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": "*",
@@ -27,7 +36,10 @@ function fulfillJson(status: number, body: unknown) {
   };
 }
 
-export async function mockTutorSession(page: Page) {
+async function mockSession(
+  page: Page,
+  user: typeof TUTOR | typeof VET,
+) {
   await page.addInitScript(() => {
     localStorage.setItem("petlife_token", "e2e-token");
   });
@@ -45,7 +57,7 @@ export async function mockTutorSession(page: Page) {
       await route.fulfill({ status: 204, headers: CORS_HEADERS });
       return;
     }
-    await route.fulfill(fulfillJson(200, TUTOR));
+    await route.fulfill(fulfillJson(200, user));
   });
 
   await page.route("**/api/Notificacoes**", async (route) => {
@@ -63,4 +75,12 @@ export async function mockTutorSession(page: Page) {
     }
     await route.fulfill(fulfillJson(200, {}));
   });
+}
+
+export async function mockTutorSession(page: Page) {
+  await mockSession(page, TUTOR);
+}
+
+export async function mockVetSession(page: Page) {
+  await mockSession(page, VET);
 }
