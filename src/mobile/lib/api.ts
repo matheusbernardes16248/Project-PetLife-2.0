@@ -11,21 +11,36 @@ import { mergeProfileUser } from "./userRole";
 
 const DEFAULT_PORT = 5210;
 
+function lanHostFromUri(uri: string | null | undefined): string | null {
+  const host = uri?.split(":")[0]?.trim();
+  if (!host || host === "localhost" || host === "127.0.0.1") {
+    return null;
+  }
+  return host;
+}
+
+function getExpoLanHost(): string | null {
+  return (
+    lanHostFromUri(Constants.expoConfig?.hostUri) ??
+    lanHostFromUri(Constants.expoGoConfig?.debuggerHost)
+  );
+}
+
 export function getApiBaseUrl(): string {
   if (Platform.OS === "web") {
     return `http://localhost:${DEFAULT_PORT}`;
   }
 
+  // Expo Go no celular: usa o mesmo host LAN do Metro, mesmo se o .env
+  // ainda apontar para um IP antigo.
+  const lanHost = getExpoLanHost();
+  if (lanHost) {
+    return `http://${lanHost}:${DEFAULT_PORT}`;
+  }
+
   const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim();
   if (fromEnv) {
     return fromEnv.replace(/\/$/, "");
-  }
-
-  // Detecta automaticamente o IP do computador de desenvolvimento no Expo Go em celular físico
-  const hostUri = Constants.expoConfig?.hostUri;
-  const hostIp = hostUri ? hostUri.split(":")[0] : null;
-  if (hostIp && hostIp !== "localhost" && hostIp !== "127.0.0.1") {
-    return `http://${hostIp}:${DEFAULT_PORT}`;
   }
 
   if (Platform.OS === "android") {
@@ -48,11 +63,23 @@ export const api: AxiosInstance = axios.create({
   },
 });
 
+function isFormDataBody(data: unknown): boolean {
+  return typeof FormData !== "undefined" && data instanceof FormData;
+}
+
 api.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     const token = await getToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    if (isFormDataBody(config.data)) {
+      // Sem boundary, o axios trata FormData como JSON e o ASP.NET não lê [FromForm].
+      if (typeof config.headers.delete === "function") {
+        config.headers.delete("Content-Type");
+      } else {
+        delete config.headers["Content-Type"];
+      }
     }
     return config;
   },

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 
 export type AccountUser = {
   id: string;
@@ -34,6 +34,41 @@ function fulfillJson(status: number, body: unknown) {
 
 function authResponse(user: AccountUser, token: string) {
   return { token, user };
+}
+
+export function isMultipartFormRequest(request: Request): boolean {
+  return (request.headers()["content-type"] ?? "")
+    .toLowerCase()
+    .includes("multipart/form-data");
+}
+
+export function multipartField(body: string, name: string): string | undefined {
+  const marker = `name="${name}"`;
+  const start = body.indexOf(marker);
+  if (start < 0) {
+    return undefined;
+  }
+
+  const crlfHeaderEnd = body.indexOf("\r\n\r\n", start);
+  const lfHeaderEnd = body.indexOf("\n\n", start);
+  const headerEnd =
+    crlfHeaderEnd >= 0
+      ? crlfHeaderEnd
+      : lfHeaderEnd >= 0
+        ? lfHeaderEnd
+        : -1;
+  if (headerEnd < 0) {
+    return undefined;
+  }
+
+  const separatorLength = crlfHeaderEnd >= 0 ? 4 : 2;
+  const valueStart = headerEnd + separatorLength;
+  const crlfValueEnd = body.indexOf("\r\n", valueStart);
+  const lfValueEnd = body.indexOf("\n", valueStart);
+  const valueEnd =
+    crlfValueEnd >= 0 ? crlfValueEnd : lfValueEnd >= 0 ? lfValueEnd : -1;
+  const raw = valueEnd < 0 ? body.slice(valueStart) : body.slice(valueStart, valueEnd);
+  return raw.replace(/\r$/, "");
 }
 
 export async function mockAccountApi(page: Page) {
@@ -103,6 +138,44 @@ export async function mockAccountApi(page: Page) {
     if (route.request().method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: CORS_HEADERS });
       return;
+    }
+    const request = route.request();
+    if (!isMultipartFormRequest(request)) {
+      await route.fulfill(
+        fulfillJson(400, {
+          type: "https://tools.ietf.org/html/rfc9110#section-15.5.1",
+          title: "One or more validation errors occurred.",
+          status: 400,
+          errors: {
+            Name: ["The Name field is required."],
+            Endereço: ["The Endereço field is required."],
+            Telefone: ["The Telefone field is required."],
+          },
+        }),
+      );
+      return;
+    }
+
+    const body = request.postData() ?? "";
+    const name = multipartField(body, "Name");
+    const telefone = multipartField(body, "Telefone");
+    const endereco = multipartField(body, "Endereço");
+    const crmv = multipartField(body, "Crmv");
+    const cpf = multipartField(body, "Cpf");
+    if (name !== undefined) {
+      user.name = name;
+    }
+    if (telefone !== undefined) {
+      user.telefone = telefone;
+    }
+    if (endereco !== undefined) {
+      user.endereço = endereco;
+    }
+    if (crmv !== undefined) {
+      user.crmv = crmv;
+    }
+    if (cpf !== undefined) {
+      user.cpf = cpf;
     }
     await route.fulfill(fulfillJson(200, user));
   });
