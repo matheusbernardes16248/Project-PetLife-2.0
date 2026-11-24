@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
+    "start:tunnel": "expo start --tunnel",
     "start:reload": "nodemon --watch app --watch components --watch lib --watch hooks --watch contexts --watch constants --watch data --watch app.json --ext ts,tsx,js,jsx,json --delay 1 --exec \"expo start\"",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",

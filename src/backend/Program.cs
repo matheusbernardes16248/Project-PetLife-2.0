@@ -34,8 +34,18 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("PetLifeCorsPolicy", policy =>
     {
-        policy.WithOrigins(frontendUrl)
-              .AllowAnyHeader()
+        // Em desenvolvimento o Expo Web (8081), o Vite (5173) e IPs da LAN
+        // precisam passar; em produção só a URL do frontend configurada.
+        if (builder.Environment.IsDevelopment())
+        {
+            policy.SetIsOriginAllowed(_ => true);
+        }
+        else
+        {
+            policy.WithOrigins(frontendUrl);
+        }
+
+        policy.AllowAnyHeader()
               .AllowAnyMethod()
               .WithExposedHeaders(UserRoleResolver.AccessTokenHeader);
     });

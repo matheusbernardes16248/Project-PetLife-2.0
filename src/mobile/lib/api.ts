@@ -12,6 +12,10 @@ import { mergeProfileUser } from "./userRole";
 const DEFAULT_PORT = 5210;
 
 export function getApiBaseUrl(): string {
+  if (Platform.OS === "web") {
+    return `http://localhost:${DEFAULT_PORT}`;
+  }
+
   const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim();
   if (fromEnv) {
     return fromEnv.replace(/\/$/, "");
