@@ -1,5 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
-import { mockAccountApi } from "./helpers/accountApiMock";
+import { expect, test, type Page, type Request } from "@playwright/test";
+import {
+  mockAccountApi,
+  multipartField,
+} from "./helpers/accountApiMock";
 
 const NEW_USER = {
   name: "Marina Lima",
@@ -33,6 +36,26 @@ async function registerNewAccount(page: Page) {
   await expect(page.getByText("Qual é o seu perfil?")).toBeVisible();
 }
 
+function expectChangeProfileMultipart(
+  request: Request,
+  fields: { Name: string; Telefone: string; Endereço: string; Crmv?: string },
+) {
+  expect(request.headers()["content-type"] ?? "").toMatch(
+    /multipart\/form-data/i,
+  );
+  const body = request.postData() ?? "";
+  expect(body).toContain('name="Name"');
+  expect(body).toContain('name="Telefone"');
+  expect(body).toContain('name="Endereço"');
+  expect(multipartField(body, "Name")).toBe(fields.Name);
+  expect(multipartField(body, "Telefone")).toBe(fields.Telefone);
+  expect(multipartField(body, "Endereço")).toBe(fields.Endereço);
+  if (fields.Crmv !== undefined) {
+    expect(body).toContain('name="Crmv"');
+    expect(multipartField(body, "Crmv")).toBe(fields.Crmv);
+  }
+}
+
 test.describe("Criação de conta (E2E mobile)", () => {
   test("cadastra tutor e chega na home", async ({ page }) => {
     await registerNewAccount(page);
@@ -61,7 +84,11 @@ test.describe("Criação de conta (E2E mobile)", () => {
     );
     await page.getByText("Salvar", { exact: true }).click();
     const profile = await profileRequest;
-    expect(profile.method()).toBe("POST");
+    expectChangeProfileMultipart(profile, {
+      Name: NEW_USER.name,
+      Telefone: "(11) 98765-4321",
+      Endereço: "Rua das Flores, 10",
+    });
 
     await expect(page.getByText("Adicionar primeiro pet")).toBeVisible();
     await expect(page.getByText("Alertas e Lembretes")).toBeVisible();
@@ -97,7 +124,12 @@ test.describe("Criação de conta (E2E mobile)", () => {
       crmv: "SP-12345",
     });
     const profile = await profileRequest;
-    expect(profile.method()).toBe("POST");
+    expectChangeProfileMultipart(profile, {
+      Name: NEW_USER.name,
+      Telefone: "",
+      Endereço: "Av. Brasil, 100",
+      Crmv: "SP-12345",
+    });
 
     await expect(page.getByText("Meus Pacientes")).toBeVisible();
     await expect(
