@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PetLife.Api.Models;
 using PetLife.Api.Services;
+using System.Security.Claims;
 
 namespace PetLife.Api.Controllers
 {
@@ -14,7 +15,10 @@ namespace PetLife.Api.Controllers
 
         private string? ObterUserIdLogado()
         {
-            return JwtAuth.GetUserId(User);
+            return User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+               ?? User.FindFirst("sub")?.Value
+               ?? User.FindFirst("id")?.Value
+               ?? User.FindFirst("userId")?.Value;
         }
 
         [HttpGet]
