@@ -167,8 +167,8 @@ export default function ProfileScreen() {
     }
   };
 
-  const handleLogout = () => {
-    signOut();
+  const handleLogout = async () => {
+    await signOut();
     router.replace("/");
   };
 
@@ -346,9 +346,7 @@ export default function ProfileScreen() {
         confirmLabel="Sair"
         confirmVariant="default"
         onCancel={() => setShowLogoutModal(false)}
-        onConfirm={() => {
-          handleLogout();
-        }}
+        onConfirm={() => void handleLogout()}
       />
     </>
   );

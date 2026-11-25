@@ -172,8 +172,8 @@ export default function ProfileVetScreen() {
     }
   };
 
-  const handleLogout = () => {
-    signOut();
+  const handleLogout = async () => {
+    await signOut();
     router.replace("/");
   };
 
@@ -338,9 +338,7 @@ export default function ProfileVetScreen() {
         confirmLabel="Sair"
         confirmVariant="default"
         onCancel={() => setShowLogoutModal(false)}
-        onConfirm={() => {
-          handleLogout();
-        }}
+        onConfirm={() => void handleLogout()}
       />
     </>
   );
