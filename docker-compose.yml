@@ -54,6 +54,15 @@ services:
     networks:
       - petlife-net
 
+  mobile-tests:
+    build:
+      context: ./src/mobile
+      dockerfile: Dockerfile
+    profiles:
+      - test
+    volumes:
+      - ./src/mobile/reports:/app/reports
+
 volumes:
   mongo-data:
 

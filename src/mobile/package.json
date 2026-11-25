@@ -12,12 +12,17 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
+    "test:ci": "node ./scripts/test-with-evidence.js",
     "test:e2e": "playwright test"
   },
   "jest": {
     "preset": "jest-expo",
     "setupFilesAfterEnv": [
       "<rootDir>/jest.setup.js"
+    ],
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/test-utils/"
     ],
     "testPathIgnorePatterns": [
       "/node_modules/",
@@ -69,7 +74,6 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
     "@react-native/jest-preset": "0.88.1",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^29.5.14",
