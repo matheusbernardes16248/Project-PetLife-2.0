@@ -1,8 +1,7 @@
 import React, { useState, ChangeEvent, FormEvent, useEffect } from "react";
 import styles from "./UserForm.module.css";
 import { useAuth } from "../contexts/AuthContext";
-import api, { applyAccessToken, baseURL } from "../api/client";
-import { useNavigate } from "react-router-dom";
+import api, { baseURL } from "../api/client";
 import { Plus, User } from "lucide-react";
 import { getApiErrorMessage } from "../utils/apiError";
 
@@ -17,7 +16,6 @@ interface UserFormData {
 
 export default function UserForm(): React.JSX.Element {
   const { user, setUser } = useAuth();
-  const navigate = useNavigate();
 
   const [warning, setWarning] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -74,7 +72,7 @@ export default function UserForm(): React.JSX.Element {
       if (key === "Image") return false;
       return val === "";
     });
-    if (hasEmpty || (!isTutor && formData.Crmv.replace(/\D/g, "").length < 4)) {
+    if (hasEmpty) {
       setWarning(true);
       setSuccess(false);
       return;
@@ -95,15 +93,8 @@ export default function UserForm(): React.JSX.Element {
         },
       })
       .then((data) => {
-        applyAccessToken(data.headers);
         setUser(data.data);
         setSuccess(true);
-        if (
-          data.data?.role === "Tutor" &&
-          window.location.pathname.startsWith("/vet")
-        ) {
-          navigate("/tutor/perfil", { replace: true });
-        }
       })
       .finally(() => {
         setWarning(false);

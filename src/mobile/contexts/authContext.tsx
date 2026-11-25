@@ -7,7 +7,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { router } from "expo-router";
 import { setUnauthorizedHandler } from "@/lib/api";
 import {
   clearAuth,
@@ -35,8 +34,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setUser(null);
-      void clearAuth();
-      router.replace("/login");
     });
     return () => setUnauthorizedHandler(null);
   }, []);
