@@ -12,12 +12,17 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
+    "test:ci": "node ./scripts/test-with-evidence.js",
     "test:e2e": "playwright test"
   },
   "jest": {
     "preset": "jest-expo",
     "setupFilesAfterEnv": [
       "<rootDir>/jest.setup.js"
+    ],
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/test-utils/"
     ],
     "testPathIgnorePatterns": [
       "/node_modules/",
