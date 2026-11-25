@@ -9,7 +9,6 @@ import {
 } from "@/constants/theme";
 import { useAuth } from "@/contexts/authContext";
 import { api } from "@/lib/api";
-import { profilePathForRole } from "@/lib/userRole";
 import { isAxiosError } from "axios";
 import { useRouter } from "expo-router";
 import { Dispatch, SetStateAction, useState } from "react";
@@ -31,7 +30,8 @@ const ChangePasswordScreen = () => {
   const { user } = useAuth();
   const router = useRouter();
 
-  const navigateUrl = profilePathForRole(user?.role);
+  const navigateUrl =
+    user?.role === "Tutor" ? "/tutor/profile" : "/vet/profile";
 
   const handleSubmit = async () => {
     setError(null);

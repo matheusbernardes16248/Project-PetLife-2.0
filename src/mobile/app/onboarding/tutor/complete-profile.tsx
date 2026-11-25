@@ -25,14 +25,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { HomeHeader } from "@/components/home-header";
 import { useAuth } from "@/contexts/authContext";
-import { api, persistUserFromResponse } from "@/lib/api";
+import { api } from "@/lib/api";
 import type { AuthUser } from "@/lib/authStorage";
 
 export default function ProfileTutorScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const isEditing = params.isEditing === "true";
-  const { user, updateUser, signIn } = useAuth();
+  const { user, updateUser } = useAuth();
 
   const userId = user?.id;
   const userRole = user?.role;
@@ -148,12 +148,8 @@ export default function ProfileTutorScreen() {
         payload,
         { headers: { "Content-Type": "multipart/form-data" } },
       );
-      const updatedUser = await persistUserFromResponse(
-        user,
-        response,
-        updateUser,
-        signIn,
-      );
+      const updatedUser = { ...user, ...response.data };
+      updateUser(updatedUser);
       setRemoteFotoUrl(updatedUser.imagem ?? null);
       setLocalPhotoUri(null);
 

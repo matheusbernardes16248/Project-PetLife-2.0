@@ -107,6 +107,8 @@ const consultation = {
   hora: "10:30",
   status: "SOLICITADA" as const,
   motivo: "Acompanhamento",
+  autor_id: "vet-1",
+  origem_registro: "TUTOR" as const,
 };
 
 const scheduledVaccine = {
@@ -116,6 +118,8 @@ const scheduledVaccine = {
   status: "AGENDADA" as const,
   data_agendada: "2026-12-01",
   origem_registro: "TUTOR" as const,
+  data_aplicacao: "2026-12-02",
+  alerta_reforco: true
 };
 
 const documentRecord = {
