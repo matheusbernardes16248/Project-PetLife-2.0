@@ -46,9 +46,7 @@ export default function ProfileVetScreen() {
   const router = useRouter();
   const { user, updateUser, signIn, signOut } = useAuth();
 
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [showSwitchAccountModal, setShowSwitchAccountModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [localPhotoUri, setLocalPhotoUri] = useState<string | null>(null);
@@ -334,12 +332,6 @@ export default function ProfileVetScreen() {
               />
             ) : null}
             <ActionButton
-              title="Trocar tipo de conta"
-              icon={User}
-              variant="outline"
-              onPress={() => setShowSwitchAccountModal(true)}
-            />
-            <ActionButton
               title="Alterar senha"
               icon={KeyRound}
               variant="outline"
@@ -367,18 +359,6 @@ export default function ProfileVetScreen() {
         onCancel={() => setShowLogoutModal(false)}
         onConfirm={() => {
           handleLogout();
-        }}
-      />
-      <ConfirmationModal
-        visible={showSwitchAccountModal}
-        title="Trocar tipo de conta"
-        description="Você vai escolher entre tutor e veterinário. Isso altera o modo de uso do app."
-        confirmLabel="Continuar"
-        confirmVariant="default"
-        onCancel={() => setShowSwitchAccountModal(false)}
-        onConfirm={() => {
-          setShowSwitchAccountModal(false);
-          router.push("/choose-profile");
         }}
       />
     </>
