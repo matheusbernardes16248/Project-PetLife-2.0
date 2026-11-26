@@ -138,7 +138,7 @@ Os testes automatizados não substituem a avaliação manual de usabilidade em a
 - **Docker Compose**: na raiz do repositório, execute `docker compose run --build --rm mobile-tests`.
 - **Pipeline**: [GitHub Actions](../.github/workflows/mobile-tests.yml) executa somente a suíte do projeto mobile em push e pull request que alterem `src/mobile/`. O artefato `mobile-test-evidence-*` contém o relatório, JSON do Jest e arquivos de cobertura; fica disponível na execução por 30 dias.
 - **Evidências locais**: os arquivos são gerados em `src/mobile/reports/`, incluindo `mobile-test-evidence.md`, `jest-results.json` e `coverage/`.
-- **Rastreabilidade por funcionalidade**: os testes de interface estão separados em `src/mobile/__tests__/consultas.test.tsx`, `documentos.test.tsx` e `vacinas.test.tsx`; os mocks comuns ficam em `src/mobile/test-utils/clinicalTestSetup.ts`.
+- **Rastreabilidade por funcionalidade**: os testes de interface estão separados em `src/mobile/__tests__/consultas.test.tsx`, `documentos.test.tsx`, `vacinas.test.tsx` e `pets.test.tsx`; os mocks comuns ficam em `src/mobile/test-utils/clinicalTestSetup.ts` e `src/mobile/test-utils/petTestSetup.ts`.
 
 ### Tabela de Cobertura de Testes Mobile:
 
@@ -147,6 +147,10 @@ Os testes automatizados não substituem a avaliação manual de usabilidade em a
 | **Consultas clínicas** | Componente (RNTL) | Exibição por perfil, aceite pelo veterinário, criação e validação de campos obrigatórios | ✔️ 4 casos |
 | **Documentos clínicos** | Componente (RNTL) | Abertura de arquivo, permissão de exclusão, upload e salvamento por URL vinculado à consulta | ✔️ 3 casos |
 | **Vacinas** | Componente (RNTL) | Confirmação pelo veterinário, registro histórico pelo tutor e validação de datas | ✔️ 4 casos |
+| **Pet API** | Unitário | CRUD HTTP (`list/get/create/update/delete/upload`), encoding do id, falhas de rede e tradução de erros | ✔️ `lib/petApi.test.ts` |
+| **Listagem de pets** | Unitário | Mapeamento de `PetDto` para a lista do tutor, campos opcionais, ordenação e lista vazia | ✔️ `lib/tutorHomeData.pets.test.ts` |
+| **Formulário de pet** | Unitário | Parse de peso/data, campos do formulário e ações (cancelar, enviar, desabilitado, busy/upload) | ✔️ `petFormParse`, `pet-form-fields`, `pet-form-actions` |
+| **CRUD tutor (pets)** | Componente (RNTL) | Listar, criar, editar, ler perfil e excluir com confirmação | ✔️ `__tests__/pets.test.tsx` |
 
 O comando `npm run test:ci` produz o relatório Markdown com o resultado real de cada caso, metadados de execução e cobertura. Em CI, o mesmo conteúdo é anexado à execução como artefato para download. O relatório deve ser guardado junto à entrega da etapa quando for necessário preservar evidências além do prazo de retenção do GitHub Actions.
 
