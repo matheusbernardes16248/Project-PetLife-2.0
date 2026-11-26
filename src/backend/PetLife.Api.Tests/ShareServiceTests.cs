@@ -113,9 +113,30 @@ namespace PetLife.Api.Tests
 
             var service = new ShareService(_context);
 
-            var result = await service.DeleteShareAsync(shareId);
+            var result = await service.DeleteShareAsync(shareId, "t1");
 
             Assert.True( result );
+        }
+
+        [Fact]
+        public async Task DeleteShareAsync_OtherTutor_ShouldNotRemoveShare()
+        {
+            const string shareId = "share-owned-by-another-tutor";
+            _context.Shares.Add(new Share
+            {
+                Id = shareId,
+                PetId = "p1",
+                VetId = "v1",
+                TutorId = "t1"
+            });
+            await _context.SaveChangesAsync();
+
+            var service = new ShareService(_context);
+
+            var result = await service.DeleteShareAsync(shareId, "t2");
+
+            Assert.False(result);
+            Assert.NotNull(await _context.Shares.FindAsync(shareId));
         }
 
         [Fact]
@@ -129,6 +150,7 @@ namespace PetLife.Api.Tests
 
             Assert.NotNull(result );
             Assert.Equal(userId, result.TutorId);
+            Assert.Equal(result.Code.ToUpperInvariant(), result.Code);
 
             var codeInDb = _context.ShareCodes.FirstOrDefaultAsync(c => c.PetId == "pet-xyz");
             Assert.NotNull (codeInDb);

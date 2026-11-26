@@ -53,24 +53,12 @@ export default function VetAddPatientScreen() {
     try {
       setLoading(true);
 
-      const result = await redeemShareCode({
-        code: codeToRedeem,
-        veterinario_id: String(user.id),
-        vet_name: user.name,
-      });
-
-      if (result.status === "already_shared") {
-        Alert.alert(
-          "Perfil já vinculado",
-          "Esse pet já estava compartilhado com você.",
-        );
-      } else {
-        setNotifications((prev) => prev + 1);
-        Alert.alert(
-          "Perfil vinculado",
-          "O perfil do pet foi vinculado ao seu acesso com sucesso.",
-        );
-      }
+      await redeemShareCode({ code: codeToRedeem });
+      setNotifications((prev) => prev + 1);
+      Alert.alert(
+        "Perfil vinculado",
+        "O perfil do pet foi vinculado ao seu acesso com sucesso.",
+      );
 
       setCode("");
       setScannerVisible(false);
@@ -86,6 +74,15 @@ export default function VetAddPatientScreen() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleCodeRedeemed() {
+    setNotifications((prev) => prev + 1);
+    Alert.alert(
+      "Perfil vinculado",
+      "O perfil do pet foi vinculado ao seu acesso com sucesso.",
+    );
+    setCode("");
   }
 
   async function handleOpenScanner() {
@@ -125,7 +122,7 @@ export default function VetAddPatientScreen() {
           <View style={styles.headerTitles}>
             <Text style={styles.headerTitle}>Adicionar paciente</Text>
             <Text style={styles.headerSubtitle}>
-              Digite ou leia o código QR gerado pelo tutor.
+              Digite o código gerado pelo tutor.
             </Text>
           </View>
         </View>
@@ -134,7 +131,7 @@ export default function VetAddPatientScreen() {
           code={code}
           loading={loading}
           onChangeCode={setCode}
-          onValidateCode={() => handleRedeem()}
+          onValidateCode={handleCodeRedeemed}
           onOpenScanner={handleOpenScanner}
         />
 

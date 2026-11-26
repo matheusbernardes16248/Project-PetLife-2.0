@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Alert,
   StyleSheet,
@@ -26,13 +26,12 @@ import { Card, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FormInput } from "@/components/form-input";
 import { ConfirmationModal } from "@/components/ui/confirmationModal";
-import { KeyRound, LogOut, SquarePen, Stethoscope, Trash2, User } from "@/lib/lucide";
+import { KeyRound, LogOut, SquarePen, Stethoscope, Trash2 } from "@/lib/lucide";
 import type { LucideIcon } from "lucide-react-native";
 import { deleteUser } from "@/lib/deleteUserApi";
 import { useAuth } from "@/contexts/authContext";
-import { api, persistUserFromResponse } from "@/lib/api";
+import { api } from "@/lib/api";
 import type { AuthUser } from "@/lib/authStorage";
-import { isTutor, isVeterinario, profilePathForRole } from "@/lib/userRole";
 
 type ProfileForm = {
   name: string;
@@ -44,11 +43,10 @@ type ProfileForm = {
 export default function ProfileVetScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { user, updateUser, signIn, signOut } = useAuth();
+  const { user, updateUser, signOut } = useAuth();
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [showSwitchAccountModal, setShowSwitchAccountModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [localPhotoUri, setLocalPhotoUri] = useState<string | null>(null);
@@ -58,18 +56,6 @@ export default function ProfileVetScreen() {
     phone: "",
     address: "",
   });
-
-  useEffect(() => {
-    if (!user) {
-      router.replace("/login");
-      return;
-    }
-    if (!isVeterinario(user.role)) {
-      router.replace(
-        isTutor(user.role) ? profilePathForRole("Tutor") : "/choose-profile",
-      );
-    }
-  }, [user, router]);
 
   const startEditing = () => {
     setLocalPhotoUri(null);
@@ -146,13 +132,6 @@ export default function ProfileVetScreen() {
       );
       return;
     }
-    if (crmv.replace(/[^0-9]/g, "").length < 4) {
-      Alert.alert(
-        "Campos obrigatórios",
-        "O CRMV deve ter pelo menos 4 dígitos numéricos (Ex: MG-0001).",
-      );
-      return;
-    }
 
     const payload = new FormData();
     payload.append("Name", name);
@@ -178,7 +157,7 @@ export default function ProfileVetScreen() {
         payload,
         { headers: { "Content-Type": "multipart/form-data" } },
       );
-      await persistUserFromResponse(user, response, updateUser, signIn);
+      updateUser({ ...user, ...response.data });
       setLocalPhotoUri(null);
       setIsEditing(false);
       Alert.alert("Perfil atualizado", "Seus dados foram salvos.");
@@ -193,8 +172,8 @@ export default function ProfileVetScreen() {
     }
   };
 
-  const handleLogout = () => {
-    signOut();
+  const handleLogout = async () => {
+    await signOut();
     router.replace("/");
   };
 
@@ -334,12 +313,6 @@ export default function ProfileVetScreen() {
               />
             ) : null}
             <ActionButton
-              title="Trocar tipo de conta"
-              icon={User}
-              variant="outline"
-              onPress={() => setShowSwitchAccountModal(true)}
-            />
-            <ActionButton
               title="Alterar senha"
               icon={KeyRound}
               variant="outline"
@@ -365,21 +338,7 @@ export default function ProfileVetScreen() {
         confirmLabel="Sair"
         confirmVariant="default"
         onCancel={() => setShowLogoutModal(false)}
-        onConfirm={() => {
-          handleLogout();
-        }}
-      />
-      <ConfirmationModal
-        visible={showSwitchAccountModal}
-        title="Trocar tipo de conta"
-        description="Você vai escolher entre tutor e veterinário. Isso altera o modo de uso do app."
-        confirmLabel="Continuar"
-        confirmVariant="default"
-        onCancel={() => setShowSwitchAccountModal(false)}
-        onConfirm={() => {
-          setShowSwitchAccountModal(false);
-          router.push("/choose-profile");
-        }}
+        onConfirm={() => void handleLogout()}
       />
     </>
   );

@@ -151,7 +151,13 @@ export default function TabLayout() {
       <Tabs.Screen name="tutor/pets/[petId]/diary/pet-diary" options={{ href: null }} />
       */}
 
-      <Tabs.Screen name="vet/patients/[petId]" options={{ href: null }} />
+      <Tabs.Screen
+        name="vet/patients/[petId]"
+        options={{
+          tabBarItemStyle: { display: "none" },
+          title: "Paciente",
+        }}
+      />
       
       {/*
 

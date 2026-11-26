@@ -127,19 +127,51 @@ sequenceDiagram
 
 _(Esta seção atende diretamente à rubrica **H38c**)_
 
-[Explique a abordagem de testes focados na usabilidade móvel. Se houveram testes automatizados de componentes ou testes dinâmicos de renderização física, detalhe localmente.]
+A suíte automatizada usa Jest com `jest-expo` e React Native Testing Library (RNTL) para validar renderização, ações e regras de negócio das telas clínicas. As APIs, o seletor de arquivos e a navegação são simulados para tornar os casos determinísticos e independentes de backend.
+
+Os testes automatizados não substituem a avaliação manual de usabilidade em aparelho/emulador. Registre separadamente nessa etapa eventuais evidências de execução física e observações táteis.
 
 ## 4.1. Suíte de Testes Mobile
 
-- **Ferramenta de Teste Utilizada**: (Ex: `Jest`, `React Native Testing Library`, `Maestro`, `Appium`).
-- **Comando de Execução**: `npm run test` ou correspondente.
+- **Ferramentas**: Jest, `jest-expo` e React Native Testing Library (RNTL).
+- **Execução local com relatório e cobertura**: na pasta `src/mobile/`, execute `npm ci` e `npm run test:ci`.
+- **Docker Compose**: na raiz do repositório, execute `docker compose run --build --rm mobile-tests`.
+- **Pipeline**: [GitHub Actions](../.github/workflows/mobile-tests.yml) executa somente a suíte do projeto mobile em push e pull request que alterem `src/mobile/`. O artefato `mobile-test-evidence-*` contém o relatório, JSON do Jest e arquivos de cobertura; fica disponível na execução por 30 dias.
+- **Evidências locais**: os arquivos são gerados em `src/mobile/reports/`, incluindo `mobile-test-evidence.md`, `jest-results.json` e `coverage/`.
+- **Rastreabilidade por funcionalidade**: os testes de interface estão separados em `src/mobile/__tests__/consultas.test.tsx`, `documentos.test.tsx`, `vacinas.test.tsx` e `pets.test.tsx`; os mocks comuns ficam em `src/mobile/test-utils/clinicalTestSetup.ts` e `src/mobile/test-utils/petTestSetup.ts`.
 
 ### Tabela de Cobertura de Testes Mobile:
 
-| Tela / Módulo Móvel       | Tipo de Teste (Unitário/Instumentado) | Comportamento Validado                             | Status da Suíte |
-| :------------------------ | :------------------------------------ | :------------------------------------------------- | :-------------: |
-| **Sincronizador Offline** | Unitário                              | Gravação em cache local e leitura com dados mocado |    ✔️ Passou    |
-| **Tela de Login**         | Automatizado de Componente            | Renderização de inputs na tela e clique do botão   |    ✔️ Passou    |
+| Tela / Módulo Móvel | Tipo de Teste (Unitário/Instrumentado) | Comportamento Validado | Status da Suíte |
+| :--- | :--- | :--- | :---: |
+| **Consultas clínicas** | Componente (RNTL) | Exibição por perfil, aceite pelo veterinário, criação e validação de campos obrigatórios | ✔️ 4 casos |
+| **Documentos clínicos** | Componente (RNTL) | Abertura de arquivo, permissão de exclusão, upload e salvamento por URL vinculado à consulta | ✔️ 3 casos |
+| **Vacinas** | Componente (RNTL) | Confirmação pelo veterinário, registro histórico pelo tutor e validação de datas | ✔️ 4 casos |
+| **Pet API** | Unitário | CRUD HTTP (`list/get/create/update/delete/upload`), encoding do id, falhas de rede e tradução de erros | ✔️ `lib/petApi.test.ts` |
+| **Listagem de pets** | Unitário | Mapeamento de `PetDto` para a lista do tutor, campos opcionais, ordenação e lista vazia | ✔️ `lib/tutorHomeData.pets.test.ts` |
+| **Formulário de pet** | Unitário | Parse de peso/data, campos do formulário e ações (cancelar, enviar, desabilitado, busy/upload) | ✔️ `petFormParse`, `pet-form-fields`, `pet-form-actions` |
+| **CRUD tutor (pets)** | Componente (RNTL) | Listar, criar, editar, ler perfil e excluir com confirmação | ✔️ `__tests__/pets.test.tsx` |
+
+O comando `npm run test:ci` produz o relatório Markdown com o resultado real de cada caso, metadados de execução e cobertura. Em CI, o mesmo conteúdo é anexado à execução como artefato para download. O relatório deve ser guardado junto à entrega da etapa quando for necessário preservar evidências além do prazo de retenção do GitHub Actions.
+
+## 4.2. Roteiro de validação manual de usabilidade
+
+Os testes RNTL exercitam as telas com mocks; não comprovam interação tátil nem execução em dispositivo. Execute o roteiro em aparelho ou emulador e preencha os resultados antes de entregar a etapa.
+
+| Cenário | Passos | Resultado esperado | Registro da execução |
+| :--- | :--- | :--- | :--- |
+| Consultas | Abrir um pet, entrar em Consultas e verificar a tela com perfil tutor e veterinário; como veterinário, aceitar uma solicitação. | A lista carrega e as ações disponíveis correspondem ao perfil; o status é atualizado após aceitar. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
+| Documentos | Abrir Documentos, enviar um PDF/imagem, vinculá-lo a uma consulta e abrir o arquivo salvo. | Upload e vínculo aparecem corretamente; o arquivo abre e as opções respeitam a autoria. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
+| Vacinas | Abrir Vacinas; como tutor, registrar vacina aplicada anteriormente; como veterinário, confirmar uma vacina agendada. | O registro histórico é salvo; a confirmação atualiza o status e as ações disponíveis. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
+
+Para cada execução, registre também versão/commit do app e descreva qualquer falha observada. Não inclua dados pessoais nas capturas.
+
+### Referências da implementação
+
+- [Jest CLI: opções `--json`, `--outputFile` e cobertura](https://jestjs.io/docs/cli)
+- [Jest: relatórios de cobertura](https://jestjs.io/docs/configuration#coveragereporters-arraystring)
+- [GitHub Actions: upload-artifact](https://github.com/actions/upload-artifact)
+- [Docker Compose: perfis para serviços opcionais](https://docs.docker.com/compose/how-tos/profiles/)
 
 ---
 

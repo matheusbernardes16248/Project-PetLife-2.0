@@ -108,6 +108,40 @@ describe("petApi", () => {
       expect.objectContaining({ timeout: 30000 }),
     );
   });
+
+  it("codifica o id nas rotas de get, update, delete e foto", async () => {
+    mockedApi.get.mockResolvedValue({ data: samplePet } as AxiosResponse);
+    mockedApi.put.mockResolvedValue({ data: samplePet } as AxiosResponse);
+    mockedApi.delete.mockResolvedValue({} as AxiosResponse);
+    mockedApi.post.mockResolvedValue({ data: samplePet } as AxiosResponse);
+
+    await getPet("pet/1");
+    await updatePet("pet/1", { nome: "Lulu", especie: "Gato" });
+    await deletePet("pet/1");
+    await uploadPetPhoto("pet/1", "file://pet.jpg");
+
+    expect(mockedApi.get).toHaveBeenCalledWith("/api/pets/pet%2F1");
+    expect(mockedApi.put).toHaveBeenCalledWith(
+      "/api/pets/pet%2F1",
+      expect.any(Object),
+    );
+    expect(mockedApi.delete).toHaveBeenCalledWith("/api/pets/pet%2F1");
+    expect(mockedApi.post).toHaveBeenCalledWith(
+      "/api/pets/pet%2F1/photo",
+      expect.any(FormData),
+      expect.any(Object),
+    );
+  });
+
+  it("propaga falha de listagem e criação", async () => {
+    mockedApi.get.mockRejectedValue(new Error("rede indisponível"));
+    mockedApi.post.mockRejectedValue(new Error("rede indisponível"));
+
+    await expect(listPets()).rejects.toThrow("rede indisponível");
+    await expect(
+      createPet({ nome: "Lulu", especie: "Gato" }),
+    ).rejects.toThrow("rede indisponível");
+  });
 });
 
 describe("petApi error helpers", () => {
@@ -146,5 +180,11 @@ describe("petApi error helpers", () => {
     expect(getPetApiErrorMessage({}, "Não foi possível salvar.")).toBe(
       "Não foi possível salvar.",
     );
+  });
+
+  it("usa a mensagem de Error quando nao e Axios", () => {
+    expect(
+      getPetApiErrorMessage(new Error("rede indisponível"), "fallback"),
+    ).toBe("rede indisponível");
   });
 });

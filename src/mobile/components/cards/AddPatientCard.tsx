@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Alert,
   StyleSheet,
   Text,
   TextInput,
@@ -12,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Colors, Radius, Shadows, Spacing, Typography } from '@/constants/theme';
 import { FontFamily } from '@/constants/theme';
+import { api } from '@/lib/api';
 
 type AddPatientCardProps = {
   code: string;
@@ -28,50 +30,82 @@ export function AddPatientCard({
   onValidateCode,
   onOpenScanner,
 }: AddPatientCardProps) {
+  const [validating, setValidating] = React.useState(false);
+  const isLoading = loading || validating;
+
+  async function handleValidateCode() {
+    const normalizedCode = code.trim();
+    if (!normalizedCode) {
+      Alert.alert('Código obrigatório', 'Digite o código gerado pelo tutor.');
+      return;
+    }
+    if (isLoading) return;
+
+    try {
+      setValidating(true);
+      await api.post('/api/shares/redeemsharecode', normalizedCode);
+      onValidateCode();
+    } catch (error) {
+      const status = error && typeof error === 'object' && 'response' in error
+        ? (error as { response?: { status?: number } }).response?.status
+        : undefined;
+
+      Alert.alert(
+        'Erro',
+        status === 404
+          ? 'Código inválido ou expirado.'
+          : 'Não foi possível validar o código.',
+      );
+    } finally {
+      setValidating(false);
+    }
+  }
+
   return (
     <Card style={styles.card}>
       <View style={styles.content}>
 
-          <QrCodeIcon />
+          {/* <QrCodeIcon /> */}
 
 
         <Text style={styles.cardTitle}>Adicionar paciente</Text>
 
         <Text style={styles.cardDescription}>
-          Digite ou leia o código QR gerado pelo tutor para vincular o pet à sua
-          lista de pacientes
+          {/* Digite ou leia o código QR gerado pelo tutor para vincular o pet à sua
+          lista de pacientes */}
+          Digite o código gerado pelo tutor para vincular o pet à sua lista de pacientes
         </Text>
 
         <TextInput
           value={code}
-          onChangeText={(value) => onChangeCode(value.toUpperCase())}
-          placeholder="PET-8F3K2"
+          onChangeText={(value) => onChangeCode(value)}
+          placeholder="Digite o código do tutor"
           placeholderTextColor={Colors.textMuted}
-          autoCapitalize="characters"
           autoCorrect={false}
-          editable={!loading}
+          editable={!isLoading}
           style={styles.input}
         />
 
         <Button
-          title={loading ? 'Validando...' : 'Validar código'}
-          onPress={onValidateCode}
+          title={isLoading ? 'Validando...' : 'Validar código'}
+          onPress={handleValidateCode}
+          disabled={isLoading}
           variant="info"
           size="default"
         />
 
-        {loading ? (
+        {isLoading ? (
           <ActivityIndicator color={Colors.info} style={styles.loading} />
         ) : null}
 
-       <View style={styles.secondaryButtonSpacing}>
+       {/* <View style={styles.secondaryButtonSpacing}>
           <Button
             title="Ler QR Code"
             onPress={onOpenScanner}
             variant="outline"
             size="default"
           />
-        </View>
+        </View> */}
 
       </View>
     </Card>

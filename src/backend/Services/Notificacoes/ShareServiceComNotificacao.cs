@@ -42,7 +42,7 @@ namespace PetLife.Api.Services
             return share;
         }
 
-        public async Task<bool> DeleteShareAsync(string id)
+        public async Task<bool> DeleteShareAsync(string id, string userId)
         {
             // Guarda os dados antes, porque depois de apagar não dá mais para saber quem avisar.
             var share = await _context.Shares.FirstOrDefaultAsync(s => s.Id == id);
@@ -50,7 +50,7 @@ namespace PetLife.Api.Services
             var tutorId = share?.TutorId;
             var petId = share?.PetId;
 
-            var removido = await _original.DeleteShareAsync(id);
+            var removido = await _original.DeleteShareAsync(id, userId);
             if (!removido || petId == null) return removido;
 
             var tutor = await NotificacaoHelper.NomeDoUsuarioAsync(_context, tutorId, "O tutor");

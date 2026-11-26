@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useCallback, useContext } from "react";
+import { useState, useCallback, useContext, useEffect } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -18,37 +18,48 @@ import { Button } from '@/components/ui/button';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { FontFamily } from '@/constants/theme'
 import { useFocusEffect } from 'expo-router';
-import { UserContext } from '@/contexts/userContext';
+import { useAuth } from '@/contexts/authContext';
+import { api } from "@/lib/api";
 import {
   createSharing,
   deleteSharing,
   getPetsByTutor,
   getSharingByPetAndVet,
+  getSharedVetProfiles,
   getSharingsByTutor,
-  getVeterinarians,
   type PetRecord,
   type SharingRecord,
 } from "@/lib/sharingApi";
 import { NotificationsContext } from "@/contexts/notificationsContext";
-import { LinearGradient } from 'expo-linear-gradient';
 
 type Veterinarian = {
   id: string;
   name: string;
-  clinic: string;
   photo?: ImageSourcePropType;
-  hasAccess: boolean;
-  sharedPetsCount: number;
   crmv?: string;
   email?: string;
-  phone?: string;
+  telefone?: string;
+  hasAccess: boolean;
+  sharedPetsCount: number;
+};
+
+type VeterinarianResponse = {
+  id: string;
+  name: string;
+  crmv?: string | null;
+  email?: string | null;
+  telefone?: string | null;
+  phoneNumber?: string | null;
+  imagem?: string | null;
 };
 
 export default function SearchScreen() {
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
   const { setNotifications } = useContext(NotificationsContext);
+  const userId = user?.id;
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const [veterinarians, setVeterinarians] = useState<Veterinarian[]>([]);
   const [pets, setPets] = useState<PetRecord[]>([]);
   const [sharings, setSharings] = useState<SharingRecord[]>([]);
@@ -59,68 +70,71 @@ export default function SearchScreen() {
   const [selectedVetDetails, setSelectedVetDetails] = useState<Veterinarian | null>(null);
   const [busyPetId, setBusyPetId] = useState<string | null>(null);
 
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 300);
+
+    return () => clearTimeout(timeout);
+  }, [searchQuery]);
+
   const loadData = useCallback(async () => {
-    if (!user?.id) return;
+    if (!userId) return;
 
     try {
-      const [vetsData, petsData, sharingsData] = await Promise.all([
-        getVeterinarians(),
-        getPetsByTutor(String(user.id)),
-        getSharingsByTutor(String(user.id)),
+      setLoading(true);
+      const [vetsResponse, petsData, sharingsData, sharedProfiles] = await Promise.all([
+        api.get<VeterinarianResponse[]>("/api/users/vets", {
+          params: { search: debouncedSearchQuery.trim() },
+        }),
+        getPetsByTutor(String(userId)),
+        getSharingsByTutor(),
+        getSharedVetProfiles(),
       ]);
 
       setPets(petsData);
       setSharings(sharingsData);
 
-       const mapped = (Array.isArray(vetsData) ? vetsData : [])
-      .map((vet) => {
-
-    const sharingsWithVet = (Array.isArray(sharingsData) ? sharingsData : []).filter(
-            (sharing) => String(sharing.veterinario_id) === String(vet.id),
+      const mapped = (Array.isArray(vetsResponse.data) ? vetsResponse.data : []).map(
+        (vet) => {
+          const sharingsWithVet = sharingsData.filter(
+            (sharing) => String(sharing.vet_id) === String(vet.id),
           );
 
           const crmv = vet.crmv ? String(vet.crmv) : undefined;
+          const sharedPetsCount = sharingsWithVet.length;
 
           return {
             id: String(vet.id),
-            name: String(vet.nome ?? vet.name ?? 'Veterinário'),
-            clinic: crmv ? `CRMV: ${crmv}` : 'CRMV não informado',
-            hasAccess: sharingsWithVet.length > 0,
-            sharedPetsCount: sharingsWithVet.length,
+            name: String(vet.name ?? 'Veterinário'),
             crmv,
             email: vet.email ? String(vet.email) : undefined,
-            phone: vet.telefone ? String(vet.telefone) : undefined,
+            telefone: vet.telefone
+              ? String(vet.telefone)
+              : vet.phoneNumber
+                ? String(vet.phoneNumber)
+                : undefined,
+            photo: vet.imagem ? { uri: String(vet.imagem) } : undefined,
+            hasAccess: sharedPetsCount > 0,
+            sharedPetsCount,
           };
-        })
+        },
+      );
 
-    setVeterinarians(mapped);
-
-  } catch (error) {
-    console.error('Erro ao carregar veterinários:', error);
-    Alert.alert('Erro', 'Não foi possível carregar os veterinários.');
-  }  finally {
+      setVeterinarians(mapped);
+    } catch (error) {
+      console.error('Erro ao carregar veterinários:', error);
+      Alert.alert('Erro', 'Não foi possível carregar os veterinários.');
+    } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [userId, debouncedSearchQuery]);
 
   useFocusEffect(
     useCallback(() => {
       void loadData();
     }, [loadData]),
   );
-
-  const filteredVets = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-
-    if (!query) return veterinarians;
-
-    return veterinarians.filter(
-      (vet) =>
-        vet.name.toLowerCase().includes(query) ||
-        vet.crmv?.toLowerCase().includes(query) ||
-        vet.email?.toLowerCase().includes(query)
-    );
-  }, [searchQuery, veterinarians]);
 
   const openPetSelectionModal = (vet: Veterinarian) => {
     setSelectedVet(vet);
@@ -145,15 +159,8 @@ export default function SearchScreen() {
       );
 
       if (existingSharing) {
-        await deleteSharing(
-          String(existingSharing.id),
-          selectedVet.name,
-          selectedVet.id,
-          pet.nome,
-          user.id,
-        ).then(() => {
-          setNotifications((prev) => prev + 1);
-        });
+        await deleteSharing(String(existingSharing.id));
+        setNotifications((prev) => prev + 1);
 
         Alert.alert(
           "Sucesso",
@@ -161,14 +168,10 @@ export default function SearchScreen() {
         );
       } else {
         await createSharing({
-          vet_name: selectedVet.name,
-          pet_name: pet.nome,
           pet_id: String(pet.id),
-          tutor_id: String(user.id),
-          veterinario_id: String(selectedVet.id),
-        }).then(() => {
-          setNotifications((prev) => prev + 1);
+          vet_id: String(selectedVet.id),
         });
+        setNotifications((prev) => prev + 1);
 
         Alert.alert(
           "Sucesso",
@@ -190,7 +193,7 @@ export default function SearchScreen() {
     return sharings.find(
       (sharing) =>
         String(sharing.pet_id) === String(petId) &&
-        String(sharing.veterinario_id) === String(vetId),
+        String(sharing.vet_id) === String(vetId),
     );
   };
 
@@ -218,7 +221,7 @@ export default function SearchScreen() {
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="Buscar por nome, CRMV ou e-mail..."
+              placeholder="Buscar por nome, CRMV ou endereço..."
               placeholderTextColor="#9CA3AF"
               style={styles.searchInput}
             />
@@ -226,16 +229,16 @@ export default function SearchScreen() {
 
           <View>
             <Text style={styles.resultsTitle}>
-              {filteredVets.length} veterinários encontrados
+              {veterinarians.length} veterinários encontrados
             </Text>
             {loading && <Text>...</Text>}
-            {filteredVets.length > 0 ? (
+            {veterinarians.length > 0 ? (
               <View>
-                {filteredVets.map((vet) => (
+                {veterinarians.map((vet) => (
                   <VetCard
                     key={vet.id}
                     name={vet.name}
-                    clinic={vet.clinic}
+                    crmv={vet.crmv ?? 'CRMV não informado'}
                     avatar={vet.photo ?? require('../../assets/images/profile-photo.jpg')}
                     hasAccess={vet.hasAccess}
                     statusText={vet.hasAccess ? 'Ativo' : 'Selecionar pet'}
@@ -288,16 +291,6 @@ export default function SearchScreen() {
               </Text>
             </View>
           </View>
-
-          <View style={styles.detailSection}>
-            <Text style={styles.detailLabel}>Status</Text>
-            <Text style={styles.detailValue}>
-              {selectedVetDetails.hasAccess
-                ? `${selectedVetDetails.sharedPetsCount} pet${selectedVetDetails.sharedPetsCount === 1 ? '' : 's'} compartilhado${selectedVetDetails.sharedPetsCount === 1 ? '' : 's'}`
-                : 'Nenhum pet compartilhado'}
-            </Text>
-          </View>
-
             <View style={styles.detailSection}>
             <Text style={styles.detailLabel}>E-mail</Text>
             <Text style={styles.detailValue}>
@@ -308,7 +301,7 @@ export default function SearchScreen() {
           <View style={styles.detailSection}>
             <Text style={styles.detailLabel}>Telefone</Text>
             <Text style={styles.detailValue}>
-              {selectedVetDetails.phone ?? 'Telefone não informado'}
+              {selectedVetDetails.telefone ?? 'Telefone não informado'}
             </Text>
           </View>
 

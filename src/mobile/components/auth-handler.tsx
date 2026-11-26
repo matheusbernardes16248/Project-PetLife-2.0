@@ -1,17 +1,8 @@
 import { useAuth } from "@/contexts/authContext";
-import { api, readAccessToken } from "@/lib/api";
+import { api } from "@/lib/api";
 import { getToken, type AuthUser } from "@/lib/authStorage";
-import {
-  homePathForRole,
-  isPublicAuthPath,
-  isTutor,
-  isTutorAreaPath,
-  isVeterinario,
-  isVetAreaPath,
-} from "@/lib/userRole";
-import { isAxiosError } from "axios";
-import { usePathname, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import Logo from "./ui/logo";
 
@@ -21,9 +12,6 @@ interface AuthHandlerProps {
 
 const AuthHandler = ({ children }: AuthHandlerProps) => {
   const router = useRouter();
-  const pathname = usePathname();
-  const pathnameRef = useRef(pathname);
-  pathnameRef.current = pathname;
   const [loading, setLoading] = useState<boolean>(true);
   const { signIn } = useAuth();
 
@@ -43,40 +31,22 @@ const AuthHandler = ({ children }: AuthHandlerProps) => {
         }
 
         const user = response.data;
-        await signIn(readAccessToken(response.headers) ?? token, user);
+        await signIn(token, user);
         if (!active) {
           return;
         }
 
-        const currentPath = pathnameRef.current || "/";
-        if (user.hasSelectedRole === false || (!isTutor(user.role) && !isVeterinario(user.role))) {
-          const stayingOnVetOnboarding =
-            currentPath === "/onboarding/vet/complete-profile";
-          if (currentPath !== "/choose-profile" && !stayingOnVetOnboarding) {
-            router.replace("/choose-profile");
-          }
-          return;
-        }
-
-        const home = homePathForRole(user.role);
-        if (isPublicAuthPath(currentPath)) {
-          router.replace(home);
-          return;
-        }
-
-        if (isVeterinario(user.role) && isTutorAreaPath(currentPath)) {
-          router.replace("/vet");
-          return;
-        }
-
-        if (isTutor(user.role) && isVetAreaPath(currentPath)) {
+        if (user.hasSelectedRole === false) {
+          router.replace("/choose-profile");
+        } else if (user.role === "Tutor") {
           router.replace("/tutor");
+        } else if (user.role === "Veterinário") {
+          router.replace("/vet");
         }
       } catch (error) {
         console.error("Não foi possível restaurar a sessão do usuário.", error);
         if (active) {
-          const status = isAxiosError(error) ? error.response?.status : undefined;
-          router.replace(status === 401 ? "/login" : "/");
+          router.replace("/");
         }
       } finally {
         if (active) {

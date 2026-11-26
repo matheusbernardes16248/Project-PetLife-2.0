@@ -44,12 +44,15 @@ export function PetQuickActions({ items }: PetQuickActionsProps) {
 const styles = StyleSheet.create({
   quickRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 12,
     paddingBottom: 4,
     marginBottom: 20,
   },
   quickCard: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '28%',
+    maxWidth: '31%',
     minWidth: 0,
     backgroundColor: '#fff',
     borderRadius: 16,
