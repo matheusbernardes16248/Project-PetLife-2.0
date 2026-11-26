@@ -2,7 +2,7 @@ import { HapticTab } from '@/components/haptic-tab';
 import { Colors, FontFamily } from '@/constants/theme';
 import { useAuth } from '@/contexts/authContext';
 import { isTutor, isVeterinario } from '@/lib/userRole';
-import { Tabs, usePathname } from "expo-router";
+import { Redirect, Tabs, usePathname } from "expo-router";
 import { Calendar, Home, Search, User, Plus } from '@/lib/lucide';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,13 @@ export default function TabLayout() {
   // A aba Agenda fica laranja também na visão Mês e no formulário da agenda.
   const pathname = usePathname();
   const naAgenda = pathname.startsWith("/monthly-calendar") || pathname.startsWith("/add-evento");
+
+  // Ao sair da conta (ou sessão expirada) o usuário vira null e todas as abas do tutor
+  // e do vet somem. Sem isso, as abas pulavam para a primeira tela que sobrava
+  // (Adicionar Evento). Sem usuário, volta para a tela inicial.
+  if (!user) {
+    return <Redirect href="/" />;
+  }
 
   return (
     <Tabs
