@@ -1,6 +1,6 @@
 import {
   emptyVetHome,
-  mockRouter,
+  mockNavigation,
   resetVetHomeMocks,
 } from "../test-utils/homeTestSetup";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
@@ -21,7 +21,10 @@ describe("vet home", () => {
 
     await fireEvent.press(screen.getByLabelText("Abrir paciente Luna"));
 
-    expect(mockRouter.push).toHaveBeenCalledWith("/vet/patients/pet-1");
+    expect(mockNavigation.navigate).toHaveBeenCalledWith(
+      "vet/patients/[petId]",
+      { petId: "pet-1" },
+    );
   });
 
   it("mostra o estado vazio quando não há prontuário compartilhado", async () => {

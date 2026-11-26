@@ -54,8 +54,9 @@ export function useAbrirNotificacao() {
         navegacao.voltarParaInicio(true);
         break;
       case "paciente":
+        navegacao.abrirPaciente(destino.petId);
+        break;
       case "petDoTutor":
-        // Mesmo caminho que as telas iniciais usam para abrir um pet.
         router.push(caminhoDoDestino(destino));
         break;
     }

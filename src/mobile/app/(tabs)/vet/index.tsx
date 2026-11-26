@@ -4,9 +4,9 @@ import { ErrorRetry } from '@/components/state/error-retry';
 import { LoadingFullscreen } from '@/components/state/loading-fullscreen';
 import { Colors, FontFamily } from '@/constants/theme';
 import { useFocusedReload } from '@/hooks/use-focused-reload';
+import { useNavegacaoAgenda } from '@/hooks/useNavegacaoAgenda';
 import { fetchVetHomeData, type VetPatientRow } from '@/lib/vetHomeData';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
 import { AlertCircle, Search } from '@/lib/lucide';
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -21,7 +21,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from '@/contexts/authContext';
 
 export default function VetHomeScreen() {
-  const router = useRouter();
+  const navegacao = useNavegacaoAgenda();
   const { user } = useAuth();
 
   const [patients, setPatients] = useState<VetPatientRow[]>([]);
@@ -181,9 +181,7 @@ export default function VetHomeScreen() {
               weight={patient.weight}
               tutor={patient.tutor}
               image={patient.photo}
-              onPress={() =>
-                router.push(`/vet/patients/${encodeURIComponent(String(patient.id))}`)
-              }
+              onPress={() => navegacao.abrirPaciente(String(patient.id))}
             />
           ))}
       </ScrollView>

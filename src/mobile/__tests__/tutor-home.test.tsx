@@ -30,6 +30,18 @@ describe("tutor home", () => {
     expect(mockRouter.push).toHaveBeenCalledWith("/tutor/pets/pet-1");
   });
 
+  it("abre o perfil do pet na lista Meus Pets", async () => {
+    await render(<TutorHomeScreen />);
+    expect(await screen.findByText("Meus Pets")).toBeTruthy();
+
+    await fireEvent.press(screen.getAllByLabelText("Abrir perfil de Luna")[1]);
+
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: "/tutor/pets/[petId]",
+      params: { petId: "pet-1" },
+    });
+  });
+
   it("mostra o convite para cadastrar o primeiro pet", async () => {
     jest.mocked(fetchTutorHomeData).mockResolvedValue(emptyTutorHome);
 

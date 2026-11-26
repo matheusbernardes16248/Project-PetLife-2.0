@@ -6,6 +6,7 @@ import type { MyPetItem } from "@/data/pets";
 import type { VetPatientRow } from "@/lib/vetHomeData";
 
 export const mockRouter = { back: jest.fn(), push: jest.fn() };
+export const mockNavigation = { navigate: jest.fn() };
 
 const petImage = { uri: "https://files.example/luna.jpg" };
 
@@ -14,6 +15,7 @@ jest.mock("expo-router", () => {
   return {
     Stack: { Screen: () => null },
     useRouter: () => mockRouter,
+    useNavigation: () => mockNavigation,
     useLocalSearchParams: () => ({}),
     useFocusEffect: (callback: () => void | (() => void)) =>
       ReactModule.useEffect(callback, [callback]),

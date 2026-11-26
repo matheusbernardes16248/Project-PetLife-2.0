@@ -2,8 +2,9 @@
 //
 // Usa a navegação das próprias abas (useNavigation) em vez do router.push do
 // expo-router. Com o layout atual do app, o router.push para telas escondidas das
-// abas (Novo evento, Calendário mensal, Notificações) voltava para o Início; a
-// navegação das abas é o mesmo caminho que os botões Buscar e Perfil usam e funciona.
+// abas (Novo evento, Calendário mensal, Notificações, perfil do paciente) voltava
+// para o Início; a navegação das abas é o mesmo caminho que os botões Buscar e
+// Perfil usam e funciona.
 //
 // O useNavigation vem do expo-router (e não de @react-navigation/native): o
 // expo-router tem a própria cópia da navegação, e a outra apontava para um
@@ -26,6 +27,7 @@ const TELAS = {
   inicioTutor: "tutor",
   inicioVet: "vet/index",
   agendaVet: "vet/agenda",
+  paciente: "vet/patients/[petId]",
 } as const;
 
 export function useNavegacaoAgenda() {
@@ -57,6 +59,9 @@ export function useNavegacaoAgenda() {
      */
     abrirAgendaDoVet(itemId?: string) {
       navigation.navigate(TELAS.agendaVet, { abrir: itemId, pedido: String(Date.now()) });
+    },
+    abrirPaciente(petId: string) {
+      navigation.navigate(TELAS.paciente, { petId });
     },
     voltarParaInicio(ehVeterinario: boolean) {
       navigation.navigate(ehVeterinario ? TELAS.inicioVet : TELAS.inicioTutor);
