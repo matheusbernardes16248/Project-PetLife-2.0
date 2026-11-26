@@ -1,9 +1,8 @@
-import React, { useCallback, useState, useContext } from "react";
-import { UserContext } from "@/contexts/userContext";
+import React, { useCallback, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from "expo-router";
-import { ArrowLeft, Plus, BookOpen } from "@/lib/lucide";
-import { EyeIcon, PencilIcon, TrashIcon } from "@/components/icons/index";
+import { ArrowLeft, BookOpen } from "@/lib/lucide";
+import { EyeIcon } from "@/components/icons/index";
 import {
   View,
   Text,
@@ -27,7 +26,7 @@ import {
 } from "@/constants/theme";
 import {
   getDiaryByPet,
-  deleteDiaryEntry,
+  getDiaryApiErrorMessage,
   type DiaryEntry,
 } from "@/lib/petDiaryApi";
 import { getPetById } from "@/lib/clinicalHistoryApi";
@@ -35,36 +34,11 @@ import { getPetById } from "@/lib/clinicalHistoryApi";
 export default function PatientDiaryScreen() {
   const { petId } = useLocalSearchParams<{ petId: string }>();
   const router = useRouter();
-  const { user } = useContext(UserContext);
 
   const [petName, setPetName] = useState("Pet");
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedEntry, setSelectedEntry] = useState<DiaryEntry | null>(null);
-
-  const handleDelete = (entry: DiaryEntry) => {
-    Alert.alert(
-      "Excluir registro",
-      "Deseja realmente excluir este registro do diário?",
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Excluir",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await deleteDiaryEntry(String(entry.id));
-              setEntries((prev) => prev.filter((item) => item.id !== entry.id));
-              Alert.alert("Sucesso", "Registro excluído com sucesso.");
-            } catch (error) {
-              console.error("Erro ao excluir registro:", error);
-              Alert.alert("Erro", "Não foi possível excluir o registro.");
-            }
-          },
-        },
-      ],
-    );
-  };
 
   useFocusEffect(
     useCallback(() => {
@@ -95,9 +69,10 @@ export default function PatientDiaryScreen() {
           console.error("Erro ao carregar diário:", error);
           Alert.alert(
             "Erro",
-            error instanceof Error
-              ? error.message
-              : "Não foi possível carregar o diário.",
+            getDiaryApiErrorMessage(
+              error,
+              "Não foi possível carregar o diário.",
+            ),
           );
         } finally {
           setLoading(false);
@@ -132,21 +107,6 @@ export default function PatientDiaryScreen() {
                 leftIcon={<ArrowLeft size={18} color={Colors.white} />}
                 fullWidth={false}
               />
-
-              <Button
-                title="Adicionar"
-                onPress={() =>
-                  router.push({
-                    pathname:
-                      "/vet/patients/[petId]/diary/add-patient-diary",
-                    params: { petId: String(petId) },
-                  })
-                }
-                variant="whiteOutline"
-                size="sm"
-                leftIcon={<Plus size={16} color={Colors.orangeMedium} />}
-                fullWidth={false}
-              />
             </View>
 
             <View style={styles.titleRow}>
@@ -175,10 +135,6 @@ export default function PatientDiaryScreen() {
               ) : (
                 entries.map((entry) => {
                   const authorLabel = getAuthorLabel(entry.perfil_autor);
-                  const canEditOrDelete =
-                    !!user?.id &&
-                    !!entry.usuario_id &&
-                    String(entry.usuario_id) === String(user.id);
 
                   return (
                     <View key={entry.id} style={styles.card}>
@@ -216,35 +172,11 @@ export default function PatientDiaryScreen() {
                         <Pressable
                           onPress={() => setSelectedEntry(entry)}
                           style={styles.actionBtn}
+                          accessibilityRole="button"
+                          accessibilityLabel="Ver detalhes do registro"
                         >
                           <EyeIcon size={18} color={Colors.textMuted} />
                         </Pressable>
-                        {canEditOrDelete && (
-                          <>
-                            <Pressable
-                              onPress={() =>
-                                router.push({
-                                  pathname:
-                                    "/vet/patients/[petId]/diary/add-patient-diary",
-                                  params: {
-                                    petId: String(petId),
-                                    entryId: String(entry.id),
-                                    mode: "edit",
-                                  },
-                                })
-                              }
-                              style={styles.actionBtn}
-                            >
-                              <PencilIcon size={18} color={Colors.info} />
-                            </Pressable>
-                            <Pressable
-                              onPress={() => handleDelete(entry)}
-                              style={styles.actionBtn}
-                            >
-                              <TrashIcon size={18} color={Colors.danger} />
-                            </Pressable>
-                          </>
-                        )}
                       </View>
                     </View>
                   );

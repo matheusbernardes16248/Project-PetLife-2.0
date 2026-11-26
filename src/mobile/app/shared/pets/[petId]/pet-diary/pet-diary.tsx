@@ -1,5 +1,4 @@
-import React, { useCallback, useState, useContext } from "react";
-import { UserContext } from "@/contexts/userContext";
+import React, { useCallback, useState } from "react";
 import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from "expo-router";
 import { ArrowLeft, Plus, BookOpen } from "@/lib/lucide";
 import { EyeIcon, PencilIcon, TrashIcon } from "@/components/icons/index";
@@ -28,6 +27,7 @@ import {
 import {
   getDiaryByPet,
   deleteDiaryEntry,
+  getDiaryApiErrorMessage,
   type DiaryEntry,
 } from "@/lib/petDiaryApi";
 import { getPetById } from "@/lib/clinicalHistoryApi";
@@ -35,7 +35,6 @@ import { getPetById } from "@/lib/clinicalHistoryApi";
 export default function PetDiary() {
   const { petId } = useLocalSearchParams<{ petId: string }>();
   const router = useRouter();
-  const { user } = useContext(UserContext);
 
   const [petName, setPetName] = useState("Pet");
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
@@ -58,7 +57,13 @@ export default function PetDiary() {
               Alert.alert("Sucesso", "Registro excluído com sucesso.");
             } catch (error) {
               console.error("Erro ao excluir registro:", error);
-              Alert.alert("Erro", "Não foi possível excluir o registro.");
+              Alert.alert(
+                "Erro",
+                getDiaryApiErrorMessage(
+                  error,
+                  "Não foi possível excluir o registro.",
+                ),
+              );
             }
           },
         },
@@ -95,9 +100,10 @@ export default function PetDiary() {
           console.error("Erro ao carregar diário:", error);
           Alert.alert(
             "Erro",
-            error instanceof Error
-              ? error.message
-              : "Não foi possível carregar o diário.",
+            getDiaryApiErrorMessage(
+              error,
+              "Não foi possível carregar o diário.",
+            ),
           );
         } finally {
           setLoading(false);
@@ -212,6 +218,8 @@ export default function PetDiary() {
                         <Pressable
                           onPress={() => setSelectedEntry(entry)}
                           style={styles.actionBtn}
+                          accessibilityRole="button"
+                          accessibilityLabel="Ver detalhes do registro"
                         >
                           <EyeIcon size={18} color={Colors.textMuted} />
                         </Pressable>
@@ -230,12 +238,16 @@ export default function PetDiary() {
                                 })
                               }
                               style={styles.actionBtn}
+                              accessibilityRole="button"
+                              accessibilityLabel="Editar registro"
                             >
                               <PencilIcon size={18} color={Colors.info} />
                             </Pressable>
                             <Pressable
                               onPress={() => handleDelete(entry)}
                               style={styles.actionBtn}
+                              accessibilityRole="button"
+                              accessibilityLabel="Excluir registro"
                             >
                               <TrashIcon size={18} color={Colors.danger} />
                             </Pressable>

@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
-import { UserContext } from "@/contexts/userContext";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -27,6 +26,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   createDiaryEntry,
   getDiaryEntryById,
+  getDiaryApiErrorMessage,
   updateDiaryEntry,
 } from "@/lib/petDiaryApi";
 import { getPetById } from "@/lib/clinicalHistoryApi";
@@ -38,7 +38,6 @@ export default function AddDiaryScreen() {
     mode?: "create" | "edit";
   }>();
   const router = useRouter();
-  const { user } = useContext(UserContext);
 
   const isEditMode = mode === "edit" && !!entryId;
 
@@ -78,10 +77,13 @@ export default function AddDiaryScreen() {
         setTags(Array.isArray(entry.tags) ? entry.tags : []);
         setDescription(entry.Registro ?? "");
         setSuspicion(entry.suspeita ?? "");
-      } catch {
+      } catch (error) {
         Alert.alert(
           "Erro",
-          "Não foi possível carregar o registro para edição.",
+          getDiaryApiErrorMessage(
+            error,
+            "Não foi possível carregar o registro para edição.",
+          ),
         );
       }
     }
@@ -132,8 +134,6 @@ export default function AddDiaryScreen() {
       tags,
       Registro: description.trim(),
       suspeita: suspicion.trim() || undefined,
-      usuario_id: user?.id ? String(user.id) : undefined,
-      perfil_autor: "tutor" as const,
     };
 
     try {
@@ -151,8 +151,11 @@ export default function AddDiaryScreen() {
       Alert.alert("Sucesso", "Registro salvo com sucesso!", [
         { text: "OK", onPress: () => router.back() },
       ]);
-    } catch {
-      Alert.alert("Erro", "Não foi possível salvar o registro.");
+    } catch (error) {
+      Alert.alert(
+        "Erro",
+        getDiaryApiErrorMessage(error, "Não foi possível salvar o registro."),
+      );
     } finally {
       setSaving(false);
     }
