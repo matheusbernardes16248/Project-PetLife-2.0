@@ -666,6 +666,93 @@ xychart-beta
 2. **Conformidade Regulatória CFMV (KPI-03)**: O índice de 98,8% (próximo à meta de 100%) demonstra que o módulo web de consultas reduz a fricção burocrática para veterinários ao pré-preencher evoluções clínicas anteriores e exigir a assinatura digital antes da emissão definitiva da via do tutor.
 3. **Interoperabilidade em Urgências (KPI-04)**: O tempo de resposta de 1,8 segundos comprova a eficácia da arquitetura distribuída com API REST desacoplada em .NET e banco de dados NoSQL MongoDB Atlas, permitindo o resgate instantâneo de históricos médicos completos sem gargalos técnicos.
 
+### 1.5.5. Indicadores de Desempenho do Aplicativo Mobile
+
+O aplicativo mobile (Expo / React Native) é o principal canal de uso cotidiano do tutor: check-in de doses, alertas de vacina, diário de sintomas, upload de fotos e geração de códigos de compartilhamento. Por isso, além dos KPIs de negócio acima, foram definidos **7 indicadores específicos do mobile (KPI-M01 a KPI-M07)**, que medem adoção, uso das funcionalidades nativas, desempenho percebido, estabilidade e acessibilidade em telas de toque. Eles se conectam aos requisitos **RNF-01**, **RNF-02** e **RNF-04**.
+
+#### 1.5.5.1. Tabela de Indicadores Mobile
+
+| ID | Nome do Indicador | Processo Associado | Objetivo Estratégico | Fórmula de Cálculo | Fonte de Dados / Coleta | Periodicidade | Meta | Polaridade | Responsável |
+| :---: | :--- | :---: | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
+| **KPI-M01** | **Taxa de Adoção do Aplicativo Mobile (TAM)** | PRO-02, PRO-03 e PRO-04 | Garantir que o tutor utilize o app como canal principal de acompanhamento do pet | $\left( \frac{\text{Tutores Ativos com Sessão no App no Mês}}{\text{Total de Tutores Ativos (Web + Mobile)}} \right) \times 100$ | Logs de autenticação (JWT) com identificação de plataforma | Mensal | **≥ 70%** | Melhor quanto maior (▲) | Time de Produto |
+| **KPI-M02** | **Taxa de Conclusão de Check-in de Dose pelo App (TCD)** | PRO-03 | Medir a eficácia do fluxo mobile de confirmação de doses prescritas | $\left( \frac{\text{Check-ins de Dose Concluídos pelo App}}{\text{Check-ins de Dose Iniciados no App}} \right) \times 100$ | Telemetria de eventos do Módulo de Tratamentos | Mensal | **≥ 95%** | Melhor quanto maior (▲) | Time de Produto e UX |
+| **KPI-M03** | **Taxa de Leitura de Notificações e Lembretes (TLN)** | PRO-02 e PRO-03 | Avaliar se alertas de vacina, tratamento e compartilhamento geram ação do tutor | $\left( \frac{\text{Notificações Abertas em até 1h}}{\text{Total de Notificações Enviadas}} \right) \times 100$ | Módulo de Notificações (lidas/não lidas) e polling do app | Mensal | **≥ 50%** | Melhor quanto maior (▲) | Time de Sucesso do Tutor / UX |
+| **KPI-M04** | **Tempo Médio de Carregamento de Telas Clínicas (TCT-M)** | PRO-01 a PRO-05 | Garantir fluidez na navegação do prontuário em redes móveis, conforme RNF-04 | $\frac{\sum \text{Tempo de Carga das Telas (s)}}{\text{Total de Aberturas de Tela}}$ | Telemetria do app (tempo de render + resposta da API REST) | Mensal | **≤ 3 s** | Melhor quanto menor (▼) | Time de Engenharia Mobile |
+| **KPI-M05** | **Taxa de Sessões Livres de Falhas (TSLF)** | Transversal | Assegurar estabilidade do aplicativo em Android e iOS | $\left( \frac{\text{Sessões sem Crash ou Erro Fatal}}{\text{Total de Sessões}} \right) \times 100$ | Ferramenta de crash reporting (ex: Sentry / Expo) | Semanal | **≥ 99,5%** | Melhor quanto maior (▲) | Time de Engenharia Mobile |
+| **KPI-M06** | **Taxa de Sucesso de Sincronização e Upload (TSSU)** | PRO-04 e PRO-01 | Medir a confiabilidade do envio de registros, fotos e documentos (Cloudinary) em conexões instáveis | $\left( \frac{\text{Requisições de Escrita e Uploads Concluídos}}{\text{Total de Requisições de Escrita e Uploads Disparados}} \right) \times 100$ | Logs da API REST e fila de requisições do app | Mensal | **≥ 97%** | Melhor quanto maior (▲) | Time de Engenharia de Software |
+| **KPI-M07** | **Taxa de Uso do Diário Registrado pelo Mobile (TDM)** | PRO-04 | Verificar que o registro de sintomas ocorre no momento da observação, via celular | $\left( \frac{\text{Registros de Diário Criados pelo App}}{\text{Total de Registros de Diário}} \right) \times 100$ | Módulo Diário do Pet (campo de origem do registro) | Mensal | **≥ 75%** | Melhor quanto maior (▲) | Time de Sucesso do Tutor / UX |
+
+#### 1.5.5.2. Painel de Metas dos Indicadores Mobile
+
+Os valores atuais serão preenchidos a partir da telemetria do aplicativo após a publicação das primeiras builds; até lá, o painel registra as metas e o status **A medir**.
+
+```mermaid
+flowchart LR
+    subgraph M1 ["KPI-M01: Adoção do App (TAM)"]
+        direction TB
+        m1_meta["Meta: >= 70%"]
+        m1_status["Status: A MEDIR ⚪"]
+        m1_meta --- m1_status
+    end
+
+    subgraph M2 ["KPI-M02: Conclusão de Check-in (TCD)"]
+        direction TB
+        m2_meta["Meta: >= 95%"]
+        m2_status["Status: A MEDIR ⚪"]
+        m2_meta --- m2_status
+    end
+
+    subgraph M3 ["KPI-M03: Leitura de Notificações (TLN)"]
+        direction TB
+        m3_meta["Meta: >= 50%"]
+        m3_status["Status: A MEDIR ⚪"]
+        m3_meta --- m3_status
+    end
+
+    subgraph M4 ["KPI-M04: Carga de Telas (TCT-M)"]
+        direction TB
+        m4_meta["Meta: <= 3.0 s"]
+        m4_status["Status: A MEDIR ⚪"]
+        m4_meta --- m4_status
+    end
+
+    subgraph M5 ["KPI-M05: Sessões sem Falhas (TSLF)"]
+        direction TB
+        m5_meta["Meta: >= 99.5%"]
+        m5_status["Status: A MEDIR ⚪"]
+        m5_meta --- m5_status
+    end
+
+    subgraph M6 ["KPI-M06: Sucesso de Sync/Upload (TSSU)"]
+        direction TB
+        m6_meta["Meta: >= 97%"]
+        m6_status["Status: A MEDIR ⚪"]
+        m6_meta --- m6_status
+    end
+
+    subgraph M7 ["KPI-M07: Diário via Mobile (TDM)"]
+        direction TB
+        m7_meta["Meta: >= 75%"]
+        m7_status["Status: A MEDIR ⚪"]
+        m7_meta --- m7_status
+    end
+```
+
+#### 1.5.5.3. Faixas de Status e Plano de Ação (Mobile)
+
+| Status | Critério (indicadores ▲) | Critério (indicadores ▼) | Ação esperada |
+| :---: | :--- | :--- | :--- |
+| 🟢 No alvo | Resultado ≥ meta | Resultado ≤ meta | Manter monitoramento regular |
+| 🟡 Atenção | Resultado entre 90% e 100% da meta | Resultado até 20% acima da meta | Investigar causa raiz e priorizar correção na próxima sprint |
+| 🔴 Crítico | Resultado < 90% da meta | Resultado > 20% acima da meta | Ação corretiva imediata (hotfix ou revisão de UX) |
+
+Ações previstas por indicador:
+
+1. **KPI-M01 / KPI-M07 (adoção e diário)**: se abaixo da meta, revisar o onboarding, reduzir o número de toques para criar um registro e reforçar o atalho do diário na tela inicial.
+2. **KPI-M02 / KPI-M03 (check-in e notificações)**: ajustar horários, frequência e texto dos lembretes, mantendo a vibração/háptico já implementado como reforço do alerta.
+3. **KPI-M04 (carga de telas)**: otimizar chamadas à API, usar paginação nas listagens e imagens otimizadas pelo Cloudinary.
+4. **KPI-M05 / KPI-M06 (estabilidade e sincronização)**: tratar crashes por prioridade de impacto e fortalecer a fila de requisições offline com novas tentativas automáticas.
+
 ---
 
 

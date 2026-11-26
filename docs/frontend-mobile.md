@@ -54,16 +54,54 @@ Abaixo detalhe como as interfaces visuais e os comportamentos nativos físicos f
 
 ## 2.1. Telas Desenvolvidas e Fluxos de Gestos
 
-Descreva as telas desenvolvidas e como o encadeamento de fluxo de gestos foi construído na prática.
+As telas desta seção cobrem a home do tutor, a home do veterinário, o CRUD de pets e o diário do pet. A navegação usa **Expo Router** (rotas por arquivo): abas em [`src/mobile/app/(tabs)/_layout.tsx`](../src/mobile/app/(tabs)/_layout.tsx) (Início, Buscar, Agenda e Perfil para o tutor; Início, Adicionar, Agenda e Perfil para o veterinário, conforme o papel em `user.role`), stacks em [`src/mobile/app/(tabs)/tutor/_layout.tsx`](../src/mobile/app/(tabs)/tutor/_layout.tsx) e [`src/mobile/app/(tabs)/vet/patients/[petId]/_layout.tsx`](../src/mobile/app/(tabs)/vet/patients/[petId]/_layout.tsx), e rotas compartilhadas em [`src/mobile/app/shared/pets/[petId]/`](../src/mobile/app/shared/pets/[petId]/). Sem sessão, o layout das abas redireciona para `/`.
 
-- **Página 1: Login / Autenticação Móvel**: [Explique o funcionamento da tela, indicando os campos de controle e o que ocorre quando há a submissão de dados.]
-- **Página 2: Visualizador Operacional com Mapa / GPS**: ...
+Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibilityLabel` (ex.: "Abrir paciente Luna", "Editar registro", "Excluir pet"). As homes recarregam ao ganhar foco (`useFocusedReload`) e aceitam pull-to-refresh. Telas de lista e perfil ficam dentro de `SafeAreaView`.
 
-_Insira ou anexe Screenshots funcionais do aplicativo rodando em um emulador ou aparelho real:_
+- **Tela 1: Home do Tutor (`TutorHomeScreen` — `/tutor`)**:
+  - **Arquivo**: [`src/mobile/app/(tabs)/tutor/index.tsx`](../src/mobile/app/(tabs)/tutor/index.tsx). Dados em [`src/mobile/lib/tutorHomeData.ts`](../src/mobile/lib/tutorHomeData.ts) (`fetchTutorHomeData`).
+  - **Objetivo**: Centralizar, no primeiro toque após o login, o resumo de saúde dos pets do tutor autenticado.
+  - **Controles e Recursos**:
+    - Cabeçalho (`HomeHeader`) com identidade do usuário logado.
+    - Card **Pet do Dia**: foto, nome, raça/idade, peso, próxima vacina e medicamento em andamento. O toque abre `/tutor/pets/{id}`.
+    - Estado vazio: card **Adicionar primeiro pet**, que abre `/tutor/pets/add-pet`.
+    - **Alertas e Lembretes**: reforço de vacina na semana corrente, tratamento ativo e evento de rotina da semana (até 12 itens).
+    - **Atualizações do Veterinário**: vacinas aplicadas, documentos e consultas com veterinário nos últimos 3 meses (até 8 itens).
+    - Seção **Meus Pets** (`MyPetsSection`): cards horizontais e atalho para cadastrar um novo pet.
+    - Pull-to-refresh, spinner de carga, `ErrorRetry` com "Tentar novamente" e recarga ao voltar para a aba.
+     <img src="./img/home-page-mobile.png">
 
-```
-[Insira aqui fotos/capturas do app móvel para evidência física de telas e transições]
-```
+- **Tela 2: Home do Veterinário (`VetHomeScreen` — `/vet`)**:
+  - **Arquivo**: [`src/mobile/app/(tabs)/vet/index.tsx`](../src/mobile/app/(tabs)/vet/index.tsx). Dados em [`src/mobile/lib/vetHomeData.ts`](../src/mobile/lib/vetHomeData.ts) (`fetchVetHomeData` → `GET /api/pets/shared`).
+  - **Objetivo**: Mostrar o panorama operacional dos pacientes com prontuário compartilhado com o veterinário.
+  - **Controles e Recursos**:
+    - Card métrico com o total de pacientes sob cuidado.
+    - Campo **Buscar pacientes...** filtrando localmente por nome, espécie, raça ou tutor.
+    - Lista **Meus Pacientes** em `PatientCard` (foto, espécie, raça, idade, peso e tutor). O toque abre `/vet/patients/{id}`.
+    - Estado vazio ("Nenhum prontuário compartilhado"), busca sem resultado, tela cheia de erro com retry, pull-to-refresh e recarga ao focar.
+
+- **Tela 3: Gestão de Pets do Tutor (lista, cadastro, edição e perfil)**:
+  - **Arquivos**: [`tutor-pets.tsx`](../src/mobile/app/(tabs)/tutor/tutor-pets.tsx), [`add-pet.tsx`](../src/mobile/app/(tabs)/tutor/pets/add-pet.tsx), [`edit.tsx`](../src/mobile/app/(tabs)/tutor/pets/[petId]/edit.tsx), [`index.tsx`](../src/mobile/app/(tabs)/tutor/pets/[petId]/index.tsx). Formulário em [`src/mobile/components/pet-form/`](../src/mobile/components/pet-form/). Cliente HTTP em [`src/mobile/lib/petApi.ts`](../src/mobile/lib/petApi.ts).
+  - **Objetivo**: Permitir ao tutor cadastrar, consultar, editar e excluir os próprios pets, e abrir o prontuário a partir do perfil.
+  - **Controles e Recursos**:
+    - Lista **Meus Pets** (`GET /api/pets`): cards com foto, espécie, raça, idade e peso; botão **Novo**; estado vazio com **Adicionar Pet**; erro com retry.
+    - Cadastro e edição: nome e espécie obrigatórios; raça, data de nascimento (seletor nativo ou `yyyy-mm-dd` na web), peso (parse com vírgula e sufixo `kg`) e microchip opcionais. Foto via `PetPhotoPicker` (`expo-image-picker`, galeria, recorte 1:1). Após `POST /api/pets`, a foto vai em `POST /api/pets/{id}/photo`. Se o upload falhar, o pet permanece cadastrado e o tutor é avisado.
+    - Perfil do tutor: herói com foto e ações **Editar** e **Excluir** (alerta de confirmação; 404 vira "Pet não encontrado"; 403 vira mensagem de permissão). Atalhos (`PetProfileQuickActions`, variante `tutor`): Vacinas, Consultas, Documentos, Remédios e Diário. Abas **Visão Geral** (dados + **Compartilhar Perfil**), **Saúde** e **Rotina**.
+    - Perfil do veterinário ([`index.tsx` do paciente](../src/mobile/app/(tabs)/vet/patients/[petId]/index.tsx)): leitura via `GET /api/pets/{id}` (backend exige compartilhamento), atalhos na variante `vet` (diário em `/vet/patients/{id}/diary/patient-diary`) e abas **Visão Geral** / **Histórico**.
+    <img src="./img/perfil-pet.png">
+    <img src="./img/edit-pet.png">
+    <img src="./img/add-pet.png">
+
+- **Tela 4: Diário do Pet (tutor e veterinário)**:
+  - **Arquivos**: [`pet-diary.tsx`](../src/mobile/app/shared/pets/[petId]/pet-diary/pet-diary.tsx) e [`add-diary.tsx`](../src/mobile/app/shared/pets/[petId]/pet-diary/add-diary.tsx) (tutor); [`patient-diary.tsx`](../src/mobile/app/(tabs)/vet/patients/[petId]/diary/patient-diary.tsx) (veterinário, somente leitura). Cliente HTTP em [`src/mobile/lib/petDiaryApi.ts`](../src/mobile/lib/petDiaryApi.ts).
+  - **Objetivo**: Registrar o cotidiano do pet (tutor) e permitir que o veterinário consulte os mesmos registros sem alterá-los.
+  - **Controles e Recursos**:
+    - Lista ordenada por data decrescente (`GET /api/pet-diary?pet_id=`), com tags, descrição, suspeita/observação e selo de autor (Tutor / Veterinário).
+    - Tutor: botão **Adicionar**; **Ver detalhes** (modal); **Editar** e **Excluir** só em registros cujo `perfil_autor` não é `veterinario`. A exclusão pede confirmação (`DELETE /api/pet-diary/{id}`).
+    - Formulário de novo/editar: data (máscara `DD/MM/AAAA` e `DateTimePicker` nativo), tags obrigatórias, descrição obrigatória e suspeita opcional. O payload de `POST`/`PUT /api/pet-diary` envia `pet_id`, `data_registro`, `tags`, `Registro` e `suspeita`; `usuario_id` e `perfil_autor` ficam a cargo do backend.
+    - Veterinário: mesma lista, sem **Adicionar**, **Editar** ou **Excluir**; o modal de detalhes permanece disponível.
+    - Estados vazio ("Nenhum registro no diário ainda.") e alerta quando a API falha ao carregar, salvar ou excluir.
+    <img src="./img/diario-pet-mobile.png">
 
 ## 2.2. Integração de Hardware e Recursos Nativos
 
@@ -147,10 +185,14 @@ Os testes automatizados não substituem a avaliação manual de usabilidade em a
 | **Consultas clínicas** | Componente (RNTL) | Exibição por perfil, aceite pelo veterinário, criação e validação de campos obrigatórios | ✔️ 4 casos |
 | **Documentos clínicos** | Componente (RNTL) | Abertura de arquivo, permissão de exclusão, upload e salvamento por URL vinculado à consulta | ✔️ 3 casos |
 | **Vacinas** | Componente (RNTL) | Confirmação pelo veterinário, registro histórico pelo tutor e validação de datas | ✔️ 4 casos |
-| **Pet API** | Unitário | CRUD HTTP (`list/get/create/update/delete/upload`), encoding do id, falhas de rede e tradução de erros | ✔️ `lib/petApi.test.ts` |
-| **Listagem de pets** | Unitário | Mapeamento de `PetDto` para a lista do tutor, campos opcionais, ordenação e lista vazia | ✔️ `lib/tutorHomeData.pets.test.ts` |
-| **Formulário de pet** | Unitário | Parse de peso/data, campos do formulário e ações (cancelar, enviar, desabilitado, busy/upload) | ✔️ `petFormParse`, `pet-form-fields`, `pet-form-actions` |
-| **CRUD tutor (pets)** | Componente (RNTL) | Listar, criar, editar, ler perfil e excluir com confirmação | ✔️ `__tests__/pets.test.tsx` |
+| **Pet API** | Unitário | CRUD HTTP (`list/get/create/update/delete/upload`), encoding do id, falhas de rede e tradução de erros | ✔️ 14 casos (`lib/petApi.test.ts`) |
+| **Listagem de pets** | Unitário | Mapeamento de `PetDto` para a lista do tutor, campos opcionais, ordenação e lista vazia | ✔️ 4 casos (`lib/tutorHomeData.pets.test.ts`) |
+| **Formulário de pet** | Unitário | Parse de peso/data, campos do formulário e ações (cancelar, enviar, desabilitado, busy/upload) | ✔️ 18 casos (`petFormParse`, `pet-form-fields`, `pet-form-actions`) |
+| **CRUD tutor (pets)** | Componente (RNTL) | Listar, criar, editar, ler perfil e excluir com confirmação | ✔️ 10 casos (`__tests__/pets.test.tsx`) |
+| **Home do tutor** | Componente (RNTL) | Pet do dia, alerta e atualização do veterinário; abertura do perfil; estado vazio; erro com retry | ✔️ 4 casos (`__tests__/tutor-home.test.tsx`) |
+| **Home do veterinário** | Componente (RNTL) | Lista de pacientes compartilhados, navegação ao prontuário, estado vazio, busca sem resultado e erro com retry | ✔️ 4 casos (`__tests__/vet-home.test.tsx`) |
+| **Diário do pet** | Componente (RNTL) | Lista e detalhes; editar/excluir só no registro do tutor; vazio e falha de carga; exclusão com confirmação; formulário (tag obrigatória, create/update); veterinário somente leitura | ✔️ 14 casos (`__tests__/diario.test.tsx`) |
+| **Pet Diary API** | Unitário | CRUD HTTP (`list/get/create/update/delete`), encoding do id, falha de rede e tradução de erros | ✔️ 11 casos (`lib/petDiaryApi.test.ts`) |
 
 O comando `npm run test:ci` produz o relatório Markdown com o resultado real de cada caso, metadados de execução e cobertura. Em CI, o mesmo conteúdo é anexado à execução como artefato para download. O relatório deve ser guardado junto à entrega da etapa quando for necessário preservar evidências além do prazo de retenção do GitHub Actions.
 
@@ -163,6 +205,9 @@ Os testes RNTL exercitam as telas com mocks; não comprovam interação tátil n
 | Consultas | Abrir um pet, entrar em Consultas e verificar a tela com perfil tutor e veterinário; como veterinário, aceitar uma solicitação. | A lista carrega e as ações disponíveis correspondem ao perfil; o status é atualizado após aceitar. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
 | Documentos | Abrir Documentos, enviar um PDF/imagem, vinculá-lo a uma consulta e abrir o arquivo salvo. | Upload e vínculo aparecem corretamente; o arquivo abre e as opções respeitam a autoria. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
 | Vacinas | Abrir Vacinas; como tutor, registrar vacina aplicada anteriormente; como veterinário, confirmar uma vacina agendada. | O registro histórico é salvo; a confirmação atualiza o status e as ações disponíveis. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
+| Home tutor / vet | Entrar como tutor e conferir Pet do Dia, alertas e atualizações; puxar para atualizar. Entrar como veterinário, conferir o total de pacientes, buscar por um nome inexistente e abrir um card. | Tutor: card em destaque e listas batem com a API; vazio convida a cadastrar o primeiro pet. Vet: busca filtra a lista; o toque no card abre o prontuário. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
+| Gestão de pet | Como tutor, cadastrar um pet (nome + espécie, foto opcional), voltar à lista, abrir o perfil, editar e excluir com confirmação (e cancelar uma vez). | O pet aparece na lista e no perfil; a edição persiste; cancelar a exclusão mantém o cadastro; confirmar remove e volta. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
+| Diário | Como tutor, abrir o diário, criar registro com tag e descrição, editar, abrir detalhes e excluir. Como veterinário, abrir o diário do paciente. | Tutor cria/edita/exclui só os próprios registros. Veterinário vê a lista e os detalhes, sem Adicionar/Editar/Excluir. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
 
 Para cada execução, registre também versão/commit do app e descreva qualquer falha observada. Não inclua dados pessoais nas capturas.
 
@@ -198,8 +243,8 @@ Abaixo detalhe conceitualmente como o aplicativo móvel é empacotado e disponib
 
 # 6. Referências Acadêmicas e de Engenharia
 
-[Registre os livros, manuais ou diretrizes de design móvel utilizados (ex: Material Design da Google ou Human Interface Guidelines da Apple).]
-
 1. **GOOGLE**. _Material Design Guidelines_. Disponível em: <https://m3.material.io/>.
 2. **APPLE**. _Human Interface Guidelines_. Disponível em: <https://developer.apple.com/design/human-interface-guidelines/>.
-3. [Adicione referências de manuais e documentações oficiais das tecnologias híbridas ou nativas aplicadas].
+3. **EXPO**. _Expo Router_. Disponível em: <https://docs.expo.dev/router/introduction/>.
+4. **AXIOS**. _Getting Started_. Disponível em: <https://axios-http.com/docs/intro>.
+5. **CALLSTACK**. _React Native Testing Library_. Disponível em: <https://callstack.github.io/react-native-testing-library/>.
