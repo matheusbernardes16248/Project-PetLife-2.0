@@ -9,6 +9,15 @@ namespace PetLife.Api.Services
     {
         private readonly ApplicationDbContext _context = context;
 
+        // Avisos de remédio vão só para o celular (app), sem e-mail: o lembrete de dose
+        // sai várias vezes por dia e lotaria a caixa de entrada do tutor.
+        private static readonly HashSet<string> TiposSomenteNoCelular = new()
+        {
+            "lembrete_dose",
+            "lembrete_tratamento_fim",
+            "tratamento_prescrito",
+        };
+
         public async Task CriarAsync(string userId, string titulo, string mensagem, string tipo, string? referenciaId)
         {
             var config = await _context.ConfiguracoesNotificacao.FirstOrDefaultAsync(c => c.UserId == userId);
@@ -16,7 +25,7 @@ namespace PetLife.Api.Services
             if (config == null)
                 config = new ConfiguracaoNotificacao { UserId = userId };
 
-            if (config.EmailAtivo)
+            if (config.EmailAtivo && !TiposSomenteNoCelular.Contains(tipo))
             {
                 var notificacaoEmail = new Notificacao
                 {

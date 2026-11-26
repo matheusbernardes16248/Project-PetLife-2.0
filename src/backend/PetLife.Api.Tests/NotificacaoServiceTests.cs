@@ -177,6 +177,35 @@ namespace PetLife.Api.Tests
                 "lara@petlife.com", "Titulo", "Mensagem", false), Times.Once);
         }
 
+        [Theory]
+        [InlineData("lembrete_dose")]
+        [InlineData("lembrete_tratamento_fim")]
+        [InlineData("tratamento_prescrito")]
+        public async Task CriarAsync_AvisoDeRemedio_VaiSoParaOCelularSemEmail(string tipo)
+        {
+            // Mesmo com e-mail ativo, aviso de remédio não manda e-mail
+            using var ctx = CriarContexto();
+            var mailMock = CriarMailServiceMock();
+            ctx.Users.Add(new User
+            {
+                Id = "user-5",
+                Name = "Lara Maria",
+                Email = "lara@petlife.com",
+                UserName = "lara@petlife.com"
+            });
+            await ctx.SaveChangesAsync();
+
+            var service = new NotificacaoService(ctx, mailMock.Object);
+
+            await service.CriarAsync("user-5", "Hora do remédio", "Dar 1 comprimido", tipo, "trat-1");
+
+            var notificacoes = await ctx.Notificacoes.ToListAsync();
+            Assert.Single(notificacoes);
+            Assert.Equal("push", notificacoes[0].Canal);
+            mailMock.Verify(m => m.SendEmailAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+        }
+
         // ======================================================
         // GetByUserAsync
         // ======================================================
