@@ -120,15 +120,10 @@ O aplicativo PetLife integra recursos nativos e componentes de hardware do smart
 - **Permissões Nativas**:
   - Declarado explicitamente em [`src/mobile/app.json`](../src/mobile/app.json) sob `"android.permissions"` com `android.permission.VIBRATE`.
 
-### 2. Câmera e Leitor de QR Code
+### 2. Câmera e Galeria (Fotos de Perfil e do Pet)
 
-- **Objetivo e Comportamento**: Permite a leitura ótica de códigos QR gerados para compartilhamento de prontuários entre tutores e médicos veterinários.
-- **Módulo Nativo**: `expo-camera` configurado com permissão de uso de câmera e leitor de código de barras (`barcodeScannerEnabled: true`).
-
-### 3. Armazenamento Local Seguro (AsyncStorage)
-
-- **Objetivo e Comportamento**: Armazenamento leve em memória não volátil no dispositivo para manter persistência de sessão e tokens de acesso (`petlife_token` e `petlife_user`).
-- **Módulo Nativo**: `@react-native-async-storage/async-storage` integrado via [`src/mobile/lib/authStorage.ts`](../src/mobile/lib/authStorage.ts).
+- **Objetivo e Comportamento**: Permite ao usuário tirar uma foto com a câmera ou escolher uma imagem da galeria para definir a foto de perfil (tutor e veterinário), a foto do pet e a foto inicial no cadastro de perfil. A permissão é solicitada antes de cada uso.
+- **Módulo Nativo**: `expo-image-picker`, com as permissões `cameraPermission` e `photosPermission` configuradas em [`src/mobile/app.json`](../src/mobile/app.json). O componente [`PetPhotoPicker`](../src/mobile/components/pet-form/pet-photo-picker.tsx) aplica recorte 1:1 e é usado no cadastro e na edição de pets.
 
 ---
 
