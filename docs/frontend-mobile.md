@@ -161,6 +161,11 @@ O aplicativo PetLife integra recursos nativos e componentes de hardware do smart
 - **Permissões Nativas**:
   - Declarado explicitamente em [`src/mobile/app.json`](../src/mobile/app.json) sob `"android.permissions"` com `android.permission.VIBRATE`.
 
+  ## 2.3. BPMN
+  
+  <img width="2146" height="964" alt="bpmn" src="https://github.com/user-attachments/assets/d1a9a323-75cc-4ffe-a40a-04cf349b8ef0" />
+
+
 ### 2. Câmera e Galeria (Fotos de Perfil e do Pet)
 
 - **Objetivo e Comportamento**: Permite ao usuário tirar uma foto com a câmera ou escolher uma imagem da galeria para definir a foto de perfil (tutor e veterinário), a foto do pet e a foto inicial no cadastro de perfil. A permissão é solicitada antes de cada uso.
