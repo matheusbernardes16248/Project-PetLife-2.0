@@ -46,6 +46,26 @@ jest.mock("@/components/home-header", () => ({
   HomeHeader: () => null,
 }));
 
+jest.mock("@/components/pet-health-screen-header", () => {
+  const React = require("react");
+  const { View, Text } = require("react-native");
+  return {
+    PetHealthScreenHeader: ({
+      title,
+      petName,
+    }: {
+      title: string;
+      petName: string;
+    }) =>
+      React.createElement(
+        View,
+        null,
+        React.createElement(Text, null, title),
+        React.createElement(Text, null, petName),
+      ),
+  };
+});
+
 jest.mock("@react-native-community/datetimepicker", () => ({
   __esModule: true,
   default: () => null,
