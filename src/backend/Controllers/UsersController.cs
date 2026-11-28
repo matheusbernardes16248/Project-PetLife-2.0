@@ -103,6 +103,7 @@ namespace PetLife.Api.Controllers
                     Endereço = user.Endereço,
                     Cpf = user.Cpf,
                     Image = user.Image,
+                    CrmvDocument = user.CrmvDocument,
                     HasSelectedRole = user.HasSelectedRole
                 }
             });
@@ -149,6 +150,7 @@ namespace PetLife.Api.Controllers
                         Endereço = user.Endereço,
                         Cpf = user.Cpf,
                         Image = user.Image,
+                        CrmvDocument = user.CrmvDocument,
                         HasSelectedRole = user.HasSelectedRole
 
                     }
@@ -260,6 +262,16 @@ namespace PetLife.Api.Controllers
                     user.Image = uploadResult.SecureUrl;
                     user.ImageId = uploadResult.PublicId;
                 }
+                if (model.CrmvDocument != null)
+                {
+                    if (user.CrmvDocumentId != null)
+                    {
+                        await _cloudinaryService.DeleteImageAsync(user.CrmvDocumentId);
+                    }
+                    var uploadResult = await _cloudinaryService.UploadFileAsync(model.CrmvDocument, "petlife/crmv");
+                    user.CrmvDocument = uploadResult.SecureUrl;
+                    user.CrmvDocumentId = uploadResult.PublicId;
+                }
                 user.Name = model.Name;
                 user.Crmv = model.Crmv;
                 user.PhoneNumber = model.Telefone;
@@ -281,7 +293,8 @@ namespace PetLife.Api.Controllers
                         Telefone = user.PhoneNumber,
                         Endereço = user.Endereço,
                         Cpf = user.Cpf,
-                        Image = user.Image
+                        Image = user.Image,
+                        CrmvDocument = user.CrmvDocument
                     });
                 }
                 foreach (var error in result.Errors)
@@ -328,6 +341,7 @@ namespace PetLife.Api.Controllers
                     Endereço = user.Endereço,
                     Cpf = user.Cpf,
                     Image = user.Image,
+                    CrmvDocument = user.CrmvDocument,
                     HasSelectedRole = user.HasSelectedRole
                 });
             }
@@ -367,7 +381,8 @@ namespace PetLife.Api.Controllers
                         Telefone = u.PhoneNumber,
                         Endereço = u.Endereço,
                         Cpf = u.Cpf,
-                        Image = u.Image
+                        Image = u.Image,
+                        CrmvDocument = u.CrmvDocument
                     });
 
 
@@ -379,7 +394,20 @@ namespace PetLife.Api.Controllers
                 (u.Endereço != null && u.Endereço.ToLower().Contains(term)) ||
                 (u.Crmv != null && u.Crmv.ToLower().Contains(term))
                 );
-                return Ok(filteredUsers);
+                var filteredUsersDto = filteredUsers.Select(u => new UserDto
+                {
+                    Id = u.Id,
+                    Name = u.Name,
+                    Email = u.Email ?? string.Empty,
+                    Role = "Veterinário",
+                    Crmv = u.Crmv,
+                    Telefone = u.PhoneNumber,
+                    Endereço = u.Endereço,
+                    Cpf = u.Cpf,
+                    Image = u.Image,
+                    CrmvDocument = u.CrmvDocument
+                });
+                return Ok(filteredUsersDto);
 
             }
             catch (Exception ex)
