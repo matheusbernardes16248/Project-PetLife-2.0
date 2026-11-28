@@ -11,6 +11,7 @@ import {
   TextInput,
   Platform,
   Modal,
+  Keyboard,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
@@ -19,7 +20,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Colors, Spacing, Radius, Typography, Shadows, IconSize } from '@/constants/theme';
 import { FormInput } from '@/components/form-input';
 import { Button } from '@/components/ui/button';
-import { UserContext } from '@/contexts/userContext';
+import { useAuth } from "@/contexts/authContext";
 import {
   createTreatment,
   getTreatmentApiErrorMessage,
@@ -169,7 +170,7 @@ export default function AddTreatmentScreen() {
     petName: string;
   }>();
   const isEditing = !!treatmentId;
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
 
   const initialForm = useMemo(
     () => parseInitialForm(isEditing, initialData),
@@ -194,6 +195,8 @@ export default function AddTreatmentScreen() {
 
   const [showPicker, setShowPicker] = useState(false);
   const [pickerTarget, setPickerTarget] = useState<'start' | 'end'>('start');
+
+  const [tempDate, setTempDate] = useState<Date>(new Date());
 
   const [modalConfig, setModalConfig] = useState({
     visible: false,
@@ -284,14 +287,7 @@ export default function AddTreatmentScreen() {
     });
   };
 
-  const getPickerValue = () => {
-    const targetDate = pickerTarget === 'start' ? startDate : endDate;
-    if (targetDate && targetDate.length === 10) {
-      const [d, m, y] = targetDate.split('/');
-      return new Date(Number(y), Number(m) - 1, Number(d), 12, 0, 0);
-    }
-    return new Date();
-  };
+ 
 
   const formatToIso = (dateBr: string): string => {
     const parts = dateBr.split('/');
@@ -302,31 +298,56 @@ export default function AddTreatmentScreen() {
     throw new Error('Invalid date format');
   };
 
-  const openPicker = (target: 'start' | 'end') => {
-    if (target === 'end' && isRecurrent) return;
-    setPickerTarget(target);
-    setShowPicker(true);
-  };
+  const formatDateObjToBr = (date: Date) => {
+  const dia = String(date.getDate()).padStart(2, '0');
+  const mes = String(date.getMonth() + 1).padStart(2, '0');
+  const ano = date.getFullYear();
+  return `${dia}/${mes}/${ano}`;
+};
 
-  const handleDateChange = (event: any, selectedDate?: Date) => {
-    if (Platform.OS === 'android') setShowPicker(false);
+const applySelectedDate = (date: Date) => {
+  const formatted = formatDateObjToBr(date);
+  if (pickerTarget === 'start') {
+    setStartDate(formatted);
+    setManualEndDate(null);
+  } else {
+    setManualEndDate(formatted);
+  }
+};
 
+const openPicker = (target: 'start' | 'end') => {
+  if (target === 'end' && isRecurrent) return;
+  Keyboard.dismiss();
+  setPickerTarget(target);
+
+  const targetDate = target === 'start' ? startDate : endDate;
+  if (targetDate && targetDate.length === 10) {
+    const [d, m, y] = targetDate.split('/');
+    setTempDate(new Date(Number(y), Number(m) - 1, Number(d), 12, 0, 0));
+  } else {
+    setTempDate(new Date());
+  }
+  setShowPicker(true);
+};
+
+const handleDateChange = (event: any, selectedDate?: Date) => {
+  if (Platform.OS === 'android') {
+    setShowPicker(false);
     if (selectedDate && event.type !== 'dismissed') {
-      const dia = String(selectedDate.getDate()).padStart(2, '0');
-      const mes = String(selectedDate.getMonth() + 1).padStart(2, '0');
-      const ano = selectedDate.getFullYear();
-      const formatted = `${dia}/${mes}/${ano}`;
-
-      if (pickerTarget === 'start') {
-        setStartDate(formatted);
-        setManualEndDate(null);
-      } else {
-        setManualEndDate(formatted);
-      }
-    } else if (Platform.OS === 'ios' && event.type === 'dismissed') {
-      setShowPicker(false);
+      applySelectedDate(selectedDate);
     }
-  };
+    return;
+  }
+
+  if (selectedDate) {
+    setTempDate(selectedDate);
+  }
+};
+
+const confirmIosDate = () => {
+  applySelectedDate(tempDate);
+  setShowPicker(false);
+};
 
   const handleDateInput = (text: string, setDateFunction: (val: string) => void) => {
     const cleaned = text.replace(/\D/g, '');
@@ -385,13 +406,18 @@ export default function AddTreatmentScreen() {
       const frequenciaFinal = frequencyAmount ? Number(frequencyAmount) : null;
       const doseFinal = `${dosageAmount} ${dosageUnit}`.trim();
       const recorrenciaCiclo = isRecurrent ? `${cycleAmount} ${cycleUnit}`.trim() : null;
+      const rawRole = (user as any)?.perfil ?? (user as any)?.role ?? (user as any)?.tipo ?? "";
+const perfilNormalizado = String(rawRole)
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "");
+const isVet = perfilNormalizado.includes("vet");
       const duracaoUsoDb =
         isContinuous || !durationAmount ? null : `${durationAmount} ${durationUnit}`.trim();
 
       let payload: any = {
         pet_id: String(petId),
-        veterinario_id:
-          user?.perfil === 'veterinario' ? (user?.id ? String(user.id) : null) : null,
+        veterinario_id: isVet ? (user?.id ? String(user.id) : null) : null,
         medicamento: name.trim(),
         dose: doseFinal,
         frequencia_horas: frequenciaFinal,
@@ -403,7 +429,7 @@ export default function AddTreatmentScreen() {
         ativo: true,
         observacoes: observacoes.trim() || null,
         historico_doses: undefined,
-        prescrito_por: user?.perfil === 'veterinario' ? 'Veterinário' : 'Tutor',
+        prescrito_por: isVet ? "Veterinário" : "Tutor",
       };
 
       if (isEditing && initialData) {
@@ -414,8 +440,8 @@ export default function AddTreatmentScreen() {
           payload = {
             ...original,
             ...payload,
-            prescrito_por:
-              prescritorOriginal || (user?.perfil === 'veterinario' ? 'Veterinário' : 'Tutor'),
+           prescrito_por:
+  prescritorOriginal || (isVet ? 'Veterinário' : 'Tutor'),
           };
         } catch (e) {
           console.log('Erro ao mesclar histórico:', e);
@@ -750,36 +776,53 @@ export default function AddTreatmentScreen() {
               )}
             </View>
 
-            {showPicker && Platform.OS !== 'web' && (
-              <View style={{ backgroundColor: 'white', borderRadius: 10, padding: 10, marginBottom: 20 }}>
-                <DateTimePicker
-                  value={getPickerValue()}
-                  mode="date"
-                  display={Platform.OS === 'ios' ? 'inline' : 'default'}
-                  onChange={handleDateChange}
-                  themeVariant="light"
-                  textColor="#000000"
-                  minimumDate={new Date()}
-                />
+            {showPicker && Platform.OS === 'android' && (
+  <DateTimePicker
+    value={tempDate}
+    mode="date"
+    display="default"
+    onChange={handleDateChange}
+    minimumDate={new Date()}
+  />
+)}
 
-                {Platform.OS === 'ios' && (
-                  <TouchableOpacity
-                    onPress={() => setShowPicker(false)}
-                    style={{
-                      marginTop: 10,
-                      alignItems: 'center',
-                      paddingVertical: 12,
-                      backgroundColor: Colors.border,
-                      borderRadius: Radius.md,
-                    }}
-                  >
-                    <Text style={{ color: Colors.black, fontWeight: 'bold', fontSize: Typography.md }}>
-                      Confirmar Data
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            )}
+{Platform.OS === 'ios' && (
+  <Modal
+    visible={showPicker}
+    transparent
+    animationType="fade"
+    onRequestClose={() => setShowPicker(false)}
+  >
+    <Pressable style={styles.modalOverlay} onPress={() => setShowPicker(false)}>
+      <Pressable style={styles.modalContent} onPress={() => {}}>
+        <DateTimePicker
+          value={tempDate}
+          mode="date"
+          display="inline"
+          locale="pt-BR"
+          onChange={handleDateChange}
+          themeVariant="light"
+          textColor="#000000"
+          minimumDate={new Date()}
+        />
+        <TouchableOpacity
+          onPress={confirmIosDate}
+          style={{
+            marginTop: 10,
+            alignItems: 'center',
+            paddingVertical: 12,
+            backgroundColor: Colors.blueMedium,
+            borderRadius: Radius.md,
+          }}
+        >
+          <Text style={{ color: Colors.white, fontWeight: 'bold', fontSize: Typography.md }}>
+            Confirmar Data
+          </Text>
+        </TouchableOpacity>
+      </Pressable>
+    </Pressable>
+  </Modal>
+)}
 
             <View style={styles.cardBox}>
               <FormInput

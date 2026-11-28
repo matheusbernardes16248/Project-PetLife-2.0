@@ -22,13 +22,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Button } from '@/components/ui/button';
 import { HomeHeader } from '@/components/home-header';
 import { getPet } from '@/lib/petApi';
-import { UserContext } from '@/contexts/userContext';
+import { useAuth } from "@/contexts/authContext";
+import {PetHealthScreenHeader} from '@/components/pet-health-screen-header';
 
 export default function TreatmentsScreen() {
   const router = useRouter();
   const { petId } = useLocalSearchParams<{ petId: string; petName: string }>();
   const [fetchedPetName, setFetchedPetName] = useState('Carregando...');
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
+ 
 
   const [treatments, setTreatments] = useState<Medication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -451,55 +453,22 @@ export default function TreatmentsScreen() {
           <HomeHeader />
         </View>
 
-        <LinearGradient
-          colors={['#FF7A00', '#E52E71', '#5B51D8']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={[
-            styles.gradientHeader,
-            {
-              borderRadius: 0,
-              marginHorizontal: 0,
-              marginTop: 0,
-              paddingHorizontal: Spacing.lg,
-              paddingVertical: Spacing.lg,
-            },
-          ]}
-        >
-          <View style={styles.headerTopRow}>
-            <TouchableOpacity onPress={() => router.back()}>
-              <Feather name="arrow-left" size={IconSize.lg} color={Colors.white} />
-            </TouchableOpacity>
-
-            <Button
-              title="Adicionar"
-              onPress={() =>
-                router.push({
-                  pathname: '/shared/pets/[petId]/treatments/add-treatment',
-                  params: {
-                    petId: String(petId),
-                    petName: fetchedPetName,
-                  },
-                })
-              }
-              variant="whiteOutline"
-              size="sm"
-              leftIcon={<Feather name="plus" size={16} color={Colors.orangeMedium} />}
-              fullWidth={false}
-            />
-          </View>
-
-          <View style={styles.headerTitleRow}>
-            <MaterialCommunityIcons
-              name="pill"
-              size={IconSize.lg}
-              color={Colors.white}
-              style={styles.pillIcon}
-            />
-            <Text style={styles.headerTitle}>Medicamentos</Text>
-          </View>
-          <Text style={styles.headerSubtitle}>{fetchedPetName}</Text>
-        </LinearGradient>
+       <PetHealthScreenHeader
+  title="Medicamentos"
+  petName={fetchedPetName}
+  icon="💊"
+  onBack={() => router.back()}
+  actionLabel="+ Adicionar"
+  onAction={() =>
+    router.push({
+      pathname: "/shared/pets/[petId]/treatments/add-treatment",
+      params: {
+        petId: String(petId),
+        petName: fetchedPetName,
+      },
+    })
+  }
+/>
 
         {loading ? (
           <ActivityIndicator
@@ -513,7 +482,12 @@ export default function TreatmentsScreen() {
             keyExtractor={(item) => item.id}
             contentContainerStyle={[styles.listContainer, { paddingHorizontal: Spacing.lg }]}
             renderItem={({ item }) => {
-              const userRoleFormatado = user?.perfil === 'veterinario' ? 'Veterinário' : 'Tutor';
+  const rawRole = (user as any)?.perfil ?? (user as any)?.role ?? (user as any)?.tipo ?? "";
+const perfilNormalizado = String(rawRole)
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "");
+const userRoleFormatado = perfilNormalizado.includes("vet") ? "Veterinário" : "Tutor";
               const prescritor =
                 item.rawTreatment?.prescrito_por ||
                 (item.rawTreatment?.veterinario_id ? 'Veterinário' : 'Tutor');

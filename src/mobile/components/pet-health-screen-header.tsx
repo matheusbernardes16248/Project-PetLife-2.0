@@ -3,6 +3,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Colors, FontFamily, Spacing, Typography } from "@/constants/theme";
 import { Button } from "@/components/ui/button";
+import { useContext } from "react";
+import { useAuth } from "@/contexts/authContext";
 
 type Props = {
   title: string;
@@ -21,9 +23,23 @@ export function PetHealthScreenHeader({
   actionLabel,
   onAction,
 }: Props) {
+  const { user } = useAuth();
+
+const rawRole = (user as any)?.perfil ?? (user as any)?.role ?? (user as any)?.tipo ?? "";
+const perfil = String(rawRole)
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "");
+
+const isVet = perfil.includes("vet");
+
+const gradientColors: [string, string, ...string[]] = isVet
+  ? ["#00B8A9", "#149CE3", "#2563EB"]
+  : [Colors.orangeMedium, Colors.pinkMedium, Colors.blueMedium];
+
   return (
     <LinearGradient
-      colors={[Colors.orangeMedium, Colors.pinkMedium, Colors.blueMedium]}
+      colors={gradientColors}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.header}
