@@ -129,6 +129,21 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - A ação **Compartilhar** concede acesso ao veterinário; **Revogar acesso** remove um compartilhamento existente. O estado é atualizado e a tela confirma o resultado.
     - O card de código permite gerar um código para o veterinário acessar o perfil do pet.
 
+- **Tela 8: Medicamentos e Tratamentos do Pet (`/shared/pets/[petId]/treatments/treatments`)**:
+  
+   <img width="300" height="800" alt="WhatsApp Image 2026-11-28 at 18 29 41" src="https://github.com/user-attachments/assets/23414efd-cd92-4bc2-b027-45c42c0e3704" /> 
+   <img width="300" height="800" alt="WhatsApp Image 2026-11-28 at 18 29 41 (1)" src="https://github.com/user-attachments/assets/fae285a7-c9a0-4ee8-97c3-82cf09091c78" />
+
+
+  - **Arquivo**: [`treatments.tsx`](../src/mobile/app/shared/pets/[petId]/treatments/treatments.tsx). Formulário de cadastro e edição em [`add-treatment.tsx`](../src/mobile/app/shared/pets/[petId]/treatments/add-treatment.tsx) e cabeçalho dinâmico em [`pet-health-screen-header.tsx`](../src/mobile/components/pet-health-screen-header.tsx).
+  - **Objetivo**: Gerenciar os medicamentos e tratamentos prescritos para um animal de estimação específico, permitindo o acompanhamento de doses, ciclos e histórico tanto por tutores quanto por veterinários.
+  - **Controles e Recursos**:
+    - Cabeçalho dinâmico que adapta a identidade visual conforme o perfil autenticado (**Tutor** ou **Veterinário**) e exibe o botão **+ Adicionar** para cadastrar novos medicamentos.
+    - Listagem de cartões de medicamentos com nome, dosagem, frequência em horas, período (**Uso Contínuo** ou data de início/término), status (**A iniciar**, **Em andamento** ou **Encerrado**) e selo indicando o prescritor (**Tutor** ou **Veterinário**), gerando cartões individuais para cada ciclo em tratamentos recorrentes.
+    - Modal interativo de acompanhamento de doses ao tocar no cartão, permitindo definir o horário da primeira dose (com cálculo automático das doses seguintes e opção de adiantar tratamentos futuros) e marcar ou desmarcar doses administradas com persistência na API.
+    - Ações de **Editar** e **Excluir** restritas ao perfil que registrou o medicamento, garantindo que tutores e veterinários gerenciem apenas seus próprios registros.
+    - Formulário de cadastro e edição (**Novo Medicamento** / **Editar Medicamento**) com seletores de unidade e período, alternância entre uso contínuo, duração fixa e repetição por ciclos, cálculo automático da data de término, validação de datas e seletor de calendário adaptado para Android e iOS.
+
 ## 2.2. Integração de Hardware e Recursos Nativos
 
 O aplicativo PetLife integra recursos nativos e componentes de hardware do smartphone para enriquecer a experiência do usuário e fornecer respostas sensoriais e operacionais instantâneas:
@@ -231,6 +246,8 @@ Os testes automatizados não substituem a avaliação manual de usabilidade em a
 | **Agenda do tutor** | Unitário | Nomes e gravação dos tipos de evento, datas e horas no fuso de Brasília, chamadas da API (buscar, criar e apagar eventos), regras de consulta (Solicitada, cancelamento, quem pode apagar) e repetição de rotinas | ✔️ 21 casos (`lib/agendaApi.test.ts`, `lib/agendaSaudeApi.test.ts`, `lib/agendaEventos.test.ts`) |
 | **Agenda do veterinário** | Unitário | Quem pode responder o pedido do tutor, aceitar e recusar pedidos, consulta e vacina marcadas pelo vet, rotina do tutor só para leitura e contagem de pedidos pendentes | ✔️ 9 casos (`lib/agendaVetApi.test.ts`) |
 | **Notificações** | Unitário | Esconde a cópia do e-mail, ordem da mais recente, contagem do sininho, vibração só para aviso novo, marcar todas como lidas e tela aberta ao tocar em cada tipo de aviso (tutor e veterinário) | ✔️ 9 casos (`lib/notificacoesApi.test.ts`) |
+| **Medicamentos (listagem e doses)** | Componente (RNTL) | Lista vazia, exibição de uso contínuo, múltiplos ciclos, abertura do modal de doses, navegação para cadastro e tratamento de erro da API | ✔️ 7 casos (`__tests__/treatments.test.tsx`) |
+| **Cadastro e edição de medicamentos** | Componente (RNTL) | Validação de campos obrigatórios, bloqueio de data no passado, envio de perfil Tutor/Veterinário, cálculo automático de data de término e modo de edição | ✔️ 6 casos (`__tests__/add-treatment.test.tsx`) |
 
 O comando `npm run test:ci` produz o relatório Markdown com o resultado real de cada caso, metadados de execução e cobertura. Em CI, o mesmo conteúdo é anexado à execução como artefato para download. O relatório deve ser guardado junto à entrega da etapa quando for necessário preservar evidências além do prazo de retenção do GitHub Actions.
 
@@ -249,6 +266,9 @@ Os testes RNTL exercitam as telas com mocks; não comprovam interação tátil n
 | Home tutor / vet | Entrar como tutor e conferir Pet do Dia, alertas e atualizações; puxar para atualizar. Entrar como veterinário, conferir o total de pacientes, buscar por um nome inexistente e abrir um card. | Tutor: card em destaque e listas batem com a API; vazio convida a cadastrar o primeiro pet. Vet: busca filtra a lista; o toque no card abre o prontuário. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
 | Gestão de pet | Como tutor, cadastrar um pet (nome + espécie, foto opcional), voltar à lista, abrir o perfil, editar e excluir com confirmação (e cancelar uma vez). | O pet aparece na lista e no perfil; a edição persiste; cancelar a exclusão mantém o cadastro; confirmar remove e volta. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
 | Diário | Como tutor, abrir o diário, criar registro com tag e descrição, editar, abrir detalhes e excluir. Como veterinário, abrir o diário do paciente. | Tutor cria/edita/exclui só os próprios registros. Veterinário vê a lista e os detalhes, sem Adicionar/Editar/Excluir. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
+| Medicamentos — listagem e permissões por perfil | Acessar a tela de Medicamentos de um pet logado como tutor e depois como veterinário; verificar o cabeçalho, a lista vazia, os selos de prescritor e os botões de editar/excluir em registros de ambos os perfis. | Cabeçalho exibe degradê laranja/rosa/azul para tutor e verde-água/azul para veterinário; lista vazia exibe mensagem adequada; ações de editar e excluir aparecem apenas nos registros criados pelo próprio perfil autenticado. | 28/11/2026 — Expo Go (iOS) — Sucesso — commit `bd31a7a30413976cdf9733e86c7295c2f107e7ca`. |
+| Medicamentos — acompanhamento de doses e exclusão | Tocar em um cartão de medicamento para abrir o modal de doses; definir o horário da primeira dose, marcar/desmarcar doses seguintes, testar o alerta de adiantar tratamento futuro e excluir um registro com confirmação. | Primeira dose calcula automaticamente os horários seguintes pela frequência; alterações persistem ao reabrir a tela; exclusão remove o item da lista e da API apenas após confirmação. | 28/11/2026 — Expo Go (iOS) — Sucesso — commit `bd31a7a30413976cdf9733e86c7295c2f107e7ca`. |
+| Medicamentos — cadastro, recorrência e calendário (iOS) | Abrir **+ Adicionar**, testar envio com campos vazios e data no passado; preencher uso contínuo e depois modo não contínuo com duração fixa e recorrência por ciclos; abrir o seletor de calendário no iOS com o teclado ativo e confirmar uma data. | Validações bloqueiam campos obrigatórios vazios e datas anteriores a hoje; data de término é calculada automaticamente; teclado fecha ao abrir o modal do calendário no iOS e a data selecionada preenche o campo em `DD/MM/AAAA`. | 28/11/2026 — Expo Go (iOS) — Sucesso — commit `bd31a7a30413976cdf9733e86c7295c2f107e7ca`. |
 
 Para cada execução, registre também versão/commit do app e descreva qualquer falha observada. Não inclua dados pessoais nas capturas.
 
