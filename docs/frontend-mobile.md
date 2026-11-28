@@ -54,16 +54,183 @@ Abaixo detalhe como as interfaces visuais e os comportamentos nativos físicos f
 
 ## 2.1. Telas Desenvolvidas e Fluxos de Gestos
 
-Descreva as telas desenvolvidas e como o encadeamento de fluxo de gestos foi construído na prática.
+No projeto de interface do aplicativo, a prioridade foi a velocidade, a facilidade de acesso e a facilidade de uso com uma mão. Todas as telas seguem a mesma identidade visual: cabeçalho com o logo do Pet Life e o sininho de notificações, cartões com cantos arredondados, degradê laranja e rosa no perfil do tutor e degradê verde e azul no perfil do veterinário, e uma barra de abas fixa na parte inferior da tela.
 
-- **Página 1: Login / Autenticação Móvel**: [Explique o funcionamento da tela, indicando os campos de controle e o que ocorre quando há a submissão de dados.]
-- **Página 2: Visualizador Operacional com Mapa / GPS**: ...
+### Diagrama de Fluxo
 
-_Insira ou anexe Screenshots funcionais do aplicativo rodando em um emulador ou aparelho real:_
+O diagrama apresenta o fluxo de interação do usuário com o aplicativo: a entrada pelo login ou cadastro e, depois, os caminhos de cada perfil (tutor e veterinário).
 
-```
-[Insira aqui fotos/capturas do app móvel para evidência física de telas e transições]
-```
+![Diagrama de fluxo do aplicativo](img/mobile/00-diagrama-de-fluxo.png)
+
+Figura 01 - Diagrama de fluxo
+
+### Wireframes
+
+Conforme o diagrama de fluxo apresentado no item anterior, as telas do aplicativo são apresentadas em detalhes nos itens a seguir.
+
+#### Fluxo de Entrada
+
+Fluxo que o usuário percorre ao abrir o aplicativo: da tela inicial, toca em "Começar Agora", informa e-mail e senha na tela de login e, ao tocar em "Entrar", é levado à tela inicial do seu perfil.
+
+![Fluxo de entrada no aplicativo](img/mobile/04-fluxo-entrada.jpg)
+
+Figura 02 - Fluxo de entrada
+
+#### Tela Inicial
+
+Tela de boas-vindas do aplicativo. Apresenta os principais recursos do Pet Life (vacinas e medicamentos, histórico clínico e lembretes) e o botão "Começar Agora", que leva à tela de login.
+
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
+
+![Tela inicial](img/mobile/01-tela-inicial.png)
+
+Figura 03 - Tela inicial
+
+#### Tela de Login
+
+Tela em que o usuário já cadastrado informa e-mail e senha para entrar no aplicativo. Ao tocar em "Entrar", o aplicativo identifica se o usuário é tutor ou veterinário e abre a tela inicial correspondente. Quem ainda não tem conta toca em "Não tem conta? Criar agora".
+
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
+
+![Tela de login](img/mobile/02-login.png)
+
+Figura 04 - Tela de login
+
+#### Tela de Cadastro
+
+Tela em que o usuário cria sua conta. O fluxo completo tem três etapas: o preenchimento dos dados básicos (nome, e-mail e senha), a escolha do perfil ("Sou Tutor" ou "Sou Veterinário") e o complemento do perfil com os dados obrigatórios de acordo com o perfil escolhido.
+
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
+
+![Telas de cadastro](img/mobile/03-cadastro.jpg)
+
+Figura 05 - Telas de cadastro
+
+#### Tela Inicial do Tutor
+
+Tela principal do tutor depois do login. Mostra o "Pet do Dia" com o resumo do pet (próxima vacina e medicamento em andamento), os "Alertas e Lembretes" (doses, reforços de vacina e agendamentos), as "Atualizações do Veterinário" e a lista "Meus Pets", com o botão "Novo" para cadastrar um pet. A barra inferior dá acesso às abas Início, Buscar, Calendário e Perfil.
+
+Requisitos associados: RF-02, RF-04, RF-07 e RF-10.
+
+![Tela inicial do tutor](img/mobile/05-inicio-tutor.png)
+
+Figura 06 - Tela inicial do tutor
+
+#### Tela Inicial do Veterinário
+
+Tela principal do veterinário depois do login. Mostra o total de pacientes sob seus cuidados, os alertas e lembretes, a busca de pacientes e a lista "Meus Pacientes", com espécie, raça, idade, peso e o nome do tutor de cada pet. A barra inferior dá acesso às abas Início, Adicionar e Perfil.
+
+Requisitos associados: RF-02 e RF-09.
+
+![Tela inicial do veterinário](img/mobile/06-inicio-vet.png)
+
+Figura 07 - Tela inicial do veterinário
+
+#### Tela de Cadastro de Pets
+
+Tela em que o tutor cadastra os seus pets. O fluxo começa na tela inicial do tutor, onde ele toca em "Novo" para adicionar um pet e informa foto, nome, espécie, raça, idade, peso e, opcionalmente, o número do microchip. Ao salvar, o tutor é levado ao perfil do pet, onde pode editar ou excluir os dados.
+
+Requisitos associados: RF-02: O sistema deve permitir o gerenciamento completo do cadastro de animais, armazenando informações fixas e variáveis.
+
+![Tela de cadastro de pets](img/mobile/07-cadastro-de-pets.jpg)
+
+Figura 08 - Tela de cadastro de pets
+
+#### Tela de Perfil do Pet
+
+Tela com as informações do pet. Pelo cabeçalho, o tutor edita ou exclui o pet. Os atalhos dão acesso a Vacinas, Remédios, Histórico e Diário, e as abas "Visão Geral", "Saúde" e "Rotina" organizam as informações gerais, os dados de saúde e a rotina do pet. A tela mostra também o veterinário responsável.
+
+Requisitos associados: RF-02: O sistema deve permitir o gerenciamento completo do cadastro de animais, armazenando informações fixas e variáveis.
+
+![Tela de perfil do pet](img/mobile/08-perfil-do-pet.png)
+
+Figura 09 - Tela de perfil do pet
+
+#### Tela de Cadastro de Vacinas
+
+Tela em que o veterinário registra as vacinas do paciente. O fluxo começa na tela inicial do veterinário, onde ele seleciona o paciente. No perfil do paciente, acessa a tela de nova vacina e informa o nome da vacina, a data de aplicação, a próxima dose (opcional) e observações.
+
+Requisitos associados: RF-03: O sistema deve permitir o gerenciamento completo do histórico de vacinação, incluindo registro de doses e upload de comprovantes digitais.
+
+![Tela de cadastro de vacinas](img/mobile/09-cadastro-de-vacinas.jpg)
+
+Figura 10 - Tela de cadastro de vacinas
+
+#### Tela de Cadastro de Medicamentos
+
+Tela em que o veterinário prescreve medicamentos para o paciente. O fluxo começa na tela inicial do veterinário, onde ele seleciona o paciente. No perfil do paciente, acessa a tela de novo medicamento e informa nome, dosagem, frequência, duração, datas de início e de término e se o medicamento é recorrente (por exemplo, vermífugo e antipulgas).
+
+Requisitos associados: RF-04: O sistema deve permitir o gerenciamento completo de tratamentos temporários, crônicos e recorrentes, incluindo a atualização do status de administração.
+
+![Tela de cadastro de medicamentos](img/mobile/10-cadastro-de-medicamentos-vet.jpg)
+
+Figura 11 - Tela de cadastro de medicamentos
+
+#### Tela de Acompanhamento de Posologia
+
+Tela em que o tutor acompanha os medicamentos prescritos pelo veterinário. O fluxo começa na tela inicial do tutor, pelos "Alertas e Lembretes" ou pelo perfil do pet, na opção "Remédios". A tela mostra frequência, duração e período do tratamento e o "Registro de Administração", em que o tutor marca cada dose como administrada.
+
+Requisitos associados: RF-04: O sistema deve permitir o gerenciamento completo de tratamentos temporários, crônicos e recorrentes, incluindo a atualização do status de administração.
+
+![Tela de acompanhamento de posologia](img/mobile/11-acompanhamento-posologia.jpg)
+
+Figura 12 - Tela de acompanhamento de posologia
+
+#### Tela de Histórico Clínico do Tutor
+
+Tela em que o tutor registra e consulta o histórico clínico do pet. O fluxo começa na tela inicial do tutor, onde ele seleciona o pet. No perfil do pet, acessa a opção "Histórico", com as abas "Exames" e "Eventos", e pode adicionar exames com data e resultado.
+
+Requisitos associados: RF-05: O sistema deve permitir o gerenciamento completo de um repositório digital para armazenamento de exames, cirurgias, diagnósticos e documentos médicos.
+
+![Tela de histórico clínico do tutor](img/mobile/12-historico-clinico-tutor.jpg)
+
+Figura 13 - Tela de histórico clínico do tutor
+
+#### Tela de Histórico Clínico do Veterinário
+
+Tela em que o veterinário consulta e registra o histórico clínico do paciente. O fluxo começa na tela inicial do veterinário, onde ele seleciona o paciente. No perfil do paciente, acessa a aba "Histórico", com exames e consultas registrados, e pelo botão "Adicionar" registra um novo exame com tipo, data e observações.
+
+Requisitos associados: RF-05 e RF-06.
+
+![Tela de histórico clínico do veterinário](img/mobile/13-historico-clinico-vet.jpg)
+
+Figura 14 - Tela de histórico clínico do veterinário
+
+#### Tela do Diário do Pet
+
+Tela em que o tutor registra o dia a dia do pet, como alimentação, comportamento e ocorrências que considera importantes. O fluxo começa na tela inicial do tutor, onde ele seleciona o pet. No perfil do pet, acessa a opção "Diário" e, em "Novo Registro", informa a data, as tags, a descrição e, se quiser, uma suspeita ou observação. O veterinário apenas visualiza os registros feitos pelo tutor, no modo somente leitura.
+
+Requisitos associados: RF-08: O sistema deve permitir o gerenciamento completo de um diário para o registro de ocorrências e observações rotineiras do animal.
+
+Visualização do tutor:
+
+![Tela do diário do pet na visão do tutor](img/mobile/16-diario-do-pet-tutor.jpg)
+
+Figura 15 - Tela do diário do pet na visão do tutor
+
+Visualização do veterinário:
+
+![Tela do diário do pet na visão do veterinário](img/mobile/17-diario-do-pet-vet.jpg)
+
+Figura 16 - Tela do diário do pet na visão do veterinário
+
+#### Tela de Perfil do Usuário
+
+Tela com os dados pessoais do usuário logado. O tutor vê suas informações pessoais e o veterinário vê suas informações profissionais (como CRMV e endereço de trabalho). Pelos botões, o usuário edita o perfil, altera a senha ou sai da conta.
+
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
+
+Visualização do tutor:
+
+![Tela de perfil do tutor](img/mobile/14-perfil-tutor.png)
+
+Figura 17 - Tela de perfil do tutor
+
+Visualização do veterinário:
+
+![Tela de perfil do veterinário](img/mobile/15-perfil-vet.png)
+
+Figura 18 - Tela de perfil do veterinário
 
 ## 2.2. Integração de Hardware e Recursos Nativos
 
