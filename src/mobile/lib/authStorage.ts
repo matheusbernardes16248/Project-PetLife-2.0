@@ -12,6 +12,7 @@ export interface AuthUser {
   cpf?: string | null;
   endereço?: string | null;
   imagem?: string | null;
+  crmv_documento?: string | null;
   hasSelectedRole?: boolean;
 }
 

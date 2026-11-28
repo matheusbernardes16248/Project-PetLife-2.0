@@ -377,12 +377,17 @@ const styles = StyleSheet.create({
     position: "relative",
     borderWidth: 1,
     borderColor: Colors.borderStrong,
-    overflow: "hidden",
+    overflow: "visible",
+    zIndex: 1,
   },
   photoPreview: {
+    position: "absolute",
+    top: 0,
+    left: 0,
     width: 120,
     height: 120,
     borderRadius: Radius.pill,
+    zIndex: 0,
   },
   cameraBadge: {
     position: "absolute",
@@ -396,6 +401,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 2,
     borderColor: Colors.white,
+    zIndex: 2,
+    elevation: 4,
   },
   photoLabel: {
     marginTop: Spacing.sm,

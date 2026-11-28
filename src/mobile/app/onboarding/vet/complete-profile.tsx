@@ -10,6 +10,9 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -41,6 +44,13 @@ export default function ProfileVetScreen() {
   const [telefone, setTelefone] = useState(user?.telefone ?? "");
 
   const [saving, setSaving] = useState(false);
+  const [remoteFotoUrl, setRemoteFotoUrl] = useState<string | null>(
+    user?.imagem ?? null,
+  );
+  const [localPhotoUri, setLocalPhotoUri] = useState<string | null>(null);
+  const [crmvDocumentUri, setCrmvDocumentUri] = useState<string | null>(null);
+  const [crmvDocumentName, setCrmvDocumentName] = useState<string | null>(null);
+  const [crmvDocumentType, setCrmvDocumentType] = useState<string>("application/pdf");
 
   useEffect(() => {
     if (!userId) {
@@ -51,6 +61,66 @@ export default function ProfileVetScreen() {
       router.replace(userRole === "Tutor" ? "/tutor" : "/choose-profile");
     }
   }, [userId, userRole, router]);
+
+  const pickFromLibrary = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        "Permissão",
+        "Permita o acesso às fotos nas configurações do dispositivo.",
+      );
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (!result.canceled) {
+      setLocalPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const takePhoto = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        "Permissão",
+        "Permita o acesso à câmera nas configurações do dispositivo.",
+      );
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (!result.canceled) {
+      setLocalPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const openPhotoChooser = () => {
+    Alert.alert("Foto de perfil", undefined, [
+      { text: "Tirar foto", onPress: () => void takePhoto() },
+      { text: "Escolher da galeria", onPress: () => void pickFromLibrary() },
+      { text: "Cancelar", style: "cancel" },
+    ]);
+  };
+
+  const pickCrmvDocument = async () => {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["application/pdf", "image/jpeg", "image/png"],
+      copyToCacheDirectory: true,
+    });
+    if (result.canceled) return;
+    const asset = result.assets[0];
+    if (!asset) return;
+    setCrmvDocumentUri(asset.uri);
+    setCrmvDocumentName(asset.name);
+    setCrmvDocumentType(asset.mimeType ?? "application/pdf");
+  };
 
   const validate = (): string | null => {
     if (!nome.trim()) return "Informe o nome completo.";
@@ -80,13 +150,38 @@ export default function ProfileVetScreen() {
       payload.append("Crmv", crmv.trim());
       payload.append("Telefone", telefone.trim());
       payload.append("Endereço", logradouro.trim());
+      if (localPhotoUri) {
+        payload.append(
+          "Image",
+          {
+            uri: localPhotoUri,
+            name: "profile.jpg",
+            type: "image/jpeg",
+          } as unknown as Blob,
+        );
+      }
+      if (crmvDocumentUri) {
+        payload.append(
+          "CrmvDocument",
+          {
+            uri: crmvDocumentUri,
+            name: crmvDocumentName ?? "comprovante-crmv.pdf",
+            type: crmvDocumentType,
+          } as unknown as Blob,
+        );
+      }
 
       const response = await api.post<AuthUser>(
         "/api/users/changeprofile",
         payload,
         { headers: { "Content-Type": "multipart/form-data" } },
       );
-      updateUser({ ...user, ...response.data });
+      const updatedUser = { ...user, ...response.data };
+      updateUser(updatedUser);
+      setRemoteFotoUrl(updatedUser.imagem ?? null);
+      setLocalPhotoUri(null);
+      setCrmvDocumentUri(null);
+      setCrmvDocumentName(null);
 
       if (Platform.OS === "web") {
         window.alert("Perfil atualizado! Seus dados foram salvos.");
@@ -184,14 +279,28 @@ export default function ProfileVetScreen() {
           </View>
 
           <View style={styles.photoContainer}>
-            <TouchableOpacity style={styles.photoCircle} activeOpacity={0.85}>
-              <Feather
-                name="camera"
-                size={IconSize.xl + 4}
-                color={Colors.textLight}
-              />
+            <TouchableOpacity
+              style={styles.photoCircle}
+              activeOpacity={0.85}
+              onPress={openPhotoChooser}
+              accessibilityRole="button"
+              accessibilityLabel="Alterar foto de perfil"
+            >
+              {localPhotoUri || remoteFotoUrl ? (
+                <Image
+                  source={{ uri: localPhotoUri ?? remoteFotoUrl ?? undefined }}
+                  style={styles.photoPreview}
+                  contentFit="cover"
+                />
+              ) : (
+                <Feather
+                  name="camera"
+                  size={IconSize.xl + 4}
+                  color={Colors.textLight}
+                />
+              )}
               <View style={styles.cameraBadge}>
-                <Feather name="camera" size={14} color={Colors.textLight} />
+                <Feather name="camera" size={IconSize.sm} color={Colors.white} />
               </View>
             </TouchableOpacity>
             <Text style={styles.photoLabel}>Foto (opcional)</Text>
@@ -217,12 +326,7 @@ export default function ProfileVetScreen() {
             <TouchableOpacity
               style={styles.uploadBox}
               activeOpacity={0.8}
-              onPress={() =>
-                Alert.alert(
-                  "Em breve",
-                  "O envio do comprovante do CRMV será disponibilizado em uma próxima versão.",
-                )
-              }
+              onPress={() => void pickCrmvDocument()}
             >
               <Feather
                 name="upload"
@@ -230,7 +334,9 @@ export default function ProfileVetScreen() {
                 color={Colors.textLight}
                 style={styles.uploadIcon}
               />
-              <Text style={styles.uploadText}>Fazer upload do documento</Text>
+              <Text style={styles.uploadText}>
+                {crmvDocumentName ?? "Fazer upload do documento"}
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -304,6 +410,17 @@ const styles = StyleSheet.create({
     position: "relative",
     borderWidth: 1,
     borderColor: Colors.borderStrong,
+    overflow: "visible",
+    zIndex: 1,
+  },
+  photoPreview: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: 120,
+    height: 120,
+    borderRadius: Radius.pill,
+    zIndex: 0,
   },
   cameraBadge: {
     position: "absolute",
@@ -317,6 +434,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 2,
     borderColor: Colors.white,
+    zIndex: 2,
+    elevation: 4,
   },
   photoLabel: {
     marginTop: Spacing.sm,
