@@ -6,13 +6,13 @@ import { PetProfileHero } from '@/components/pet-profile/pet-profile-hero';
 import { PetSegmentTabs } from '@/components/pet-profile/pet-segment-tabs';
 import { LoadingFullscreen } from '@/components/state/loading-fullscreen';
 import { Colors } from '@/constants/theme';
-import { UserContext } from '@/contexts/userContext';
+import { useAuth } from '@/contexts/authContext';
 import { type PetProfile } from '@/data/pets';
 import {
   fetchPetProfileDetailForVet,
 } from '@/lib/tutorHomeData';
 import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useContext, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -27,7 +27,7 @@ type VaccineRow = {
 export default function VetPetProfileScreen() {
   const router = useRouter();
   const goToVetHome = () => router.replace("/vet");
-  const { user } = useContext(UserContext);
+  const { user } = useAuth();
   const { petId } = useLocalSearchParams<{ petId: string }>();
   const resolvedPetId = Array.isArray(petId) ? petId[0] : petId;
 

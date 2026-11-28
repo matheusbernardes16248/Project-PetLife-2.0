@@ -19,15 +19,15 @@ import {
   Typography,
 } from "@/constants/theme";
 import { FontFamily } from "@/constants/theme";
-import { createShareCode, type ShareCodeRecord } from "@/lib/sharingApi";
+import { api } from "@/lib/api";
+import type { ShareCodeRecord } from "@/lib/sharingApi";
 
 type ShareCardProps = {
   petId: string;
-  tutorId: string;
   petName?: string;
 };
 
-export function ShareCard({ petId, tutorId, petName }: ShareCardProps) {
+export function ShareCard({ petId, petName }: ShareCardProps) {
   const [shareCode, setShareCode] = useState<ShareCodeRecord | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -40,13 +40,14 @@ export function ShareCard({ petId, tutorId, petName }: ShareCardProps) {
       setGenerating(true);
       setErrorMessage(null);
 
-      const createdShareCode = await createShareCode({
-        pet_name: petName,
-        pet_id: petId,
-        tutor_id: tutorId,
-      });
+      const response = await api.post<ShareCodeRecord>(
+        "/api/shares/createsharecode",
+        {
+          pet_id: petId,
+        },
+      );
 
-      setShareCode(createdShareCode);
+      setShareCode(response.data);
       setModalVisible(true);
     } catch (error) {
       const message =
@@ -83,6 +84,7 @@ export function ShareCard({ petId, tutorId, petName }: ShareCardProps) {
           <Button
             title={generating ? "Gerando..." : "Gerar"}
             onPress={handleGenerateQrCode}
+            disabled={generating}
             variant="info"
             size="default"
           />
@@ -104,14 +106,15 @@ export function ShareCard({ petId, tutorId, petName }: ShareCardProps) {
             <Text style={styles.modalTitle}>Compartilhamento gerado</Text>
 
             <Text style={styles.modalDescription}>
-              O veterinário pode escanear o QR Code ou digitar o código abaixo.
+              {/* O veterinário pode escanear o QR Code ou digitar o código abaixo. */}
+              O veterinário pode digitar o código abaixo para acessar o perfil do seu pet.
             </Text>
 
             {shareCode ? (
               <>
-                <View style={styles.qrCodeBox}>
+                {/* <View style={styles.qrCodeBox}>
                   <QRCode value={shareCode.code} size={220} />
-                </View>
+                </View> */}
 
                 <Text style={styles.codeLabel}>Código digitável</Text>
 
@@ -119,7 +122,7 @@ export function ShareCard({ petId, tutorId, petName }: ShareCardProps) {
 
                 <Text style={styles.expirationText}>
                   Expira em:{" "}
-                  {new Date(shareCode.expires_at).toLocaleString("pt-BR")}
+                  {new Date(shareCode.expiresAt).toLocaleString("pt-BR")}
                 </Text>
               </>
             ) : null}

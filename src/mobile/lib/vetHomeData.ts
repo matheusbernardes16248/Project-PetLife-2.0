@@ -182,7 +182,7 @@ function asArray<T>(value: unknown): T[] {
 }
 
 /** Pacientes com prontuário compartilhado com o veterinário + contagem de alertas de vacina. */
-export async function fetchVetHomeData(_vetId: string): Promise<VetHomeData> {
+export async function fetchVetHomeData(): Promise<VetHomeData> {
   const petsRes = await api.get<unknown>("/api/pets/shared");
   const pets = asArray<ApiSharedPet>(petsRes.data);
 

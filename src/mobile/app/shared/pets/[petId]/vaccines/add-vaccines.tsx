@@ -1,335 +1,296 @@
-import { ThemedText } from "@/components/themed-text";
-import { useRouter, Stack, useLocalSearchParams } from "expo-router";
+import { HomeHeader } from "@/components/home-header";
+import { PetHealthScreenHeader } from "@/components/pet-health-screen-header";
+import { Button } from "@/components/ui/button";
+import { Colors, FontFamily, Radius, Spacing, Typography } from "@/constants/theme";
+import { useAuth } from "@/contexts/authContext";
 import {
+  aplicarVacinaClinica,
+  atualizarVacinaClinica,
+  buscarVacinaClinica,
+  criarVacinaClinica,
+} from "@/lib/prontuarioApi";
+import { getPet } from "@/lib/petApi";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState, type ComponentProps } from "react";
+import {
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
-  View,
+  Text,
   TextInput,
-  Alert,
-  Platform,
-  TouchableOpacity,
+  View,
 } from "react-native";
-import { ArrowLeftButton } from "@/components/icons";
-import { useState, useEffect, useContext } from "react";
-import { CancelButton } from "@/components/cancel-button";
-import { SaveButton } from "@/components/SaveButton";
-import { HomeHeader } from "@/components/home-header";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  Colors,
-  Spacing,
-  Radius,
-  Typography,
-  IconSize,
-} from "@/constants/theme";
-import { createVaccine, updateVaccine } from "@/lib/VaccineApi";
-import DateTimePicker from "@react-native-community/datetimepicker";
-import { Feather } from "@expo/vector-icons";
-import { UserContext } from "@/contexts/userContext";
-import { FormInput } from "@/components/form-input";
+
+function isValidDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function Field({
+  label,
+  ...props
+}: ComponentProps<typeof TextInput> & { label: string }) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        {...props}
+        style={[styles.input, props.multiline && styles.multiline]}
+        placeholderTextColor="#9CA3AF"
+      />
+    </View>
+  );
+}
 
 export default function AddVaccinesScreen() {
   const router = useRouter();
-  const { user } = useContext(UserContext);
-  const { petId, vaccineId, initialData, petName } = useLocalSearchParams<{
+  const { user } = useAuth();
+  const { petId, vaccineId, petName: nameParam, mode } = useLocalSearchParams<{
     petId: string;
-    vaccineId: string;
-    initialData: string;
-    petName: string;
+    vaccineId?: string;
+    petName?: string;
+    mode?: string;
   }>();
-  const isEditing = !!vaccineId;
-  const [isSaving, setIsSaving] = useState(false);
-  const [nome, setNome] = useState("");
-  const [dataAplicacao, setDataAplicacao] = useState("");
-  const [proximaDose, setProximaDose] = useState("");
+  const resolvedPetId = Array.isArray(petId) ? petId[0] : petId;
+  const resolvedVaccineId = Array.isArray(vaccineId) ? vaccineId[0] : vaccineId;
+  const resolvedPetName = Array.isArray(nameParam) ? nameParam[0] : nameParam;
+  const isVet = user?.role?.toLowerCase().includes("veterin") ?? false;
+  const isApplying = mode === "apply";
+  const isEditing = Boolean(resolvedVaccineId) && !isApplying;
+  const [petName, setPetName] = useState(resolvedPetName ?? "");
+  const [tipo, setTipo] = useState("");
+  const [dataAplicacao, setDataAplicacao] = useState(new Date().toISOString().slice(0, 10));
+  const [dataProximaDose, setDataProximaDose] = useState("");
+  const [fabricante, setFabricante] = useState("");
+  const [laboratorio, setLaboratorio] = useState("");
+  const [lote, setLote] = useState("");
+  const [dose, setDose] = useState("");
+  const [via, setVia] = useState("");
+  const [local, setLocal] = useState("");
   const [observacoes, setObservacoes] = useState("");
-  const [showPicker, setShowPicker] = useState(false);
-  const [pickerTarget, setPickerTarget] = useState<"aplicacao" | "reforco">(
-    "aplicacao",
-  );
+  const [loading, setLoading] = useState(Boolean(resolvedVaccineId));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isEditing && initialData) {
-      try {
-        const data = JSON.parse(initialData);
-        setNome(data.tipo || "");
-        setObservacoes(data.observacao || "");
-
-        if (data.data_aplicacao) {
-          const [ano, mes, dia] = data.data_aplicacao.split("-");
-          setDataAplicacao(`${dia}/${mes}/${ano}`);
+    let active = true;
+    const load = async () => {
+      if (resolvedPetId) {
+        try {
+          const pet = await getPet(resolvedPetId);
+          if (active) setPetName(pet?.nome ?? resolvedPetName ?? "Pet");
+        } catch {
+          if (active) setPetName(resolvedPetName ?? "Pet");
         }
-        if (data.data_reforco) {
-          const [ano, mes, dia] = data.data_reforco.split("-");
-          setProximaDose(`${dia}/${mes}/${ano}`);
-        }
-      } catch (error) {
-        console.log("Erro ao carregar dados iniciais:", error);
       }
+      if (!resolvedVaccineId) return;
+      setLoading(true);
+      try {
+        const vaccine = await buscarVacinaClinica(resolvedVaccineId);
+        if (!active) return;
+        setTipo(vaccine.tipo ?? "");
+        setDataAplicacao(
+          (isApplying ? vaccine.data_agendada : vaccine.data_aplicacao)?.split("T")[0] ??
+            new Date().toISOString().slice(0, 10),
+        );
+        setDataProximaDose(vaccine.data_proxima_dose?.split("T")[0] ?? "");
+        setFabricante(vaccine.fabricante ?? "");
+        setLaboratorio(vaccine.laboratorio ?? "");
+        setLote(vaccine.lote ?? "");
+        setDose(vaccine.dose ?? "");
+        setVia(vaccine.via_administracao ?? "");
+        setLocal(vaccine.local_aplicacao ?? "");
+        setObservacoes(vaccine.observacoes ?? "");
+      } catch {
+        if (active) setError("Não foi possível carregar os dados da vacina.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [isApplying, resolvedPetId, resolvedPetName, resolvedVaccineId]);
+
+  const save = async () => {
+    if (!user?.id || !resolvedPetId || !tipo.trim() || !dataAplicacao.trim()) {
+      setError("Preencha o nome da vacina e a data.");
+      return;
     }
-  }, [isEditing, initialData]);
-
-  const formatToIso = (dateBr: string) => {
-    const parts = dateBr.split("/");
-    if (parts.length === 3) {
-      const [dia, mes, ano] = parts;
-      return `${ano}-${mes}-${dia}`;
+    if (
+      !isValidDate(dataAplicacao) ||
+      (dataProximaDose.trim() && !isValidDate(dataProximaDose))
+    ) {
+      setError("Informe as datas validas no formato AAAA-MM-DD.");
+      return;
     }
-    return "";
-  };
-
-  const handleDateInput = (
-    text: string,
-    setDateFunction: (val: string) => void,
-  ) => {
-    const cleaned = text.replace(/\D/g, "");
-    let formatted = cleaned;
-    if (cleaned.length > 2)
-      formatted = `${cleaned.slice(0, 2)}/${cleaned.slice(2)}`;
-    if (cleaned.length > 4)
-      formatted = `${cleaned.slice(0, 2)}/${cleaned.slice(2, 4)}/${cleaned.slice(4, 8)}`;
-    setDateFunction(formatted);
-  };
-
-  const openPicker = (target: "aplicacao" | "reforco") => {
-    setPickerTarget(target);
-    setShowPicker(true);
-  };
-
-  const handleDateChange = (event: any, selectedDate?: Date) => {
-    if (Platform.OS === "android") setShowPicker(false);
-
-    if (selectedDate && event.type !== "dismissed") {
-      const dia = String(selectedDate.getDate()).padStart(2, "0");
-      const mes = String(selectedDate.getMonth() + 1).padStart(2, "0");
-      const ano = selectedDate.getFullYear();
-      const formatted = `${dia}/${mes}/${ano}`;
-
-      if (pickerTarget === "aplicacao") setDataAplicacao(formatted);
-      else setProximaDose(formatted);
-    } else if (Platform.OS === "ios" && event.type === "dismissed") {
-      setShowPicker(false);
-    }
-  };
-
-  const handleSave = async () => {
-    if (!nome.trim() || !dataAplicacao.trim()) {
-      Alert.alert("Atenção", "Preencha o nome e a data da aplicação.");
-      console.warn("Campos obrigatórios ausentes: nome ou data de aplicação.");
+    if (!isVet && !isEditing && dataAplicacao >= new Date().toISOString().slice(0, 10)) {
+      setError("O tutor só pode registrar vacinas já aplicadas, com data anterior a hoje.");
       return;
     }
 
-    if (!petId) {
-      Alert.alert("Erro", "ID do Pet não encontrado.");
-      console.error("ID do Pet ausente nos parâmetros de navegação.");
-      return;
-    }
+    setSaving(true);
+    setError(null);
+    const clinicalFields = {
+      tipo: tipo.trim(),
+      data_aplicacao: dataAplicacao,
+      data_proxima_dose: dataProximaDose.trim() || null,
+      fabricante: fabricante.trim() || null,
+      lote: lote.trim() || null,
+      observacoes: observacoes.trim() || null,
+    };
 
     try {
-      console.log("Iniciando processo de salvamento da vacina...");
-      setIsSaving(true);
-
-      const dataAplicacaoFinal = formatToIso(dataAplicacao);
-      const dataReforcoFinal =
-        proximaDose.length === 10 ? formatToIso(proximaDose) : null;
-
-      const payload = {
-        pet_id: petId,
-        veterinario_id: user?.perfil === "veterinario" ? String(user.id) : null,
-        tipo: nome,
-        data_aplicacao: dataAplicacaoFinal,
-        data_reforco: dataReforcoFinal,
-        alerta_reforco: proximaDose.length > 0,
-        observacao: observacoes || null,
-      };
-
-      if (isEditing) {
-        await updateVaccine(String(vaccineId), payload);
-        Alert.alert("Sucesso!", "Vacina atualizada com sucesso.");
+      if (isApplying && resolvedVaccineId) {
+        if (!isVet) {
+          setError("Somente o veterinário pode registrar a aplicação.");
+          return;
+        }
+        await aplicarVacinaClinica(resolvedVaccineId, {
+          veterinario_id: user.id,
+          data_aplicacao: dataAplicacao,
+          lote: lote.trim() || null,
+          fabricante: fabricante.trim() || null,
+          laboratorio: laboratorio.trim() || null,
+          dose: dose.trim() || null,
+          via_administracao: via.trim() || null,
+          local_aplicacao: local.trim() || null,
+          data_proxima_dose: dataProximaDose.trim() || null,
+          observacoes: observacoes.trim() || null,
+        });
+      } else if (isEditing && resolvedVaccineId) {
+        await atualizarVacinaClinica(resolvedVaccineId, {
+          ...clinicalFields,
+          laboratorio: isVet ? laboratorio.trim() || null : undefined,
+          dose: isVet ? dose.trim() || null : undefined,
+          via_administracao: isVet ? via.trim() || null : undefined,
+          local_aplicacao: isVet ? local.trim() || null : undefined,
+        });
       } else {
-        await createVaccine(payload);
-        Alert.alert("Sucesso!", "Vacina salva com sucesso.");
+        await criarVacinaClinica({
+          pet_id: resolvedPetId,
+          veterinario_id: isVet ? user.id : null,
+          origem_registro: isVet ? "VETERINARIO" : "TUTOR",
+          status: "APLICADA",
+          alerta_reforco: Boolean(dataProximaDose),
+          ...clinicalFields,
+          laboratorio: isVet ? laboratorio.trim() || null : null,
+          dose: isVet ? dose.trim() || null : null,
+          via_administracao: isVet ? via.trim() || null : null,
+          local_aplicacao: isVet ? local.trim() || null : null,
+        });
       }
       router.back();
-    } catch (error) {
-      Alert.alert("Erro", "Não foi possível salvar a vacina.");
+    } catch (requestError) {
+      console.error("Erro ao salvar vacina:", requestError);
+      setError("Não foi possível salvar a vacina. Verifique a conexão e tente novamente.");
     } finally {
-      setIsSaving(false);
+      setSaving(false);
     }
   };
+
+  const title = isApplying
+    ? "Registrar aplicação"
+    : isEditing
+      ? "Editar vacina"
+      : "Nova vacina";
 
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <View style={styles.homeHeaderWrapper}>
+        <View style={styles.homeHeader}>
           <HomeHeader />
         </View>
-
-        <View style={styles.containerPrincipal}>
-          <View style={styles.cabecalho}>
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
-            >
-              <ArrowLeftButton
-                onPress={() => router.back()}
-                color="#000000"
-                size={24}
-              />
-
-              <View style={{ flexDirection: "column" }}>
-                <ThemedText style={styles.titulo}>
-                  {isEditing ? "Editar Vacina" : "Nova Vacina"}
-                </ThemedText>
-
-                {petName ? (
-                  <ThemedText style={styles.subtitulo}>{petName}</ThemedText>
-                ) : null}
-              </View>
-            </View>
-          </View>
-
+        <PetHealthScreenHeader
+          title={title}
+          petName={petName}
+          icon="💉"
+          onBack={() => router.back()}
+        />
+        {loading ? (
+          <ActivityIndicator style={styles.loader} color={Colors.orangeMedium} />
+        ) : (
           <ScrollView
-            style={styles.formulario}
-            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
           >
-            <View style={styles.cardBox}>
-              <FormInput
-                label="Nome da Vacina"
-                placeholder="Ex: V10"
-                value={nome}
-                onChangeText={setNome}
-                editable={!isSaving}
+            <View style={styles.card}>
+              <Text style={styles.sectionTitle}>Dados da vacina</Text>
+              <Field
+                label="Nome da vacina"
+                value={tipo}
+                onChangeText={setTipo}
+                placeholder="Ex.: V10 ou Antirrábica"
               />
-            </View>
-
-            <View style={styles.row}>
-              <View
-                style={[
-                  styles.cardBox,
-                  styles.flex1,
-                  { marginRight: Spacing.md, marginBottom: 0 },
-                ]}
-              >
-                <ThemedText style={styles.label}>Data de Aplicação</ThemedText>
-                <View style={[styles.dateInput]}>
-                  <TextInput
-                    style={[
-                      styles.dateTextInput,
-                      { outlineStyle: "none" } as any,
-                    ]}
-                    placeholder="DD/MM/AAAA"
-                    placeholderTextColor="#A0AEC0"
-                    value={dataAplicacao}
-                    onChangeText={(t) => handleDateInput(t, setDataAplicacao)}
-                    keyboardType="numeric"
-                    maxLength={10}
-                    editable={!isSaving}
-                    selectTextOnFocus={true}
-                  />
-                  <TouchableOpacity
-                    onPress={() => openPicker("aplicacao")}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  >
-                    <Feather
-                      name="calendar"
-                      size={IconSize.md}
-                      color={Colors.textMuted}
-                    />
-                  </TouchableOpacity>
-                </View>
+              <View style={styles.row}>
+                <Field
+                  label="Data de aplicação (AAAA-MM-DD)"
+                  value={dataAplicacao}
+                  onChangeText={setDataAplicacao}
+                  placeholder="2026-11-24"
+                />
+                <Field
+                  label="Próxima dose (opcional)"
+                  value={dataProximaDose}
+                  onChangeText={setDataProximaDose}
+                  placeholder="AAAA-MM-DD"
+                />
               </View>
-
-              <View style={[styles.cardBox, styles.flex1, { marginBottom: 0 }]}>
-                <ThemedText style={styles.label}>Próxima Dose</ThemedText>
-                <View style={[styles.dateInput]}>
-                  <TextInput
-                    style={[
-                      styles.dateTextInput,
-                      { outlineStyle: "none" } as any,
-                    ]}
-                    placeholder="DD/MM/AAAA"
-                    placeholderTextColor="#A0AEC0"
-                    value={proximaDose}
-                    onChangeText={(t) => handleDateInput(t, setProximaDose)}
-                    keyboardType="numeric"
-                    maxLength={10}
-                    editable={!isSaving}
-                    selectTextOnFocus={true}
-                  />
-                  <TouchableOpacity
-                    onPress={() => openPicker("reforco")}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  >
-                    <Feather
-                      name="calendar"
-                      size={IconSize.md}
-                      color={Colors.textMuted}
-                    />
-                  </TouchableOpacity>
-                </View>
+              <View style={styles.row}>
+                <Field
+                  label="Fabricante"
+                  value={fabricante}
+                  onChangeText={setFabricante}
+                  placeholder="Fabricante"
+                />
+                <Field
+                  label="Lote"
+                  value={lote}
+                  onChangeText={setLote}
+                  placeholder="Número do lote"
+                />
               </View>
-            </View>
-
-            <View style={styles.cardBox}>
-              <FormInput
+              {isVet ? (
+                <>
+                  <View style={styles.row}>
+                    <Field label="Laboratório" value={laboratorio} onChangeText={setLaboratorio} placeholder="Laboratório" />
+                    <Field label="Dose" value={dose} onChangeText={setDose} placeholder="Ex.: 1 ml" />
+                  </View>
+                  <View style={styles.row}>
+                    <Field label="Via de administração" value={via} onChangeText={setVia} placeholder="Ex.: subcutânea" />
+                    <Field label="Local de aplicação" value={local} onChangeText={setLocal} placeholder="Ex.: membro posterior" />
+                  </View>
+                </>
+              ) : null}
+              <Field
                 label="Observações"
-                placeholder="Ex: Reação alérgica"
                 value={observacoes}
                 onChangeText={setObservacoes}
-                editable={!isSaving}
+                placeholder="Informações adicionais"
+                multiline
               />
             </View>
 
-            <View style={styles.botoesContainer}>
-              <CancelButton onPress={() => router.back()} />
-              <SaveButton onPress={handleSave} />
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+            <View style={styles.actions}>
+              <Button
+                title="Cancelar"
+                variant="outline"
+                onPress={() => router.back()}
+                style={styles.actionButton}
+              />
+              <Button
+                title={saving ? "Salvando..." : "Salvar vacina"}
+                onPress={() => void save()}
+                disabled={saving}
+                style={styles.actionButton}
+              />
             </View>
           </ScrollView>
-        </View>
-
-        {/* Pop-up do Calendário */}
-        {showPicker && Platform.OS !== "web" && (
-          <View
-            style={{
-              backgroundColor: "white",
-              borderRadius: 10,
-              padding: 10,
-              marginBottom: 20,
-              marginHorizontal: 20,
-            }}
-          >
-            <DateTimePicker
-              value={new Date()}
-              mode="date"
-              display={Platform.OS === "ios" ? "inline" : "default"}
-              onChange={handleDateChange}
-              themeVariant="light"
-              textColor="#000000"
-            />
-            {Platform.OS === "ios" && (
-              <TouchableOpacity
-                onPress={() => setShowPicker(false)}
-                style={{
-                  marginTop: 10,
-                  alignItems: "center",
-                  paddingVertical: 12,
-                  backgroundColor: Colors.border,
-                  borderRadius: Radius.md,
-                }}
-              >
-                <ThemedText
-                  style={{
-                    color: Colors.black,
-                    fontWeight: "bold",
-                    fontSize: 16,
-                  }}
-                >
-                  Confirmar Data
-                </ThemedText>
-              </TouchableOpacity>
-            )}
-          </View>
         )}
       </SafeAreaView>
     </>
@@ -337,143 +298,50 @@ export default function AddVaccinesScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  homeHeaderWrapper: {
-    marginHorizontal: Spacing.lg,
-  },
-  containerPrincipal: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-    marginTop: -19,
-  },
-  cardBox: {
-    backgroundColor: Colors.white,
+  safe: { flex: 1, backgroundColor: "#F8FAFC" },
+  homeHeader: { marginHorizontal: Spacing.lg },
+  content: { padding: Spacing.lg, gap: Spacing.md, paddingBottom: Spacing.xxxl },
+  card: {
+    backgroundColor: "#fff",
     borderRadius: Radius.lg,
     padding: Spacing.lg,
-    marginBottom: Spacing.lg,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.03)",
+    borderColor: Colors.border,
   },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: Spacing.lg,
+  sectionTitle: {
+    color: "#111827",
+    fontFamily: FontFamily.primary,
+    fontSize: Typography.lg,
+    marginBottom: Spacing.md,
   },
-  flex1: { flex: 1 },
-  cabecalho: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    paddingTop: 40,
-    backgroundColor: "#FFFFFF",
-  },
-  titulo: {
-    fontSize: 20,
-    fontWeight: "bold",
-    color: "#000000",
-  },
-  subtitulo: {
-    fontSize: 14,
-    color: "#718096",
-    marginTop: 2,
-  },
-  formulario: {
-    paddingHorizontal: Spacing.xl,
-    paddingTop: Spacing.lg,
-    paddingBottom: 60,
-  },
-  inputGroup: {
-    marginBottom: 20,
-  },
+  field: { flex: 1, marginBottom: Spacing.md },
   label: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#333333",
-    marginBottom: 8,
+    color: "#374151",
+    fontFamily: FontFamily.secondary,
+    fontSize: Typography.sm,
+    marginBottom: Spacing.xs,
   },
   input: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 16,
-    color: "#1A202C",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  botoesContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 10,
-    gap: 12,
-  },
-  whiteHeader: {
-    backgroundColor: Colors.white,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: Spacing.xl,
-    paddingTop: Spacing.xl,
-  },
-  logoRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-  logoCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoTextRow: { flexDirection: "row", alignItems: "baseline" },
-  logoPet: {
-    fontSize: Typography.xxl - 2,
-    fontWeight: "700",
-    color: Colors.orangeMedium,
-  },
-  logoLife: {
-    fontSize: Typography.xxl - 2,
-    fontWeight: "700",
-    color: Colors.pinkMedium,
-  },
-  bellWrap: { position: "relative", padding: Spacing.xs },
-  badge: {
-    position: "absolute",
-    top: -2,
-    right: -2,
-    minWidth: 20,
-    height: 20,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.pinkMedium,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: Spacing.xs,
-  },
-  badgeText: { color: Colors.white, fontSize: 11, fontWeight: "700" },
-  dateInput: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    minHeight: 48,
-    borderRadius: 12,
+    minHeight: 46,
+    color: "#111827",
+    backgroundColor: "#F8FAFC",
+    borderColor: Colors.border,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    backgroundColor: "#F7FAFC",
-    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    fontFamily: FontFamily.body,
+    fontSize: Typography.sm,
   },
-  dateTextInput: {
-    flex: 1,
-    fontSize: 16,
-    color: "#1A202C",
-    paddingVertical: 12,
-    // backgroundColor: "transparent",
+  multiline: { minHeight: 88, textAlignVertical: "top" },
+  row: { flexDirection: "row", gap: Spacing.md },
+  actions: { flexDirection: "row", gap: Spacing.md },
+  actionButton: { flex: 1 },
+  loader: { marginTop: Spacing.xxxl },
+  error: {
+    color: Colors.danger,
+    textAlign: "center",
+    padding: Spacing.lg,
+    fontFamily: FontFamily.secondary,
   },
 });

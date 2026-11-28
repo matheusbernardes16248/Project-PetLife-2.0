@@ -69,9 +69,10 @@ namespace PetLife.Api.Services
             return share;
         }
 
-        public async Task<bool> DeleteShareAsync(string id)
+        public async Task<bool> DeleteShareAsync(string id, string userId)
         {
-            var share = await _context.Shares.FirstOrDefaultAsync(s => s.Id == id);
+            var share = await _context.Shares
+                .FirstOrDefaultAsync(s => s.Id == id && s.TutorId == userId);
             if(share == null)
             {
                 return false;

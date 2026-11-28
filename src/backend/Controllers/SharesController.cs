@@ -54,7 +54,8 @@ namespace PetLife.Api.Controllers
         [Authorize(Roles = "Tutor")]
         public async Task<IActionResult> DeleteShare(string id)
         {
-            var success = await _shareService.DeleteShareAsync(id);
+            var userId = _userManager.GetUserId(User);
+            var success = await _shareService.DeleteShareAsync(id, userId);
             if (!success)
             {
                 return NotFound("Nenhum item foi encontrado para deletar.");

@@ -1,4 +1,5 @@
-import { getJsonServerBaseUrl } from '@/lib/jsonServerBaseUrl';
+import api from "./api";
+import { getPetApiErrorMessage } from "./petApi";
 
 export interface DiaryEntry {
   id: string;
@@ -8,7 +9,7 @@ export interface DiaryEntry {
   tags?: string[];
   suspeita?: string;
   usuario_id?: string | number;
-  perfil_autor?: 'tutor' | 'veterinario';
+  perfil_autor?: "tutor" | "veterinario";
 }
 
 export interface DiaryEntryPayload {
@@ -17,84 +18,52 @@ export interface DiaryEntryPayload {
   tags: string[];
   Registro: string;
   suspeita?: string;
-  usuario_id?: string | number;
-  perfil_autor?: 'tutor' | 'veterinario';
+}
+
+function asArray<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
+}
+
+export function getDiaryApiErrorMessage(
+  error: unknown,
+  fallback: string,
+): string {
+  return getPetApiErrorMessage(error, fallback);
 }
 
 export async function getDiaryByPet(petId: string): Promise<DiaryEntry[]> {
-  const base = getJsonServerBaseUrl();
-
-  const response = await fetch(`${base}/diario_pet`);
-
-  if (!response.ok) {
-    throw new Error(`HTTP_${response.status}`);
-  }
-
-  const data = await response.json();
-
-  return (Array.isArray(data) ? data : []).filter(
-    (item) => String(item.pet_id) === String(petId),
-  );
+  const response = await api.get<unknown>("/api/pet-diary", {
+    params: { pet_id: petId },
+  });
+  return asArray<DiaryEntry>(response.data);
 }
 
 export async function getDiaryEntryById(entryId: string): Promise<DiaryEntry> {
-  const base = getJsonServerBaseUrl();
-
-  const response = await fetch(`${base}/diario_pet/${encodeURIComponent(entryId)}`);
-
-  if (!response.ok) {
-    throw new Error(`HTTP_${response.status}`);
-  }
-
-  return response.json();
+  const response = await api.get<DiaryEntry>(
+    `/api/pet-diary/${encodeURIComponent(entryId)}`,
+  );
+  return response.data;
 }
 
-export async function createDiaryEntry(data: DiaryEntryPayload): Promise<DiaryEntry> {
-  const base = getJsonServerBaseUrl();
-
-  const response = await fetch(`${base}/diario_pet`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-
-  if (!response.ok) {
-    throw new Error(`HTTP_${response.status}`);
-  }
-
-  return response.json();
+export async function createDiaryEntry(
+  data: DiaryEntryPayload,
+): Promise<DiaryEntry> {
+  const response = await api.post<DiaryEntry>("/api/pet-diary", data);
+  return response.data;
 }
 
 export async function updateDiaryEntry(
   entryId: string,
   data: DiaryEntryPayload,
 ): Promise<DiaryEntry> {
-  const base = getJsonServerBaseUrl();
-
-  const response = await fetch(`${base}/diario_pet/${encodeURIComponent(entryId)}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  });
-
-  if (!response.ok) {
-    throw new Error(`HTTP_${response.status}`);
-  }
-
-  return response.json();
+  const response = await api.put<DiaryEntry>(
+    `/api/pet-diary/${encodeURIComponent(entryId)}`,
+    data,
+  );
+  return response.data;
 }
 
 export async function deleteDiaryEntry(entryId: string): Promise<true> {
-  const base = getJsonServerBaseUrl();
-
-  const response = await fetch(
-    `${base}/diario_pet/${encodeURIComponent(entryId)}`,
-    { method: 'DELETE' },
-  );
-
-  if (!response.ok) {
-    throw new Error(`HTTP_${response.status}`);
-  }
-
+  await api.delete(`/api/pet-diary/${encodeURIComponent(entryId)}`);
   return true;
 }

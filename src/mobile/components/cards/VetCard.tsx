@@ -16,30 +16,37 @@ import { FontFamily } from '@/constants/theme'
 
 type VetCardProps = {
   name: string;
-  clinic: string;
+  crmv?: string;
+  clinic?: string;
   avatar: ImageSourcePropType;
-  hasAccess?: boolean;
+  hasAccess: boolean;
   statusText?: string;
   permissionText?: string;
   actionText?: string;
+  busy?: boolean;
   onActionPress?: () => void;
   onCardPress?: () => void;
 };
 
 export function VetCard({
   name,
+  crmv,
   clinic,
   avatar,
-  hasAccess = true,
+  hasAccess,
   statusText,
   permissionText,
   actionText,
+  busy = false,
   onActionPress,
   onCardPress,
 }: VetCardProps) {
+  const subtitle = clinic ?? crmv ?? 'CRMV não informado';
   const computedStatusText = statusText ?? (hasAccess ? 'Ativo' : 'Compartilhar');
   const computedPermissionText = permissionText ?? '✓ Permissão concedida';
   const computedActionText = actionText ?? (hasAccess ? 'Revogar' : 'Compartilhar');
+  const busyStatusText = busy ? 'Aguarde...' : computedStatusText;
+  const busyActionText = busy ? 'Aguarde...' : computedActionText;
 
   return (
    <Card style={styles.vetCard}>
@@ -50,13 +57,14 @@ export function VetCard({
 
             <View style={styles.vetInfo}>
               <Text style={styles.vetName}>{name}</Text>
-              <Text style={styles.vetClinic}>{clinic}</Text>
+              <Text style={styles.vetClinic}>{subtitle}</Text>
             </View>
           </Pressable>
 
           <Button
-            title={computedStatusText}
+            title={busyStatusText}
             onPress={onActionPress}
+            disabled={busy}
             variant={hasAccess ? 'successOutline' : 'info'}
             size="sm"
             leftIcon={hasAccess ? <CheckIcon /> : undefined}
@@ -69,8 +77,9 @@ export function VetCard({
             <Text style={styles.permissionText}>{computedPermissionText}</Text>
 
              <Button
-              title={computedActionText}
+              title={busyActionText}
               onPress={onActionPress}
+              disabled={busy}
               variant="default"
               size="sm"
               fullWidth={false}

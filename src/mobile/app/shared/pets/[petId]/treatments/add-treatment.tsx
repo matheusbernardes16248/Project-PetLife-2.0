@@ -1,170 +1,313 @@
-import React, { useState, useContext, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity,  ScrollView, Switch,Pressable,Alert,TextInput,Platform,Modal, Image} from 'react-native';
-import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context'; 
+import React, { useState, useContext, useMemo } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  Switch,
+  Pressable,
+  Alert,
+  TextInput,
+  Platform,
+  Modal,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useRouter, Stack, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Heart, Bell } from '@/lib/lucide';
-import { Colors , Spacing, Radius, Typography, Shadows, IconSize} from '@/constants/theme';
-import { FormInput } from '@/components/form-input'; 
+import { Colors, Spacing, Radius, Typography, Shadows, IconSize } from '@/constants/theme';
+import { FormInput } from '@/components/form-input';
 import { Button } from '@/components/ui/button';
 import { UserContext } from '@/contexts/userContext';
-import { createTreatment, updateTreatment } from '@/lib/treatmentsApi';
+import {
+  createTreatment,
+  getTreatmentApiErrorMessage,
+  updateTreatment,
+} from '@/lib/treatmentsApi';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { HomeHeader } from '@/components/home-header';
 
+const DOSAGE_UNITS = ['mg', 'g', 'ml', 'l', 'cp', 'gotas', 'amp', 'seringa', 'caneta'];
+const DURATION_UNITS = ['dias', 'semanas', 'meses'];
+const CYCLE_UNITS = ['semanas', 'meses', 'anos'];
+
+function splitValueAndUnit(str: string, defaultUnit: string) {
+  if (!str) return { amount: '', unit: defaultUnit };
+  const match = str.match(/^([\d.,]+)\s*(.*)$/);
+  return match
+    ? { amount: match[1], unit: match[2] || defaultUnit }
+    : { amount: str, unit: defaultUnit };
+}
+
+function formatToBR(dateStr?: string | null) {
+  if (!dateStr) return '';
+  const justDate = String(dateStr).split('T')[0];
+  const parts = justDate.split('-');
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+  return '';
+}
+
+function parseInitialForm(isEditing: boolean, initialData?: string) {
+  const defaults = {
+    name: '',
+    dosageAmount: '',
+    dosageUnit: 'mg',
+    frequencyAmount: '',
+    durationAmount: '',
+    durationUnit: 'dias',
+    startDate: '',
+    endDate: null as string | null,
+    observacoes: '',
+    isRecurrent: false,
+    isContinuous: true,
+    cycleAmount: '',
+    cycleUnit: 'meses',
+    cycles: '',
+  };
+
+  if (!isEditing || !initialData) return defaults;
+
+  try {
+    const parsedData = JSON.parse(initialData);
+    const data = parsedData.rawTreatment || parsedData;
+
+    const doseParts =
+      data.dose || data.dosage
+        ? splitValueAndUnit(data.dose || data.dosage, 'mg')
+        : { amount: '', unit: 'mg' };
+
+    const freq = data.frequencia_horas || data.frequency;
+    const frequencyAmount = freq ? String(Number(freq)) : '';
+
+    const durParts = data.duracao_uso
+      ? splitValueAndUnit(data.duracao_uso, 'dias')
+      : { amount: '', unit: 'dias' };
+
+    let isRecurrent = false;
+    let isContinuous = true;
+    let cycleAmount = '';
+    let cycleUnit = 'meses';
+    let cycles = '';
+
+    if (data.recorrencia) {
+      isRecurrent = true;
+      const recParts = splitValueAndUnit(data.recorrencia, 'meses');
+      cycleAmount = recParts.amount;
+      cycleUnit = recParts.unit;
+
+      if (data.ciclos && Number(data.ciclos) > 0) {
+        isContinuous = false;
+        cycles = String(data.ciclos);
+      }
+    } else if (data.duracao_uso || data.data_fim) {
+      isContinuous = false;
+    }
+
+    const formattedEnd = formatToBR(data.data_fim);
+
+    return {
+      name: data.medicamento || data.name || '',
+      dosageAmount: doseParts.amount,
+      dosageUnit: doseParts.unit,
+      frequencyAmount,
+      durationAmount: durParts.amount,
+      durationUnit: durParts.unit,
+      startDate: formatToBR(data.data_inicio),
+      endDate: formattedEnd || null,
+      observacoes: data.observacoes || '',
+      isRecurrent,
+      isContinuous,
+      cycleAmount,
+      cycleUnit,
+      cycles,
+    };
+  } catch (error) {
+    console.log('Erro ao carregar dados iniciais:', error);
+    return defaults;
+  }
+}
+
+interface SelectFieldProps {
+  label: string;
+  value: string;
+  placeholder?: string;
+  onPress: () => void;
+}
+
+function SelectField({ label, value, placeholder = 'Selecione', onPress }: SelectFieldProps) {
+  return (
+    <View>
+      <Text style={styles.label}>{label}</Text>
+      <TouchableOpacity
+        style={styles.selectButton}
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${value || placeholder}`}
+        onPress={onPress}
+      >
+        <Text
+          style={[styles.selectButtonText, !value && styles.selectPlaceholderText]}
+          numberOfLines={1}
+        >
+          {value || placeholder}
+        </Text>
+        <Feather name="chevron-down" size={18} color={Colors.textMuted} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 export default function AddTreatmentScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const { petId, treatmentId, initialData, petName } = useLocalSearchParams<{ petId: string; treatmentId: string; initialData: string; petName: string }>();
+  const { petId, treatmentId, initialData, petName } = useLocalSearchParams<{
+    petId: string;
+    treatmentId: string;
+    initialData: string;
+    petName: string;
+  }>();
   const isEditing = !!treatmentId;
   const { user } = useContext(UserContext);
-  
-  const [name, setName] = useState('');
-  const [dosageAmount, setDosageAmount] = useState('');
-  const [dosageUnit, setDosageUnit] = useState('mg');
-  const [frequencyAmount, setFrequencyAmount] = useState('');
-  const [frequencyUnit, setFrequencyUnit] = useState('horas');
-  const [durationAmount, setDurationAmount] = useState('');
-  const [durationUnit, setDurationUnit] = useState('dias');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [isRecurrent, setIsRecurrent] = useState(false);
-  const [isContinuous, setIsContinuous] = useState(true); 
-  
-  const [cycleAmount, setCycleAmount] = useState('');
-  const [cycleUnit, setCycleUnit] = useState('meses');
-  const [cycles, setCycles] = useState(''); 
+
+  const initialForm = useMemo(
+    () => parseInitialForm(isEditing, initialData),
+    [isEditing, initialData]
+  );
+
+  const [name, setName] = useState(initialForm.name);
+  const [dosageAmount, setDosageAmount] = useState(initialForm.dosageAmount);
+  const [dosageUnit, setDosageUnit] = useState(initialForm.dosageUnit);
+  const [frequencyAmount, setFrequencyAmount] = useState(initialForm.frequencyAmount);
+  const [durationAmount, setDurationAmount] = useState(initialForm.durationAmount);
+  const [durationUnit, setDurationUnit] = useState(initialForm.durationUnit);
+  const [startDate, setStartDate] = useState(initialForm.startDate);
+  const [manualEndDate, setManualEndDate] = useState<string | null>(initialForm.endDate);
+  const [observacoes, setObservacoes] = useState(initialForm.observacoes);
+  const [isRecurrent, setIsRecurrent] = useState(initialForm.isRecurrent);
+  const [isContinuous, setIsContinuous] = useState(initialForm.isContinuous);
+
+  const [cycleAmount, setCycleAmount] = useState(initialForm.cycleAmount);
+  const [cycleUnit, setCycleUnit] = useState(initialForm.cycleUnit);
+  const [cycles, setCycles] = useState(initialForm.cycles);
 
   const [showPicker, setShowPicker] = useState(false);
   const [pickerTarget, setPickerTarget] = useState<'start' | 'end'>('start');
 
-  const [modalConfig, setModalConfig] = useState({ 
-  visible: false, 
-  title: '', 
-  items: [] as string[], 
-  onSelect: (val: string) => {} 
-});
-
-const openModal = (title: string, items: string[], setFunction: (val: string) => void) => {
-  setModalConfig({
-    visible: true,
-    title,
-    items,
-    onSelect: (val) => {
-      setFunction(val);
-      setModalConfig({ ...modalConfig, visible: false }); 
-    }
+  const [modalConfig, setModalConfig] = useState({
+    visible: false,
+    title: '',
+    items: [] as string[],
+    selectedValue: '',
+    onSelect: (val: string) => {},
   });
-};
 
-  const splitValueAndUnit = (str: string, defaultUnit: string) => {
-  if (!str) return { amount: '', unit: defaultUnit };
-  const match = str.match(/^([\d.,]+)\s*(.*)$/);
-  return match ? { amount: match[1], unit: match[2] || defaultUnit } : { amount: str, unit: defaultUnit };
-};
+  const calculatedEndDate = useMemo(() => {
+    if (isContinuous) return '';
+    if (!startDate || startDate.length !== 10 || !durationAmount || !durationUnit) return '';
 
-const getPickerValue = () => {
+    const parts = startDate.split('/');
+    if (parts.length !== 3) return '';
+
+    const dia = Number(parts[0] || 0);
+    const mes = Number(parts[1] || 0) - 1;
+    const ano = Number(parts[2] || 0);
+
+    const dateObj = new Date(ano, mes, dia, 12, 0, 0);
+    if (isNaN(dateObj.getTime())) return '';
+
+    const durAmt = Number(durationAmount || 0);
+    if (durAmt <= 0) return '';
+
+    if (isRecurrent && cycleAmount && cycleUnit && cycles) {
+      const numCiclos = Number(cycles);
+      const amtCiclo = Number(cycleAmount);
+
+      if (numCiclos > 1 && amtCiclo > 0) {
+        const saltos = numCiclos - 1;
+        const cUnit = String(cycleUnit).toLowerCase();
+
+        if (cUnit.startsWith('semana')) {
+          dateObj.setDate(dateObj.getDate() + saltos * amtCiclo * 7);
+        } else if (cUnit.startsWith('mes')) {
+          dateObj.setMonth(dateObj.getMonth() + saltos * amtCiclo);
+        } else if (cUnit.startsWith('ano')) {
+          dateObj.setFullYear(dateObj.getFullYear() + saltos * amtCiclo);
+        }
+      }
+    }
+
+    const dUnit = String(durationUnit).toLowerCase();
+    if (dUnit.startsWith('dia')) {
+      dateObj.setDate(dateObj.getDate() + (durAmt - 1));
+    } else if (dUnit.startsWith('semana')) {
+      dateObj.setDate(dateObj.getDate() + durAmt * 7 - 1);
+    } else if (dUnit.startsWith('mes')) {
+      dateObj.setMonth(dateObj.getMonth() + durAmt);
+      dateObj.setDate(dateObj.getDate() - 1);
+    }
+
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const y = dateObj.getFullYear();
+
+    return `${d}/${m}/${y}`;
+  }, [
+    startDate,
+    durationAmount,
+    durationUnit,
+    isRecurrent,
+    isContinuous,
+    cycleAmount,
+    cycleUnit,
+    cycles,
+  ]);
+
+  const endDate = isContinuous ? '' : (manualEndDate ?? calculatedEndDate);
+
+  const openModal = (
+    title: string,
+    items: string[],
+    selectedValue: string,
+    setFunction: (val: string) => void
+  ) => {
+    setModalConfig({
+      visible: true,
+      title,
+      items,
+      selectedValue,
+      onSelect: (val) => {
+        setFunction(val);
+        setModalConfig((prev) => ({ ...prev, visible: false }));
+      },
+    });
+  };
+
+  const getPickerValue = () => {
     const targetDate = pickerTarget === 'start' ? startDate : endDate;
     if (targetDate && targetDate.length === 10) {
       const [d, m, y] = targetDate.split('/');
-      return new Date(Number(y), Number(m) - 1, Number(d), 12, 0, 0); 
+      return new Date(Number(y), Number(m) - 1, Number(d), 12, 0, 0);
     }
     return new Date();
   };
 
-  
-  useEffect(() => {
-    if (isEditing && initialData) {
-      try{
-      const parsedData = JSON.parse(initialData);
-      const data = parsedData.rawTreatment || parsedData;
-      setName(data.medicamento || data.name || '');
-      if (data.dose || data.dosage) {
-          const doseParts = splitValueAndUnit(data.dose || data.dosage, 'mg');
-          setDosageAmount(doseParts.amount);
-          setDosageUnit(doseParts.unit);
-        }
-      const freq = data.frequencia_horas || data.frequency;
-        if (freq) {
-          const horas = Number(freq);
-          if (horas >= 168 && horas % 168 === 0) {
-            setFrequencyAmount(String(horas / 168));
-            setFrequencyUnit('semanas');
-          } else if (horas >= 24 && horas % 24 === 0) {
-            setFrequencyAmount(String(horas / 24));
-            setFrequencyUnit('dias');
-          } else {
-            setFrequencyAmount(String(horas));
-            setFrequencyUnit('horas');
-          }
-        }
-      if (data.duracao_uso) {
-          const durParts = splitValueAndUnit(data.duracao_uso, 'dias');
-          setDurationAmount(durParts.amount);
-          setDurationUnit(durParts.unit);
-        }
-       if (data.recorrencia) {
-          setIsRecurrent(true);
-          const recParts = splitValueAndUnit(data.recorrencia, 'meses');
-          setCycleAmount(recParts.amount);
-          setCycleUnit(recParts.unit);
-
-          if (data.ciclos && Number(data.ciclos) > 0) {
-            setIsContinuous(false);
-            setCycles(String(data.ciclos));
-          } else {
-            setIsContinuous(true);
-            setCycles('');
-          }
-        } else {
-          setIsRecurrent(false);
-          setCycles(''); 
-
-
-          if (data.duracao_uso) {
-            setIsContinuous(false);
-          } else {
-            setIsContinuous(true);
-          }
-        }
-        const formatToBR = (dateStr: string) => {
-          if (!dateStr) return '';
-          
-          const justDate = String(dateStr).split('T')[0];
-          const parts = justDate.split('-');
-          if (parts.length === 3) {
-            return `${parts[2]}/${parts[1]}/${parts[0]}`; 
-          }
-          return '';
-        };
-
-        setStartDate(formatToBR(data.data_inicio));
-        setEndDate(formatToBR(data.data_fim));
-
-      } catch (error) {
-        console.log("Erro ao carregar dados iniciais:", error);
-      }
+  const formatToIso = (dateBr: string): string => {
+    const parts = dateBr.split('/');
+    if (parts.length === 3) {
+      const [dia, mes, ano] = parts;
+      return `${ano}-${mes}-${dia}`;
     }
-  }, [isEditing, initialData]);
-  
- const formatToIso = (dateBr: string): string => {
-  const parts = dateBr.split('/');
-  if (parts.length === 3) {
-    const [dia, mes, ano] = parts;
-    return `${ano}-${mes}-${dia}`; 
-  }
-  throw new Error('Invalid date format');
-};
+    throw new Error('Invalid date format');
+  };
 
-  
   const openPicker = (target: 'start' | 'end') => {
-    if (target === 'end' && isRecurrent) return; 
+    if (target === 'end' && isRecurrent) return;
     setPickerTarget(target);
     setShowPicker(true);
   };
 
-  
   const handleDateChange = (event: any, selectedDate?: Date) => {
     if (Platform.OS === 'android') setShowPicker(false);
 
@@ -174,232 +317,154 @@ const getPickerValue = () => {
       const ano = selectedDate.getFullYear();
       const formatted = `${dia}/${mes}/${ano}`;
 
-      if (pickerTarget === 'start') setStartDate(formatted);
-      else setEndDate(formatted);
+      if (pickerTarget === 'start') {
+        setStartDate(formatted);
+        setManualEndDate(null);
+      } else {
+        setManualEndDate(formatted);
+      }
     } else if (Platform.OS === 'ios' && event.type === 'dismissed') {
       setShowPicker(false);
     }
   };
 
-
-  useEffect(() => {
-   
-    if (isContinuous) {
-      setEndDate('');
-      return;
-    }
-
-   
-    if (startDate && startDate.length === 10 && durationAmount && durationUnit) {
-      const parts = startDate.split('/');
-
-      if (parts.length === 3) {
-       
-        const dia = Number(parts || 0);      
-const mes = Number(parts || 0) - 1;  
-const ano = Number(parts || 0);
-
-        let dateObj = new Date(ano, mes, dia, 12, 0, 0);
-        
-        if (isNaN(dateObj.getTime())) return;
-
-        const durAmt = Number(durationAmount || 0);
-        
-        if (durAmt > 0) {
-          
-         
-          if (isRecurrent && cycleAmount && cycleUnit && cycles) {
-            const numCiclos = Number(cycles);
-            const amtCiclo = Number(cycleAmount);
-            
-            if (numCiclos > 1 && amtCiclo > 0) {
-              const saltos = numCiclos - 1; 
-              const cUnit = String(cycleUnit).toLowerCase();
-              
-              if (cUnit.startsWith('semana')) dateObj.setDate(dateObj.getDate() + (saltos * amtCiclo * 7));
-              else if (cUnit.startsWith('mes')) dateObj.setMonth(dateObj.getMonth() + (saltos * amtCiclo));
-              else if (cUnit.startsWith('ano')) dateObj.setFullYear(dateObj.getFullYear() + (saltos * amtCiclo));
-            }
-          }
-
-          
-          const dUnit = String(durationUnit).toLowerCase();
-          
-          if (dUnit.startsWith('dia')) {
-            dateObj.setDate(dateObj.getDate() + (durAmt - 1));
-          } 
-          else if (dUnit.startsWith('semana')) {
-            dateObj.setDate(dateObj.getDate() + ((durAmt * 7) - 1));
-          } 
-          else if (dUnit.startsWith('mes')) {
-            dateObj.setMonth(dateObj.getMonth() + durAmt);
-            dateObj.setDate(dateObj.getDate() - 1); 
-          }
-
-          
-          const d = String(dateObj.getDate()).padStart(2, '0');
-          const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-          const y = dateObj.getFullYear();
-          
-          setEndDate(`${d}/${m}/${y}`);
-        }
-      }
-    }
-  }, [startDate, durationAmount, durationUnit, isRecurrent, isContinuous, cycleAmount, cycleUnit, cycles]);
-
   const handleDateInput = (text: string, setDateFunction: (val: string) => void) => {
-    
     const cleaned = text.replace(/\D/g, '');
     let formatted = cleaned;
-    
-    
+
     if (cleaned.length > 2) formatted = `${cleaned.slice(0, 2)}/${cleaned.slice(2)}`;
-    if (cleaned.length > 4) formatted = `${cleaned.slice(0, 2)}/${cleaned.slice(2, 4)}/${cleaned.slice(4, 8)}`;
-    
-    
+    if (cleaned.length > 4) {
+      formatted = `${cleaned.slice(0, 2)}/${cleaned.slice(2, 4)}/${cleaned.slice(4, 8)}`;
+    }
+
     setDateFunction(formatted);
   };
 
   const handleSave = async () => {
-    if (!name || !dosageAmount || !frequencyAmount  || !startDate) {
-      Alert.alert("Atenção", 
-        "Por favor, preencha todos os campos principais (Nome, Dosagem, Frequência, Duração e Data de Início).");
-      return;
-    }
-
-    if (!isContinuous && (!durationAmount || !durationUnit)) {
-      Alert.alert("Erro", "Por favor, informe a duração do tratamento ou marque como uso contínuo.");
-      return;
-    }
-
-    if (isRecurrent && (!cycleAmount || !cycleUnit || !cycles)) {
-      Alert.alert("Erro", "Por favor, preencha todos os dados da repetição (intervalo e ciclos).");
-      return;
-    }
-      
-     const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    
-    const [diaStr, mesStr, anoStr] = startDate.split('/');
-    const dataInicioSelecionada = new Date(Number(anoStr), Number(mesStr) - 1, Number(diaStr));
-    dataInicioSelecionada.setHours(0, 0, 0, 0);
-   
-    if (!isEditing && dataInicioSelecionada < hoje) {
+    if (!name || !dosageAmount || !frequencyAmount || !startDate) {
       Alert.alert(
-        "Data Inválida", 
-        "Não é possível cadastrar um tratamento com data de início anterior a hoje."
+        'Atenção',
+        'Por favor, preencha todos os campos principais (Nome, Dosagem, Frequência e Data de Início).'
       );
       return;
     }
 
+    if (!isContinuous && !endDate && (!durationAmount || !durationUnit)) {
+      Alert.alert(
+        'Erro',
+        'Por favor, informe a duração ou a data de término, ou marque como uso contínuo.'
+      );
+      return;
+    }
 
-    
+    if (isRecurrent && (!cycleAmount || !cycleUnit || !cycles)) {
+      Alert.alert('Erro', 'Por favor, preencha todos os dados da repetição (intervalo e ciclos).');
+      return;
+    }
+
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+
+    const [diaStr, mesStr, anoStr] = startDate.split('/');
+    const dataInicioSelecionada = new Date(Number(anoStr), Number(mesStr) - 1, Number(diaStr));
+    dataInicioSelecionada.setHours(0, 0, 0, 0);
+
+    if (!isEditing && dataInicioSelecionada < hoje) {
+      Alert.alert(
+        'Data Inválida',
+        'Não é possível cadastrar um tratamento com data de início anterior a hoje.'
+      );
+      return;
+    }
 
     try {
-      
       const dataInicioFinal = formatToIso(startDate);
-    const dataFimFinal = (!isRecurrent && endDate.length === 10) ? formatToIso(endDate) : null;
+      const dataFimFinal =
+        !isContinuous && endDate.length === 10 ? formatToIso(endDate) : null;
 
-    let frequenciaFinal = null;
-    if (frequencyAmount) {
-      const amount = Number(frequencyAmount);
-      const unit = frequencyUnit.toLowerCase();
-      
-      if (unit.startsWith('dia')) frequenciaFinal = amount * 24;
-      else if (unit.startsWith('semana')) frequenciaFinal = amount * 24 * 7;
-      else if (unit.startsWith('mes')) frequenciaFinal = amount * 24 * 30;
-      else if (unit.startsWith('trimestre')) frequenciaFinal = amount * 24 * 90;
-      else if (unit.startsWith('semestre')) frequenciaFinal = amount * 24 * 180;
-      else frequenciaFinal = amount; 
-    }
-    const doseFinal = `${dosageAmount} ${dosageUnit}`.trim();
-    const duracaoUso = `${durationAmount} ${durationUnit}`.trim(); 
-    const recorrenciaCiclo = isRecurrent ? `${cycleAmount} ${cycleUnit}`.trim() : ""; 
-    const numeroCiclos = isRecurrent && !isContinuous && cycles ? Number(cycles) : 0; 
-    let duracaoEmDiasCalculada = 0;
-    if (!isContinuous && durationAmount && durationUnit) {
-      const durNum = Number(durationAmount);
-      const dUnit = durationUnit.toLowerCase();
-      if (dUnit.startsWith('dia')) duracaoEmDiasCalculada = durNum;
-      else if (dUnit.startsWith('semana')) duracaoEmDiasCalculada = durNum * 7;
-      else if (dUnit.startsWith('mes') || dUnit.startsWith('mês')) duracaoEmDiasCalculada = durNum * 30; 
-    }
-    const duracaoUsoDb = isContinuous ? null : `${durationAmount} ${durationUnit}`.trim();
-    const dataFimDb = isContinuous ? null : dataFimFinal;
-    const diasParaGerar = isContinuous ? 7 : duracaoEmDiasCalculada;
+      const frequenciaFinal = frequencyAmount ? Number(frequencyAmount) : null;
+      const doseFinal = `${dosageAmount} ${dosageUnit}`.trim();
+      const recorrenciaCiclo = isRecurrent ? `${cycleAmount} ${cycleUnit}`.trim() : null;
+      const duracaoUsoDb =
+        isContinuous || !durationAmount ? null : `${durationAmount} ${durationUnit}`.trim();
 
-    let payload = {
-      pet_id: String(petId),
-      veterinario_id: user?.id || null,
-      medicamento: name,
-      dose: doseFinal,
-      frequencia_horas: frequenciaFinal,
-      duracao_uso: duracaoUsoDb, 
-      recorrencia: recorrenciaCiclo,
-      ciclos: isRecurrent ? Number(cycles) : 1,
-      data_inicio: dataInicioFinal,
-      data_fim: dataFimDb,
-      ativo: true,
-      historico_doses: undefined,
-      prescrito_por: user?.perfil === 'veterinario' ? 'Veterinário' : 'Tutor',
-    };
-    if (isEditing && initialData) {
-      try {
-        const parsed = JSON.parse(initialData);
-        const original = parsed.rawTreatment || parsed;
-        const prescritorOriginal = original.prescrito_por;
-        payload = { ...original, ...payload, prescrito_por: prescritorOriginal || (user?.perfil === 'veterinario' ? 'Veterinário' : 'Tutor')
-        };
-      } catch (e) {
-        console.log("Erro ao mesclar histórico:", e);
+      let payload: any = {
+        pet_id: String(petId),
+        veterinario_id:
+          user?.perfil === 'veterinario' ? (user?.id ? String(user.id) : null) : null,
+        medicamento: name.trim(),
+        dose: doseFinal,
+        frequencia_horas: frequenciaFinal,
+        duracao_uso: duracaoUsoDb,
+        recorrencia: recorrenciaCiclo,
+        ciclos: isRecurrent ? Number(cycles) : 1,
+        data_inicio: dataInicioFinal,
+        data_fim: dataFimFinal,
+        ativo: true,
+        observacoes: observacoes.trim() || null,
+        historico_doses: undefined,
+        prescrito_por: user?.perfil === 'veterinario' ? 'Veterinário' : 'Tutor',
+      };
+
+      if (isEditing && initialData) {
+        try {
+          const parsed = JSON.parse(initialData);
+          const original = parsed.rawTreatment || parsed;
+          const prescritorOriginal = original.prescrito_por;
+          payload = {
+            ...original,
+            ...payload,
+            prescrito_por:
+              prescritorOriginal || (user?.perfil === 'veterinario' ? 'Veterinário' : 'Tutor'),
+          };
+        } catch (e) {
+          console.log('Erro ao mesclar histórico:', e);
+        }
       }
-    }
 
-     if (isEditing) {
-      await updateTreatment(treatmentId, payload);
-      Alert.alert("Sucesso", "Medicamento atualizado com sucesso!",[
-      { text: "OK", onPress: () => router.back() } 
-      ]);
-      } else {     
-       await createTreatment(payload);
-      Alert.alert("Sucesso", "Medicamento adicionado com sucesso!", [
-        { text: "OK", onPress: () => router.back() }  
-      ]);
-    }
+      if (isEditing) {
+        await updateTreatment(treatmentId, payload);
+        Alert.alert('Sucesso', 'Medicamento atualizado com sucesso!', [
+          { text: 'OK', onPress: () => router.back() },
+        ]);
+      } else {
+        await createTreatment(payload);
+        Alert.alert('Sucesso', 'Medicamento adicionado com sucesso!', [
+          { text: 'OK', onPress: () => router.back() },
+        ]);
+      }
     } catch (error) {
-      Alert.alert('Erro', 'Não foi possível salvar o medicamento.');
+      console.log('ERRO AO SALVAR:', error);
+      Alert.alert(
+        'Erro',
+        getTreatmentApiErrorMessage(error, 'Não foi possível salvar o medicamento.')
+      );
     }
   };
-    
-  
 
- return (
+  return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      
-      
+
       <SafeAreaView style={[styles.safeArea, { backgroundColor: Colors.white }]} edges={['top']}>
         <StatusBar style="dark" />
 
-        
-        
         <View style={[styles.homeHeaderWrapper, { paddingHorizontal: Spacing.lg }]}>
           <HomeHeader />
         </View>
 
-        
         <View style={[styles.container, { paddingHorizontal: 0, flex: 1 }]}>
-          
-         
-          <View style={[
-            styles.header, 
-            { 
-              paddingHorizontal: Spacing.lg, 
-              paddingBottom: 20, 
-              borderBottomWidth: 1, 
-              borderBottomColor: '#F0F0F0' 
-            }
-          ]}>
+          <View
+            style={[
+              styles.header,
+              {
+                paddingHorizontal: Spacing.lg,
+                paddingBottom: 20,
+                borderBottomWidth: 1,
+                borderBottomColor: '#F0F0F0',
+              },
+            ]}
+          >
             <Pressable style={styles.backButton} onPress={() => router.back()}>
               <Feather name="arrow-left" size={24} color={Colors.black} />
             </Pressable>
@@ -412,363 +477,480 @@ const ano = Number(parts || 0);
             </View>
           </View>
 
-         
-          <ScrollView 
-            style={styles.formContainer} 
-           
-            contentContainerStyle={[styles.scrollContent, { paddingHorizontal: Spacing.lg, paddingTop: 20 }]}
+          <ScrollView
+            style={styles.formContainer}
+            contentContainerStyle={[
+              styles.scrollContent,
+              { paddingHorizontal: Spacing.lg, paddingTop: 20 },
+            ]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-        <View style={styles.cardBox}>
-          <FormInput 
-            label="Nome do Medicamento" 
-            placeholder="Ex: Antibiótico" 
-            value={name} 
-            onChangeText={setName} 
-          />
-        </View>
-
-       <View style={styles.row}>
-          <View style={[styles.cardBox, styles.flex1, { marginRight: Spacing.md, marginBottom: 0 }]}>
-            <FormInput label="Dosagem" placeholder="Ex: 500" value={dosageAmount} onChangeText={setDosageAmount} keyboardType="numeric" />
-          </View>
-          <View style={[styles.cardBox, styles.flex1, { marginBottom: 0 }]}>
-            <Pressable onPress={() => openModal('Unidade', ['mg', 'g', 'cp', 'amp', 'seringa', 'ml', 'l', 'caneta'], setDosageUnit)}>
-              <View pointerEvents="none">
-                <FormInput label="Unidade" value={dosageUnit} editable={false} placeholder="Selecione" />
-              </View>
-            </Pressable>
-          </View>
-        </View>
-     
-        <View style={styles.row}>
-          <View style={[styles.cardBox, styles.flex1, { marginRight: Spacing.md, marginBottom: 0 }]}>
-            <FormInput label="Frequência" placeholder="Ex: 12" value={frequencyAmount} onChangeText={setFrequencyAmount} keyboardType="numeric" />
-          </View>
-          <View style={[styles.cardBox, styles.flex1, { marginBottom: 0 }]}>
-            <Pressable onPress={() => openModal('Tempo', ['horas', 'dias', 'semanas'], setFrequencyUnit)}>
-              <View pointerEvents="none">
-                <FormInput label="Tempo" value={frequencyUnit} editable={false} placeholder="Selecione" />
-              </View>
-            </Pressable>
-          </View>
-        </View>
-        
-        <View style={{ marginBottom: Spacing.xl }}>
-          <Text style={styles.labelToggle}>É de uso contínuo?</Text>
-          <Text style={styles.toggleSubtitle}>Tratamento sem data para acabar</Text>
-          
-          <View style={{ flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.md }}>
-            <TouchableOpacity
-              style={[styles.selectionButton, isContinuous && styles.selectionButtonActive]}
-              activeOpacity={0.8}
-              onPress={() => {
-                setIsContinuous(true);
-                setDurationAmount(''); 
-                setEndDate(''); 
-                setIsRecurrent(false); 
-              }}
-            >
-              <Text style={[styles.selectionButtonText, isContinuous && styles.selectionButtonTextActive]}>
-                Sim
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.selectionButton, !isContinuous && styles.selectionButtonActive]}
-              activeOpacity={0.8}
-              onPress={() => setIsContinuous(false)}
-            >
-              <Text style={[styles.selectionButtonText, !isContinuous && styles.selectionButtonTextActive]}>
-                Não
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-       
-        {!isContinuous && (
-          <View style={styles.row}>
-            <View style={[styles.cardBox, styles.flex1, { marginRight: Spacing.md, marginBottom: 0 }]}>
-              <FormInput 
-                label="Duração" 
-                placeholder="Quantidade" 
-                value={durationAmount} 
-                onChangeText={setDurationAmount} 
-                keyboardType="numeric" 
+            <View style={styles.cardBox}>
+              <FormInput
+                label="Nome do Medicamento"
+                placeholder="Ex: Antibiótico"
+                value={name}
+                onChangeText={setName}
               />
             </View>
-            <View style={[styles.cardBox, styles.flex1, { marginBottom: 0 }]}>
-              <Pressable onPress={() => openModal('Período', ['dias', 'semanas', 'meses'], setDurationUnit)}>
-                <View pointerEvents="none">
-                  <FormInput label="Período" value={durationUnit} editable={false} placeholder="Selecione" />
-                </View>
-              </Pressable>
-            </View>
-          </View>
-        )}
 
-       
-        {!isContinuous && (
-          <View style={styles.toggleGroup}>
-            <View style={styles.toggleTextCol}>
-              <Text style={styles.labelToggle}>Repetir este tratamento?</Text>
-              <Text style={styles.toggleSubtitle}>Ex: Repetir os 5 dias a cada 2 meses</Text>
-            </View>
-            <Switch 
-              trackColor={{ false: Colors.borderStrong, true: Colors.pinkMedium }} 
-              thumbColor={Colors.white} 
-              onValueChange={(val) => setIsRecurrent(val)} 
-              value={isRecurrent} 
-            />
-          </View>
-        )}
-
-        
-        {isRecurrent && !isContinuous && (
-          <>
+            {/* Dosagem + Seletor de Unidade */}
             <View style={styles.row}>
               <View style={[styles.cardBox, styles.flex1, { marginRight: Spacing.md, marginBottom: 0 }]}>
-                <FormInput 
-                  label="Repetir a cada" placeholder="Ex: 2" value={cycleAmount} 
-                  onChangeText={setCycleAmount} keyboardType="numeric" 
+                <FormInput
+                  label="Dosagem"
+                  placeholder="Ex: 500"
+                  value={dosageAmount}
+                  onChangeText={setDosageAmount}
+                  keyboardType="numeric"
                 />
               </View>
               <View style={[styles.cardBox, styles.flex1, { marginBottom: 0 }]}>
-                <Pressable onPress={() => openModal('Repetição', ['semanas', 'meses', 'anos'], setCycleUnit)}>
-                  <View pointerEvents="none">
-                    <FormInput label="Período" value={cycleUnit} editable={false} placeholder="Selecione" />
-                  </View>
-                </Pressable>
+                <SelectField
+                  label="Unidade"
+                  value={dosageUnit}
+                  onPress={() =>
+                    openModal('Selecione a unidade', DOSAGE_UNITS, dosageUnit, setDosageUnit)
+                  }
+                />
               </View>
             </View>
-            <View style={[styles.cardBox, { marginTop: Spacing.md }]}>
-              <FormInput 
-                label="Número total de ciclos" placeholder="Ex: 3" value={cycles} 
-                onChangeText={setCycles} keyboardType="numeric" 
-              />
-            </View>
-          </>
-        )}
 
-        
-        <View style={styles.row}>
-          
-          <View style={[styles.cardBox, styles.flex1, { marginBottom: 0 }, !isContinuous && { marginRight: Spacing.md }]}>
-            <Text style={styles.label}>Data de Início</Text>
-            <View style={[styles.dateInput, { borderWidth: 0, paddingHorizontal: 0, backgroundColor: 'transparent' }]}>
-              <TextInput style={styles.dateTextInput} placeholder="DD/MM/AAAA" placeholderTextColor={Colors.textMuted} value={startDate} onChangeText={(t) => handleDateInput(t, setStartDate)} keyboardType="numeric" maxLength={10} selectTextOnFocus={true} />
-              <TouchableOpacity onPress={() => openPicker('start')} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-                <Feather name="calendar" size={IconSize.md} color={Colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          
-          {!isContinuous && (
-            <View style={[styles.cardBox, styles.flex1, { marginBottom: 0 }, isRecurrent && { opacity: 0.5 }]}>
-              <Text style={styles.label}>Data de Término</Text>
-              <View style={[styles.dateInput, { borderWidth: 0, paddingHorizontal: 0, backgroundColor: 'transparent' }]}>
-                <TextInput style={styles.dateTextInput} placeholder="DD/MM/AAAA" placeholderTextColor={Colors.textMuted} value={endDate} onChangeText={(t) => handleDateInput(t, setEndDate)} keyboardType="numeric" maxLength={10} editable={!isRecurrent} selectTextOnFocus={true} />
-                <TouchableOpacity onPress={() => openPicker('end')} disabled={isRecurrent} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-                  <Feather name="calendar" size={IconSize.md} color={Colors.textMuted} />
-                </TouchableOpacity>
+            {/* Frequência + Tempo fixo em horas */}
+            <View style={styles.row}>
+              <View style={[styles.cardBox, styles.flex1, { marginRight: Spacing.md, marginBottom: 0 }]}>
+                <FormInput
+                  label="Frequência"
+                  placeholder="Ex: 12"
+                  value={frequencyAmount}
+                  onChangeText={setFrequencyAmount}
+                  keyboardType="numeric"
+                />
+              </View>
+              <View style={[styles.cardBox, styles.flex1, { marginBottom: 0 }]}>
+                <Text style={styles.label}>Tempo</Text>
+                <View style={styles.fixedUnitBox}>
+                  <Text style={styles.fixedUnitText}>horas</Text>
+                  <Feather name="clock" size={16} color={Colors.textMuted} />
+                </View>
               </View>
             </View>
-          )}
-        </View>
 
-        {showPicker && Platform.OS !== 'web' && (
-          <View style={{ backgroundColor: 'white', borderRadius: 10, padding: 10, marginBottom: 20 }}>
-            <DateTimePicker
-              value={getPickerValue()} 
-              mode="date"
-              display={Platform.OS === 'ios' ? 'inline' : 'default'}
-              onChange={handleDateChange}
-              themeVariant="light"
-              textColor="#000000"
-              minimumDate={new Date()}
-            />
-            
-            
-            {Platform.OS === 'ios' && (
-              <TouchableOpacity 
-                onPress={() => setShowPicker(false)}
-                style={{ 
-                  marginTop: 10, 
-                  alignItems: 'center', 
-                  paddingVertical: 12, 
-                  backgroundColor: Colors.border, 
-                  borderRadius: Radius.md 
-                }}
-              >
-                <Text style={{ color: Colors.black, fontWeight: 'bold', fontSize: Typography.md }}>
-                  Confirmar Data
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
-       
+            <View style={{ marginBottom: Spacing.xl }}>
+              <Text style={styles.labelToggle}>É de uso contínuo?</Text>
+              <Text style={styles.toggleSubtitle}>Tratamento sem data para acabar</Text>
 
-       <View style={styles.buttonGroup}>
-          <View style={styles.flex1}>
-            <Button title="Cancelar" variant="outline" onPress={() => router.back()} />
-          </View>
-          <View style={{ width: Spacing.md }} />
-          <View style={styles.flex1}>
-            <Button 
-              title="Salvar" 
-              onPress={handleSave} 
-              style={{ backgroundColor: Colors.blueMedium, borderColor: Colors.blueMedium }} 
-              textStyle={{ color: Colors.white }} 
-            />
-          </View>
-        </View>
-        
-      <Modal visible={modalConfig.visible} transparent animationType="fade">
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 }}>
-          <View style={{ backgroundColor: 'white', borderRadius: Radius.lg, padding: 20, maxHeight: '80%' }}>
-            
-            <Text style={{ fontSize: Typography.lg, fontWeight: 'bold', marginBottom: Spacing.md, color: Colors.black }}>
-              {modalConfig.title}
-            </Text>
-            
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {modalConfig.items.map((item, index) => (
+              <View style={{ flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.md }}>
                 <TouchableOpacity
-                  key={index}
-                  style={{ paddingVertical: Spacing.md, borderBottomWidth: 1, borderBottomColor: Colors.border }}
-                  onPress={() => modalConfig.onSelect(item)}
+                  style={[styles.selectionButton, isContinuous && styles.selectionButtonActive]}
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    setIsContinuous(true);
+                    setDurationAmount('');
+                    setManualEndDate(null);
+                    setIsRecurrent(false);
+                  }}
                 >
-                  <Text style={{ fontSize: Typography.md, color: Colors.black, textTransform: 'capitalize' }}>
-                    {item}
+                  <Text
+                    style={[
+                      styles.selectionButtonText,
+                      isContinuous && styles.selectionButtonTextActive,
+                    ]}
+                  >
+                    Sim
                   </Text>
                 </TouchableOpacity>
-              ))}
-            </ScrollView>
-            
-            <TouchableOpacity 
-              style={{ marginTop: Spacing.lg, alignItems: 'center' }} 
-              onPress={() => setModalConfig({ ...modalConfig, visible: false })}
+
+                <TouchableOpacity
+                  style={[styles.selectionButton, !isContinuous && styles.selectionButtonActive]}
+                  activeOpacity={0.8}
+                  onPress={() => setIsContinuous(false)}
+                >
+                  <Text
+                    style={[
+                      styles.selectionButtonText,
+                      !isContinuous && styles.selectionButtonTextActive,
+                    ]}
+                  >
+                    Não
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Duração + Seletor de Período */}
+            {!isContinuous && (
+              <View style={styles.row}>
+                <View style={[styles.cardBox, styles.flex1, { marginRight: Spacing.md, marginBottom: 0 }]}>
+                  <FormInput
+                    label="Duração"
+                    placeholder="Quantidade"
+                    value={durationAmount}
+                    onChangeText={(val) => {
+                      setDurationAmount(val);
+                      setManualEndDate(null);
+                    }}
+                    keyboardType="numeric"
+                  />
+                </View>
+                <View style={[styles.cardBox, styles.flex1, { marginBottom: 0 }]}>
+                  <SelectField
+                    label="Período"
+                    value={durationUnit}
+                    onPress={() =>
+                      openModal('Selecione o período', DURATION_UNITS, durationUnit, (val) => {
+                        setDurationUnit(val);
+                        setManualEndDate(null);
+                      })
+                    }
+                  />
+                </View>
+              </View>
+            )}
+
+            {!isContinuous && (
+              <View style={styles.toggleGroup}>
+                <View style={styles.toggleTextCol}>
+                  <Text style={styles.labelToggle}>Repetir este tratamento?</Text>
+                  <Text style={styles.toggleSubtitle}>Ex: Repetir os 5 dias a cada 2 meses</Text>
+                </View>
+                <Switch
+                  trackColor={{ false: Colors.borderStrong, true: Colors.pinkMedium }}
+                  thumbColor={Colors.white}
+                  onValueChange={(val) => {
+                    setIsRecurrent(val);
+                    setManualEndDate(null);
+                  }}
+                  value={isRecurrent}
+                />
+              </View>
+            )}
+
+            {/* Repetir a cada + Seletor de Período de Recorrência */}
+            {isRecurrent && !isContinuous && (
+              <>
+                <View style={styles.row}>
+                  <View style={[styles.cardBox, styles.flex1, { marginRight: Spacing.md, marginBottom: 0 }]}>
+                    <FormInput
+                      label="Repetir a cada"
+                      placeholder="Ex: 2"
+                      value={cycleAmount}
+                      onChangeText={(val) => {
+                        setCycleAmount(val);
+                        setManualEndDate(null);
+                      }}
+                      keyboardType="numeric"
+                    />
+                  </View>
+                  <View style={[styles.cardBox, styles.flex1, { marginBottom: 0 }]}>
+                    <SelectField
+                      label="Período"
+                      value={cycleUnit}
+                      onPress={() =>
+                        openModal('Repetir a cada', CYCLE_UNITS, cycleUnit, (val) => {
+                          setCycleUnit(val);
+                          setManualEndDate(null);
+                        })
+                      }
+                    />
+                  </View>
+                </View>
+                <View style={[styles.cardBox, { marginTop: Spacing.md }]}>
+                  <FormInput
+                    label="Número total de ciclos"
+                    placeholder="Ex: 3"
+                    value={cycles}
+                    onChangeText={(val) => {
+                      setCycles(val);
+                      setManualEndDate(null);
+                    }}
+                    keyboardType="numeric"
+                  />
+                </View>
+              </>
+            )}
+
+            <View style={styles.row}>
+              <View
+                style={[
+                  styles.cardBox,
+                  styles.flex1,
+                  { marginBottom: 0 },
+                  !isContinuous && { marginRight: Spacing.md },
+                ]}
+              >
+                <Text style={styles.label}>Data de Início</Text>
+                <View
+                  style={[
+                    styles.dateInput,
+                    { borderWidth: 0, paddingHorizontal: 0, backgroundColor: 'transparent' },
+                  ]}
+                >
+                  <TextInput
+                    style={styles.dateTextInput}
+                    placeholder="DD/MM/AAAA"
+                    placeholderTextColor={Colors.textMuted}
+                    value={startDate}
+                    onChangeText={(t) =>
+                      handleDateInput(t, (formatted) => {
+                        setStartDate(formatted);
+                        setManualEndDate(null);
+                      })
+                    }
+                    keyboardType="numeric"
+                    maxLength={10}
+                    selectTextOnFocus={true}
+                  />
+                  <TouchableOpacity
+                    onPress={() => openPicker('start')}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  >
+                    <Feather name="calendar" size={IconSize.md} color={Colors.textMuted} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {!isContinuous && (
+                <View
+                  style={[
+                    styles.cardBox,
+                    styles.flex1,
+                    { marginBottom: 0 },
+                    isRecurrent && { opacity: 0.5 },
+                  ]}
+                >
+                  <Text style={styles.label}>Data de Término</Text>
+                  <View
+                    style={[
+                      styles.dateInput,
+                      { borderWidth: 0, paddingHorizontal: 0, backgroundColor: 'transparent' },
+                    ]}
+                  >
+                    <TextInput
+                      style={styles.dateTextInput}
+                      placeholder="DD/MM/AAAA"
+                      placeholderTextColor={Colors.textMuted}
+                      value={endDate}
+                      onChangeText={(t) => handleDateInput(t, setManualEndDate)}
+                      keyboardType="numeric"
+                      maxLength={10}
+                      editable={!isRecurrent}
+                      selectTextOnFocus={true}
+                    />
+                    <TouchableOpacity
+                      onPress={() => openPicker('end')}
+                      disabled={isRecurrent}
+                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                      <Feather name="calendar" size={IconSize.md} color={Colors.textMuted} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
+            </View>
+
+            {showPicker && Platform.OS !== 'web' && (
+              <View style={{ backgroundColor: 'white', borderRadius: 10, padding: 10, marginBottom: 20 }}>
+                <DateTimePicker
+                  value={getPickerValue()}
+                  mode="date"
+                  display={Platform.OS === 'ios' ? 'inline' : 'default'}
+                  onChange={handleDateChange}
+                  themeVariant="light"
+                  textColor="#000000"
+                  minimumDate={new Date()}
+                />
+
+                {Platform.OS === 'ios' && (
+                  <TouchableOpacity
+                    onPress={() => setShowPicker(false)}
+                    style={{
+                      marginTop: 10,
+                      alignItems: 'center',
+                      paddingVertical: 12,
+                      backgroundColor: Colors.border,
+                      borderRadius: Radius.md,
+                    }}
+                  >
+                    <Text style={{ color: Colors.black, fontWeight: 'bold', fontSize: Typography.md }}>
+                      Confirmar Data
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
+
+            <View style={styles.cardBox}>
+              <FormInput
+                label="Observações"
+                placeholder="Observações sobre o tratamento..."
+                value={observacoes}
+                onChangeText={setObservacoes}
+              />
+            </View>
+
+            <View style={styles.buttonGroup}>
+              <View style={styles.flex1}>
+                <Button title="Cancelar" variant="outline" onPress={() => router.back()} />
+              </View>
+              <View style={{ width: Spacing.md }} />
+              <View style={styles.flex1}>
+                <Button
+                  title="Salvar"
+                  onPress={handleSave}
+                  style={{ backgroundColor: Colors.blueMedium, borderColor: Colors.blueMedium }}
+                  textStyle={{ color: Colors.white }}
+                />
+              </View>
+            </View>
+
+            {/* Modal dos Seletores */}
+            <Modal
+              visible={modalConfig.visible}
+              transparent
+              animationType="fade"
+              onRequestClose={() => setModalConfig((prev) => ({ ...prev, visible: false }))}
             >
-              <Text style={{ color: Colors.danger, fontSize: Typography.md, fontWeight: 'bold' }}>Cancelar</Text>
-            </TouchableOpacity>
-          
-          </View>
+              <Pressable
+                style={styles.modalOverlay}
+                onPress={() => setModalConfig((prev) => ({ ...prev, visible: false }))}
+              >
+                <Pressable style={styles.modalContent} onPress={() => {}}>
+                  <Text style={styles.modalTitle}>{modalConfig.title}</Text>
+
+                  <ScrollView showsVerticalScrollIndicator={false}>
+                    {modalConfig.items.map((item) => {
+                      const isSelected = item === modalConfig.selectedValue;
+                      return (
+                        <TouchableOpacity
+                          key={item}
+                          style={[
+                            styles.modalOption,
+                            isSelected && styles.modalOptionSelected,
+                          ]}
+                          onPress={() => modalConfig.onSelect(item)}
+                        >
+                          <Text
+                            style={[
+                              styles.modalOptionText,
+                              isSelected && styles.modalOptionTextSelected,
+                            ]}
+                          >
+                            {item}
+                          </Text>
+                          {isSelected && (
+                            <Feather name="check" size={18} color={Colors.blueMedium} />
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+
+                  <TouchableOpacity
+                    style={styles.modalCancelBtn}
+                    onPress={() => setModalConfig((prev) => ({ ...prev, visible: false }))}
+                  >
+                    <Text style={styles.modalCancelText}>Cancelar</Text>
+                  </TouchableOpacity>
+                </Pressable>
+              </Pressable>
+            </Modal>
+          </ScrollView>
         </View>
-      </Modal>
-      </ScrollView>
-    </View>
-    </SafeAreaView> 
+      </SafeAreaView>
     </>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.white },
-  whiteHeader: {
+  header: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
     paddingHorizontal: Spacing.xl,
+    paddingTop: Spacing.md,
     paddingBottom: Spacing.lg,
-    backgroundColor: Colors.white,
-  },
-  logoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  logoCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoTextRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-  },
-  logoPet: {
-    fontSize: Typography.xxl - 2,
-    fontWeight: '700',
-    color: Colors.orangeMedium,
-  },
-  logoLife: {
-    fontSize: Typography.xxl - 2,
-    fontWeight: '700',
-    color: Colors.pinkMedium, 
-  },
-  bellWrap: {
-    position: 'relative',
-    padding: Spacing.xs,
-  },
-  badge: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    minWidth: 20,
-    height: 20,
-    borderRadius: Radius.pill,
-    backgroundColor: Colors.pinkMedium,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.xs,
-  },
-  badgeText: {
-    color: Colors.white,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  separator: {
-    height: 1,
-    backgroundColor: Colors.border,
-  },
-  header: { 
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', 
-    paddingHorizontal: Spacing.xl, paddingTop: Spacing.md, paddingBottom: Spacing.lg 
   },
   backButton: { padding: Spacing.xs },
   headerTitle: { fontSize: Typography.xl, fontWeight: 'bold', color: Colors.black },
-  placeholder: { width: 34 },
-  formContainer: { flex: 1, backgroundColor: '#F7FAFC' }, 
+  formContainer: { flex: 1, backgroundColor: '#F7FAFC' },
   scrollContent: { padding: Spacing.xl, paddingBottom: 60 },
-  inputSpacing: { marginBottom: Spacing.lg },
   row: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: Spacing.xl },
   flex1: { flex: 1 },
   label: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black, marginBottom: Spacing.xs },
-  dateInput: { 
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', 
-    minHeight: 48, borderRadius: Radius.md, borderWidth: 1, 
-    borderColor: Colors.borderStrong, 
-    backgroundColor: Colors.border, 
-    paddingHorizontal: Spacing.lg 
+  selectButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 48,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: Spacing.md,
   },
-  dateTextInput: { 
-    flex: 1, 
-    fontSize: Typography.md, 
-    color: Colors.black, 
+  selectButtonText: {
+    fontSize: Typography.md,
+    color: Colors.black,
+    fontFamily: 'Nunito_600SemiBold',
+  },
+  selectPlaceholderText: {
+    color: Colors.textMuted,
+  },
+  fixedUnitBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 48,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: Spacing.md,
+  },
+  fixedUnitText: {
+    fontSize: Typography.md,
+    color: Colors.textMuted,
+    fontFamily: 'Nunito_600SemiBold',
+  },
+  dateInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 48,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.borderStrong,
+    backgroundColor: Colors.border,
+    paddingHorizontal: Spacing.lg,
+  },
+  dateTextInput: {
+    flex: 1,
+    fontSize: Typography.md,
+    color: Colors.black,
     paddingVertical: 12,
-    backgroundColor: 'transparent', 
+    backgroundColor: 'transparent',
   },
-  toggleGroup: { 
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', 
-    backgroundColor: Colors.white, borderRadius: Radius.lg, 
-    padding: Spacing.xl, marginBottom: Spacing.xxxl, 
-    ...Shadows.sm 
+  toggleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: Colors.white,
+    borderRadius: Radius.lg,
+    padding: Spacing.xl,
+    marginBottom: Spacing.xxxl,
+    ...Shadows.sm,
   },
   toggleTextCol: { flex: 1, marginRight: Spacing.lg },
   labelToggle: { fontSize: Typography.sm, fontWeight: '600', color: Colors.black },
   toggleSubtitle: { fontSize: Typography.xs, color: Colors.textMuted, marginTop: Spacing.xs },
-  buttonGroup: { 
-    flexDirection: 'row', justifyContent: 'space-between', 
-    paddingBottom: Spacing.xl 
+  buttonGroup: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingBottom: Spacing.xl,
   },
-  
   cardBox: {
     backgroundColor: Colors.white,
     borderRadius: Radius.lg,
@@ -780,32 +962,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 2,
     borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.03)'
-  },
-  rowNoMargin: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between' 
-  },
-  cardBoxDisabled: {
-    shadowOpacity: 0,
-    elevation: 0,
-    borderWidth: 0,
-    backgroundColor: 'transparent',
-    opacity: 0.5,
-  },
-  textoNormal: {
-    fontFamily: 'Nunito_400Regular', 
-    fontSize: 16,
-  },
-  
-  subtitulo: {
-    fontFamily: 'Nunito_600SemiBold',
-    fontSize: 18,
-  },
-  
-  titulo: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 24,
+    borderColor: 'rgba(0,0,0,0.03)',
   },
   selectionButton: {
     flex: 1,
@@ -830,21 +987,70 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.white, 
+    backgroundColor: Colors.white,
   },
   homeHeaderWrapper: {
     backgroundColor: Colors.white,
-    paddingBottom: Spacing.sm, 
+    paddingBottom: Spacing.sm,
   },
   headerTextContent: {
-  flex: 1,
-  marginLeft: Spacing.md,
-},
-
-headerSubtitle: {
-  fontFamily: 'Nunito_600SemiBold',
-  fontSize: Typography.sm,
-  color: Colors.textMuted,
-  marginTop: 2,
-},
+    flex: 1,
+    marginLeft: Spacing.md,
+  },
+  headerSubtitle: {
+    fontFamily: 'Nunito_600SemiBold',
+    fontSize: Typography.sm,
+    color: Colors.textMuted,
+    marginTop: 2,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    backgroundColor: Colors.white,
+    borderRadius: Radius.lg,
+    padding: 20,
+    maxHeight: '75%',
+  },
+  modalTitle: {
+    fontSize: Typography.lg,
+    fontFamily: 'Nunito_800ExtraBold',
+    marginBottom: Spacing.md,
+    color: Colors.black,
+  },
+  modalOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+    borderRadius: Radius.md,
+  },
+  modalOptionSelected: {
+    backgroundColor: '#EFF6FF',
+  },
+  modalOptionText: {
+    fontSize: Typography.md,
+    color: Colors.black,
+    fontFamily: 'Nunito_600SemiBold',
+  },
+  modalOptionTextSelected: {
+    color: Colors.blueMedium,
+    fontFamily: 'Nunito_800ExtraBold',
+  },
+  modalCancelBtn: {
+    marginTop: Spacing.lg,
+    alignItems: 'center',
+    paddingVertical: Spacing.xs,
+  },
+  modalCancelText: {
+    color: Colors.danger,
+    fontSize: Typography.md,
+    fontWeight: 'bold',
+  },
 });

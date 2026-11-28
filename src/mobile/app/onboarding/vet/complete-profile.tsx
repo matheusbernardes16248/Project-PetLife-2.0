@@ -10,8 +10,6 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
-import { Image } from "expo-image";
-import * as ImagePicker from "expo-image-picker";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -25,17 +23,17 @@ import { FormInput } from "@/components/form-input";
 import { HomeHeader } from "@/components/home-header";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/authContext";
-import { api, persistUserFromResponse } from "@/lib/api";
+import { api } from "@/lib/api";
 import type { AuthUser } from "@/lib/authStorage";
-import { isVeterinario } from "@/lib/userRole";
 
 export default function ProfileVetScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const isEditing = params.isEditing === "true";
-  const { user, updateUser, signIn } = useAuth();
+  const { user, updateUser } = useAuth();
 
   const userId = user?.id;
+  const userRole = user?.role;
 
   const [nome, setNome] = useState(user?.name ?? "");
   const [crmv, setCrmv] = useState(user?.crmv ?? "");
@@ -43,64 +41,16 @@ export default function ProfileVetScreen() {
   const [telefone, setTelefone] = useState(user?.telefone ?? "");
 
   const [saving, setSaving] = useState(false);
-  const [remoteFotoUrl, setRemoteFotoUrl] = useState<string | null>(
-    user?.imagem ?? null,
-  );
-  const [localPhotoUri, setLocalPhotoUri] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId) {
       router.replace("/login");
       return;
     }
-  }, [userId, router]);
-
-  const pickFromLibrary = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert(
-        "Permissão",
-        "Permita o acesso às fotos nas configurações do dispositivo.",
-      );
-      return;
+    if (userRole !== "Veterinário") {
+      router.replace(userRole === "Tutor" ? "/tutor" : "/choose-profile");
     }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.85,
-    });
-    if (!result.canceled) {
-      setLocalPhotoUri(result.assets[0].uri);
-    }
-  };
-
-  const takePhoto = async () => {
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert(
-        "Permissão",
-        "Permita o acesso à câmera nas configurações do dispositivo.",
-      );
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.85,
-    });
-    if (!result.canceled) {
-      setLocalPhotoUri(result.assets[0].uri);
-    }
-  };
-
-  const openPhotoChooser = () => {
-    Alert.alert("Foto de perfil", undefined, [
-      { text: "Tirar foto", onPress: () => void takePhoto() },
-      { text: "Escolher da galeria", onPress: () => void pickFromLibrary() },
-      { text: "Cancelar", style: "cancel" },
-    ]);
-  };
+  }, [userId, userRole, router]);
 
   const validate = (): string | null => {
     if (!nome.trim()) return "Informe o nome completo.";
@@ -120,50 +70,23 @@ export default function ProfileVetScreen() {
       Alert.alert("Campos obrigatórios", err);
       return;
     }
-    if (!user?.id) return;
+    if (!user?.id || user.role !== "Veterinário") return;
 
     setSaving(true);
     try {
-      let currentUser = user;
-      if (!isVeterinario(user.role)) {
-        const roleResponse = await api.post<{ token: string; user: AuthUser }>(
-          "/api/users/registerrole",
-          { role: "Veterinário", crmv: crmv.trim() },
-        );
-        await signIn(roleResponse.data.token, roleResponse.data.user);
-        currentUser = roleResponse.data.user;
-      }
-
       const payload = new FormData();
       payload.append("Name", nome.trim());
-      payload.append("Cpf", currentUser.cpf ?? "");
+      payload.append("Cpf", user.cpf ?? "");
       payload.append("Crmv", crmv.trim());
       payload.append("Telefone", telefone.trim());
       payload.append("Endereço", logradouro.trim());
-      if (localPhotoUri) {
-        payload.append(
-          "Image",
-          {
-            uri: localPhotoUri,
-            name: "profile.jpg",
-            type: "image/jpeg",
-          } as unknown as Blob,
-        );
-      }
 
       const response = await api.post<AuthUser>(
         "/api/users/changeprofile",
         payload,
         { headers: { "Content-Type": "multipart/form-data" } },
       );
-      const updatedUser = await persistUserFromResponse(
-        currentUser,
-        response,
-        updateUser,
-        signIn,
-      );
-      setRemoteFotoUrl(updatedUser.imagem ?? null);
-      setLocalPhotoUri(null);
+      updateUser({ ...user, ...response.data });
 
       if (Platform.OS === "web") {
         window.alert("Perfil atualizado! Seus dados foram salvos.");
@@ -236,7 +159,7 @@ export default function ProfileVetScreen() {
     setCrmv(formatted);
   };
 
-  if (!user) {
+  if (user?.role !== "Veterinário") {
     return null;
   }
 
@@ -261,28 +184,14 @@ export default function ProfileVetScreen() {
           </View>
 
           <View style={styles.photoContainer}>
-            <TouchableOpacity
-              style={styles.photoCircle}
-              activeOpacity={0.85}
-              onPress={openPhotoChooser}
-              accessibilityRole="button"
-              accessibilityLabel="Alterar foto de perfil"
-            >
-              {localPhotoUri || remoteFotoUrl ? (
-                <Image
-                  source={{ uri: localPhotoUri ?? remoteFotoUrl ?? undefined }}
-                  style={styles.photoPreview}
-                  contentFit="cover"
-                />
-              ) : (
-                <Feather
-                  name="camera"
-                  size={IconSize.xl + 4}
-                  color={Colors.textLight}
-                />
-              )}
+            <TouchableOpacity style={styles.photoCircle} activeOpacity={0.85}>
+              <Feather
+                name="camera"
+                size={IconSize.xl + 4}
+                color={Colors.textLight}
+              />
               <View style={styles.cameraBadge}>
-                <Feather name="camera" size={IconSize.sm} color={Colors.white} />
+                <Feather name="camera" size={14} color={Colors.textLight} />
               </View>
             </TouchableOpacity>
             <Text style={styles.photoLabel}>Foto (opcional)</Text>
@@ -395,12 +304,6 @@ const styles = StyleSheet.create({
     position: "relative",
     borderWidth: 1,
     borderColor: Colors.borderStrong,
-    overflow: "hidden",
-  },
-  photoPreview: {
-    width: 120,
-    height: 120,
-    borderRadius: Radius.pill,
   },
   cameraBadge: {
     position: "absolute",

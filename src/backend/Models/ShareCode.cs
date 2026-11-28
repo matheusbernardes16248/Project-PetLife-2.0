@@ -12,6 +12,6 @@ namespace PetLife.Api.Models
         [JsonPropertyName("pet_id")]
         public required string PetId { get; set; } = string.Empty;
         public string TutorId { get; set; } = string.Empty;
-        public string Code {  get; set; } = Guid.NewGuid().ToString()[..8];
+        public string Code { get; set; } = Guid.NewGuid().ToString()[..8].ToUpperInvariant();
     }
 }

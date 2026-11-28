@@ -72,7 +72,25 @@ npm run android   # build/run nativo Android (requer ambiente configurado)
 npm run ios       # build/run nativo iOS (macOS)
 npm run web       # Expo na web
 npm run lint      # ESLint (Expo)
+npm test          # Executa os testes Jest
+npm run test:ci   # Executa toda a suíte e gera evidências e cobertura em reports/
 ```
+
+### Testes mobile e evidências
+
+`npm run test:ci` roda os testes Jest em modo CI, coleta cobertura e gera
+`reports/mobile-test-evidence.md` e `reports/jest-results.json`. A pasta `reports/`
+também contém a cobertura HTML/LCOV/JSON e é ignorada pelo Git.
+
+Para executar os mesmos testes em container, a partir da raiz do repositório:
+
+```bash
+docker compose run --build --rm mobile-tests
+```
+
+O relatório continuará disponível localmente em `src/mobile/reports/`. No GitHub,
+o workflow de testes mobile anexa os relatórios como artefato à execução do
+workflow; baixe `mobile-test-evidence-*` na página da execução.
 
 **Dispositivo físico (celular na mesma rede Wi-Fi):** `localhost` no `.env` aponta
 para o próprio celular. Descubra o IPv4 do Mac (`ipconfig getifaddr en0`), suba a
@@ -96,6 +114,13 @@ do celular: `http://<IP-do-Mac>:5210/scalar/v1`.
   na migração): `components/ui/utils.tsx` importa `clsx`/`tailwind-merge` (não listados
   no `package.json` — arquivo utilitário não utilizado) e `HomeHeader` recebe uma prop
   `notificationCount` não declarada. Não afetam a execução; serão tratados na limpeza.
+
+## Prontuário clínico no mobile
+
+- Consultas, vacinas e documentos estão disponíveis no perfil do pet para tutor e veterinário.
+- As telas usam a API .NET (`/api/consultas`, `/api/vaccines` e `/api/documents`), que persiste os registros no MongoDB.
+- O atalho antigo de histórico clínico foi substituído por Consultas; os dados do prontuário continuam vinculados ao pet.
+- O envio de documentos usa `/api/documents/upload` e requer a configuração de upload do backend.
 
 ## 🔗 Referências
 
