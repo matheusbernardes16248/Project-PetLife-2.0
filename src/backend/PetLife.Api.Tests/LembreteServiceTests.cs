@@ -313,6 +313,63 @@ namespace PetLife.Api.Tests
             Assert.Equal("O pedido de consulta de Rex para 20/11/2026 às 10:00 ainda está sem resposta.", chamada.Mensagem);
         }
 
+        // ---------- Consultas confirmadas ----------
+
+        private void AdicionarConsultaConfirmada(string data, string hora)
+        {
+            _context.Consultas.Add(new Consulta
+            {
+                Id = "consulta-2",
+                PetId = "pet-1",
+                VeterinarioId = "vet-1",
+                AutorId = "tutor-1",
+                TipoAtendimento = "consulta",
+                Data = data,
+                Hora = hora,
+                Status = StatusConsulta.CONFIRMADA,
+                CriadoEm = Agora.AddDays(-2)
+            });
+            _context.SaveChanges();
+        }
+
+        [Fact]
+        public async Task ConsultaConfirmada_NoDia_AvisaOTutor()
+        {
+            // Agora são 12:00; a consulta é hoje às 18:00 (ainda longe para avisar o vet).
+            AdicionarConsultaConfirmada("2026-11-15", "18:00");
+
+            await _service.GerarLembretesAsync(Agora);
+
+            var chamada = Assert.Single(_notificacoes.Chamadas);
+            Assert.Equal("tutor-1", chamada.UserId);
+            Assert.Equal("lembrete_consulta_dia", chamada.Tipo);
+            Assert.Equal("consulta-2", chamada.ReferenciaId);
+            Assert.Equal("A consulta de Rex é hoje às 18:00.", chamada.Mensagem);
+        }
+
+        [Fact]
+        public async Task ConsultaConfirmada_NaHoraAnterior_AvisaOVet()
+        {
+            // Agora são 12:00; a consulta é às 12:40: avisa o tutor (é hoje) e o vet (falta menos de 1 hora).
+            AdicionarConsultaConfirmada("2026-11-15", "12:40");
+
+            await _service.GerarLembretesAsync(Agora);
+
+            Assert.Equal(2, _notificacoes.Chamadas.Count);
+            var doVet = Assert.Single(_notificacoes.Chamadas, c => c.UserId == "vet-1");
+            Assert.Equal("lembrete_consulta_hora", doVet.Tipo);
+            Assert.Equal("Você tem uma consulta de Rex às 12:40.", doVet.Mensagem);
+        }
+
+        [Fact]
+        public async Task ConsultaConfirmada_EmOutroDia_NaoAvisa()
+        {
+            AdicionarConsultaConfirmada("2026-11-18", "10:00");
+
+            Assert.Equal(0, await _service.GerarLembretesAsync(Agora));
+            Assert.Empty(_notificacoes.Chamadas);
+        }
+
         // ---------- Tratamentos ----------
 
         private void AdicionarTratamento(string inicio, int? frequenciaHoras, string? fim)
