@@ -28,7 +28,6 @@ import { FormInput } from "@/components/form-input";
 import { ConfirmationModal } from "@/components/ui/confirmationModal";
 import { KeyRound, LogOut, SquarePen, Stethoscope, Trash2 } from "@/lib/lucide";
 import type { LucideIcon } from "lucide-react-native";
-import { deleteUser } from "@/lib/deleteUserApi";
 import { useAuth } from "@/contexts/authContext";
 import { api } from "@/lib/api";
 import type { AuthUser } from "@/lib/authStorage";
@@ -429,13 +428,18 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
+    overflow: "visible",
     position: "relative",
+    zIndex: 1,
   },
   userAvatarImage: {
+    position: "absolute",
+    top: 0,
+    left: 0,
     width: 64,
     height: 64,
     borderRadius: 32,
+    zIndex: 0,
   },
   photoEditBadge: {
     position: "absolute",
@@ -447,8 +451,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.info,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: Colors.white,
+    zIndex: 2,
+    elevation: 4,
   },
   userName: {
     flex: 1,
