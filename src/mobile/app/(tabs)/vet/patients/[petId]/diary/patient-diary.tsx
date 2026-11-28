@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useLocalSearchParams, useRouter, Stack, useFocusEffect } from "expo-router";
-import { ArrowLeft, BookOpen } from "@/lib/lucide";
 import { EyeIcon } from "@/components/icons/index";
 import {
   View,
@@ -13,9 +12,9 @@ import {
   Pressable,
   Modal,
 } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { HomeHeader } from "@/components/home-header";
+import { PetHealthScreenHeader } from "@/components/pet-health-screen-header";
 import { Button } from "@/components/ui/button";
 import {
   Colors,
@@ -92,35 +91,17 @@ export default function PatientDiaryScreen() {
         </View>
 
         <View style={styles.container}>
-          <LinearGradient
-            colors={[Colors.orangeMedium, Colors.pinkMedium, Colors.blueMedium]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.header}
-          >
-            <View style={styles.headerTopRow}>
-              <Button
-                title=""
-                onPress={() => router.back()}
-                variant="ghost"
-                size="sm"
-                leftIcon={<ArrowLeft size={18} color={Colors.white} />}
-                fullWidth={false}
-              />
-            </View>
-
-            <View style={styles.titleRow}>
-              <BookOpen size={22} color={Colors.white} />
-              <Text style={styles.title}>Diário do Paciente</Text>
-            </View>
-
-            <Text style={styles.subtitle}>{petName}</Text>
-          </LinearGradient>
+          <PetHealthScreenHeader
+            title="Diário do Paciente"
+            petName={petName}
+            icon="📖"
+            onBack={() => router.back()}
+          />
 
           {loading ? (
             <ActivityIndicator
               size="large"
-              color={Colors.orangeMedium}
+              color={Colors.blueMedium}
               style={{ marginTop: Spacing.xxl }}
             />
           ) : (
@@ -269,7 +250,7 @@ function formatDate(dateStr: string) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.light.background,
+    backgroundColor: "#fff",
   },
 
   homeHeaderWrapper: {
@@ -278,41 +259,7 @@ const styles = StyleSheet.create({
 
   container: {
     flex: 1,
-    backgroundColor: Colors.light.background,
-  },
-
-  header: {
-    paddingHorizontal: Spacing.xl,
-    paddingTop: Spacing.xl,
-    paddingBottom: Spacing.xl,
-  },
-
-  headerTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: Spacing.lg,
-  },
-
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.lg,
-  },
-
-  title: {
-    fontFamily: FontFamily.primary,
-    fontSize: Typography.xxl,
-    color: Colors.white,
-  },
-
-  subtitle: {
-    fontFamily: FontFamily.secondary,
-    marginTop: Spacing.xs,
-    marginLeft: 38,
-    fontSize: Typography.sm,
-    color: Colors.white,
-    opacity: 0.88,
+    backgroundColor: "#fff",
   },
 
   content: {
@@ -330,13 +277,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.white,
     padding: Spacing.lg,
     borderRadius: Radius.lg,
-    borderLeftWidth: 4,
-    borderLeftColor: Colors.orangeMedium,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
 
   cardHeader: {
@@ -371,7 +313,7 @@ const styles = StyleSheet.create({
   },
 
   tagPill: {
-    backgroundColor: "#ffedd5",
+    backgroundColor: "#EAF1FF",
     paddingHorizontal: Spacing.sm + 2,
     paddingVertical: Spacing.xs,
     borderRadius: Radius.pill,
@@ -380,7 +322,7 @@ const styles = StyleSheet.create({
   tagPillText: {
     fontFamily: FontFamily.secondary,
     fontSize: Typography.xs,
-    color: Colors.orangeMedium,
+    color: Colors.blueMedium,
   },
 
   actionsRow: {
@@ -436,10 +378,10 @@ const styles = StyleSheet.create({
   suspeitaContainer: {
     marginTop: Spacing.sm,
     padding: Spacing.md,
-    backgroundColor: "#fff7ed",
+    backgroundColor: "#F8FAFC",
     borderRadius: Radius.md,
     borderWidth: 1,
-    borderColor: "#fed7aa",
+    borderColor: Colors.border,
   },
 
   suspeitaLabel: {
@@ -452,6 +394,6 @@ const styles = StyleSheet.create({
   suspeitaText: {
     fontFamily: FontFamily.secondary,
     fontSize: Typography.sm,
-    color: "#c2410c",
+    color: "#374151",
   },
 });

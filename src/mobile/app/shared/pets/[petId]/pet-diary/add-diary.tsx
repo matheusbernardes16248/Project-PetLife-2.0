@@ -8,6 +8,8 @@ import {
   Alert,
   ScrollView,
   Platform,
+  Modal,
+  Keyboard,
 } from "react-native";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { ArrowLeft, Calendar, X } from "@/lib/lucide";
@@ -46,6 +48,7 @@ export default function AddDiaryScreen() {
   const [date, setDate] = useState(initialDate);
   const [dateTouched, setDateTouched] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [tempDate, setTempDate] = useState<Date>(new Date());
   const [tagInput, setTagInput] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [description, setDescription] = useState("");
@@ -103,6 +106,35 @@ export default function AddDiaryScreen() {
 
   const handleRemoveTag = (tag: string) => {
     setTags((prev) => prev.filter((t) => t !== tag));
+  };
+
+  const openDatePicker = () => {
+    Keyboard.dismiss();
+    setTempDate(getDatePickerValue(date));
+    setDateTouched(true);
+    setShowDatePicker(true);
+  };
+
+  const handleDateChange = (
+    event: { type: string },
+    selectedDate?: Date,
+  ) => {
+    if (Platform.OS === "android") {
+      setShowDatePicker(false);
+      if (selectedDate && event.type !== "dismissed") {
+        setDate(formatDateBrInput(selectedDate));
+      }
+      return;
+    }
+
+    if (selectedDate) {
+      setTempDate(selectedDate);
+    }
+  };
+
+  const confirmIosDate = () => {
+    setDate(formatDateBrInput(tempDate));
+    setShowDatePicker(false);
   };
 
   const handleSubmit = async () => {
@@ -212,7 +244,7 @@ export default function AddDiaryScreen() {
                     maxLength={10}
                   />
                   <Pressable
-                    onPress={() => setShowDatePicker(true)}
+                    onPress={openDatePicker}
                     style={styles.inputIconButton}
                   >
                     <Calendar size={18} color={Colors.textMuted} />
@@ -322,20 +354,47 @@ export default function AddDiaryScreen() {
             </View>
           </ScrollView>
 
-          {showDatePicker && Platform.OS !== "web" && (
+          {showDatePicker && Platform.OS === "android" && (
             <DateTimePicker
-              value={getDatePickerValue(date)}
+              value={tempDate}
               mode="date"
-              display="calendar"
-              onChange={(event, selectedDate) =>
-                handleDatePickerChange(
-                  event,
-                  selectedDate,
-                  setDate,
-                  setShowDatePicker,
-                )
-              }
+              display="default"
+              onChange={handleDateChange}
             />
+          )}
+
+          {Platform.OS === "ios" && (
+            <Modal
+              visible={showDatePicker}
+              transparent
+              animationType="fade"
+              onRequestClose={() => setShowDatePicker(false)}
+            >
+              <Pressable
+                style={styles.modalOverlay}
+                onPress={() => setShowDatePicker(false)}
+              >
+                <Pressable style={styles.modalContent} onPress={() => {}}>
+                  <DateTimePicker
+                    value={tempDate}
+                    mode="date"
+                    display="inline"
+                    locale="pt-BR"
+                    onChange={handleDateChange}
+                    themeVariant="light"
+                    textColor="#000000"
+                  />
+                  <Pressable
+                    onPress={confirmIosDate}
+                    style={styles.confirmDateButton}
+                  >
+                    <Text style={styles.confirmDateButtonText}>
+                      Confirmar Data
+                    </Text>
+                  </Pressable>
+                </Pressable>
+              </Pressable>
+            </Modal>
           )}
         </View>
       </SafeAreaView>
@@ -365,17 +424,6 @@ function parseBrDateToIso(dateBr: string) {
   const parsed = new Date(`${year}-${month}-${day}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return null;
   return parsed.toISOString();
-}
-
-function handleDatePickerChange(
-  _event: any,
-  selectedDate: Date | undefined,
-  setDate: (value: string) => void,
-  setShowDatePicker: (value: boolean) => void,
-) {
-  if (Platform.OS === "android") setShowDatePicker(false);
-  if (!selectedDate) return;
-  setDate(formatDateBrInput(selectedDate));
 }
 
 function getDatePickerValue(dateValue: string) {
@@ -582,5 +630,33 @@ const styles = StyleSheet.create({
 
   actionItem: {
     flex: 1,
+  },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    padding: 20,
+  },
+
+  modalContent: {
+    backgroundColor: Colors.white,
+    borderRadius: Radius.lg,
+    padding: 20,
+    maxHeight: "75%",
+  },
+
+  confirmDateButton: {
+    marginTop: 10,
+    alignItems: "center",
+    paddingVertical: 12,
+    backgroundColor: Colors.blueMedium,
+    borderRadius: Radius.md,
+  },
+
+  confirmDateButtonText: {
+    color: Colors.white,
+    fontFamily: FontFamily.primary,
+    fontSize: Typography.md,
   },
 });
