@@ -1,6 +1,5 @@
 import GradientButton from "@/components/gradient-button";
 import GoBackButton from "@/components/go-back-button";
-import { AsteriskIcon } from "@/components/icons";
 import {
   Colors,
   FontFamily,
@@ -8,25 +7,12 @@ import {
   Spacing,
   Typography,
 } from "@/constants/theme";
-import { LinearGradient } from "expo-linear-gradient";
 import { FormInput } from "@/components/ui/input";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { send, EmailJSResponseStatus } from "@emailjs/react-native";
-import { getJsonServerBaseUrl } from "@/lib/jsonServerBaseUrl";
-import * as Crypto from "expo-crypto";
-
-const base = getJsonServerBaseUrl();
-
-type User = {
-  id: string;
-  email: string;
-  recoveryToken?: string;
-  recoveryTokenExpiresAt?: string | null;
-};
-
-const RECOVERY_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hora
+import { isAxiosError } from "axios";
+import { api } from "@/lib/api";
 
 const ForgotPasswordScreen = () => {
   const [email, setEmail] = useState("");
@@ -36,97 +22,26 @@ const ForgotPasswordScreen = () => {
 
   const router = useRouter();
 
-  const sendEmail = async (toEmail: string, resetLink: string) => {
-    try {
-      const response = await send(
-        "service_exmnklb",
-        "template_ispribz",
-        {
-          email: toEmail,
-          reset_link: resetLink,
-          message: `Acesse o link para redefinir sua senha: ${resetLink}`,
-        },
-        {
-          publicKey: "T2NGOJu6_Sov4tVAE",
-        },
-      );
-
-      if (response.status === 200) {
-        console.log("email enviado com sucesso");
-      }
-    } catch (err) {
-      if (err instanceof EmailJSResponseStatus) {
-        console.log("EmailJS Request Failed...", err);
-      }
-
-      console.log("ERROR", err);
-      throw new Error("Não foi possível enviar o e-mail.");
-    }
-  };
-
   const handleSubmit = async () => {
+    setError(null);
+    setSuccess(false);
+
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail) {
+      setError("Informe seu e-mail.");
+      return;
+    }
+
+    setLoading(true);
     try {
-      setError(null);
-      setSuccess(false);
-      setLoading(true);
-
-      const normalizedEmail = email.trim().toLowerCase();
-
-      if (!normalizedEmail) {
-        setError("Informe seu e-mail.");
-        return;
-      }
-
-      const usersResponse = await fetch(
-        `${base}/users?email=${encodeURIComponent(normalizedEmail)}`,
-      );
-
-      if (!usersResponse.ok) {
-        throw new Error(`Erro ao buscar usuário. HTTP ${usersResponse.status}`);
-      }
-
-      const users: User[] = await usersResponse.json();
-
-      if (!users.length) {
-        setError("E-mail não cadastrado.");
-        return;
-      }
-
-      const user = users[0];
-      const recoveryToken = Crypto.randomUUID();
-      const recoveryTokenExpiresAt = new Date(
-        Date.now() + RECOVERY_TOKEN_TTL_MS,
-      ).toISOString();
-
-      const updateResponse = await fetch(`${base}/users/${user.id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          recoveryToken,
-          recoveryTokenExpiresAt,
-        }),
+      await api.post("/api/users/forgotpassword", {
+        Email: normalizedEmail,
       });
-
-      if (!updateResponse.ok) {
-        throw new Error(`Erro ao salvar token. HTTP ${updateResponse.status}`);
-      }
-
-      const resetLink = `https://cicamodica.github.io/petlife-reset-page/?token=${encodeURIComponent(
-        recoveryToken,
-      )}`;
-
-      console.log("Link de recuperação:", resetLink);
-
-      await sendEmail(normalizedEmail, resetLink);
-
       setSuccess(true);
-    } catch (err) {
-      console.log(err);
+    } catch (requestError: unknown) {
       setError(
-        err instanceof Error
-          ? err.message
+        isAxiosError(requestError)
+          ? "Não foi possível solicitar a recuperação de senha. Tente novamente."
           : "Não foi possível iniciar a recuperação de senha.",
       );
     } finally {

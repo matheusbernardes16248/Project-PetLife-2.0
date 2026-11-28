@@ -9,6 +9,7 @@ export type VeterinarianUser = {
   telefone?: string;
   crmv?: string | null;
   imagem?: string | null;
+  crmv_documento?: string | null;
   endereço?: string | null;
 };
 

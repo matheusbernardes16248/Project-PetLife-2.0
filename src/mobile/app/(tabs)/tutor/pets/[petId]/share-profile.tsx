@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { VetCard } from "@/components/cards/VetCard";
+import { CrmvDocumentButton } from "@/components/crmv-document-button";
 import { ShareCard } from "@/components/cards/ShareCard";
 import { HomeHeader } from "@/components/home-header";
 import { Colors, Radius, Spacing, Typography } from "@/constants/theme";
@@ -39,6 +40,7 @@ type ShareVetItem = {
   email?: string;
   phone?: string;
   imagem?: string | null;
+  crmvDocument?: string;
 };
 
 export default function ShareProfileScreen() {
@@ -92,7 +94,10 @@ export default function ShareProfileScreen() {
           crmv: vet.crmv ? String(vet.crmv) : undefined,
           email: vet.email ? String(vet.email) : undefined,
           phone: vet.telefone ? String(vet.telefone) : undefined,
-          imagem: vet.imagem
+          imagem: vet.imagem,
+          crmvDocument: vet.crmv_documento
+            ? String(vet.crmv_documento)
+            : undefined,
         };
       });
 
@@ -236,7 +241,11 @@ export default function ShareProfileScreen() {
               <>
                 <View style={styles.modalHeader}>
                   <Image
-                    source={require("@/assets/images/profile-photo.jpg")}
+                    source={
+                      selectedVet.imagem
+                        ? { uri: selectedVet.imagem }
+                        : require("@/assets/images/profile-photo.jpg")
+                    }
                     style={styles.modalAvatar}
                   />
 
@@ -270,6 +279,10 @@ export default function ShareProfileScreen() {
                     <Text style={styles.modalValue}>{selectedVet.email}</Text>
                   </View>
                 )}
+
+                <CrmvDocumentButton
+                  documentUrl={selectedVet.crmvDocument}
+                />
 
                 {!!selectedVet.phone && (
                   <View style={styles.modalSection}>

@@ -54,7 +54,19 @@ Abaixo detalhe como as interfaces visuais e os comportamentos nativos físicos f
 
 ## 2.1. Telas Desenvolvidas e Fluxos de Gestos
 
-As telas desta seção cobrem a home do tutor, a home do veterinário, o CRUD de pets e o diário do pet. A navegação usa **Expo Router** (rotas por arquivo): abas em [`src/mobile/app/(tabs)/_layout.tsx`](../src/mobile/app/(tabs)/_layout.tsx) (Início, Buscar, Agenda e Perfil para o tutor; Início, Adicionar, Agenda e Perfil para o veterinário, conforme o papel em `user.role`), stacks em [`src/mobile/app/(tabs)/tutor/_layout.tsx`](../src/mobile/app/(tabs)/tutor/_layout.tsx) e [`src/mobile/app/(tabs)/vet/patients/[petId]/_layout.tsx`](../src/mobile/app/(tabs)/vet/patients/[petId]/_layout.tsx), e rotas compartilhadas em [`src/mobile/app/shared/pets/[petId]/`](../src/mobile/app/shared/pets/[petId]/). Sem sessão, o layout das abas redireciona para `/`.
+No projeto de interface do aplicativo, a prioridade foi a velocidade, a facilidade de acesso e a facilidade de uso com uma mão. Todas as telas seguem a mesma identidade visual: cabeçalho com o logo do Pet Life e o sininho de notificações, cartões com cantos arredondados, degradê laranja e rosa nas telas do tutor e verde e azul nas telas do veterinário, e uma barra de abas fixa na parte inferior da tela.
+
+### Diagrama de Fluxo
+
+O diagrama apresenta o fluxo de interação do usuário com o aplicativo: a entrada pelo login ou cadastro e, depois, os caminhos de cada perfil (tutor e veterinário).
+
+![Diagrama de fluxo](img/telas-mobile/00-diagrama-de-fluxo.jpg)
+
+Figura 01 - Diagrama de fluxo
+
+### Telas Principais
+
+As telas desta seção cobrem autenticação, busca e compartilhamento de veterinários, home do tutor, home do veterinário, gestão de pets e diário. A navegação usa **Expo Router** (rotas por arquivo): abas em [`src/mobile/app/(tabs)/_layout.tsx`](../src/mobile/app/(tabs)/_layout.tsx) (Início, Buscar, Agenda e Perfil para o tutor; Início, Adicionar, Agenda e Perfil para o veterinário, conforme o papel em `user.role`), stacks em [`src/mobile/app/(tabs)/tutor/_layout.tsx`](../src/mobile/app/(tabs)/tutor/_layout.tsx) e [`src/mobile/app/(tabs)/vet/patients/[petId]/_layout.tsx`](../src/mobile/app/(tabs)/vet/patients/[petId]/_layout.tsx), e rotas compartilhadas em [`src/mobile/app/shared/pets/[petId]/`](../src/mobile/app/shared/pets/[petId]/). Sem sessão, o layout das abas redireciona para `/`.
 
 Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibilityLabel` (ex.: "Abrir paciente Luna", "Editar registro", "Excluir pet"). As homes recarregam ao ganhar foco (`useFocusedReload`) e aceitam pull-to-refresh. Telas de lista e perfil ficam dentro de `SafeAreaView`.
 
@@ -69,7 +81,7 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - **Atualizações do Veterinário**: vacinas aplicadas, documentos e consultas com veterinário nos últimos 3 meses (até 8 itens).
     - Seção **Meus Pets** (`MyPetsSection`): cards horizontais e atalho para cadastrar um novo pet.
     - Pull-to-refresh, spinner de carga, `ErrorRetry` com "Tentar novamente" e recarga ao voltar para a aba.
-     <img src="./img/home-page-mobile.png">
+     <img src="./img/telas-mobile/02-inicio-tutor.jpg" alt="Tela inicial do tutor"><br>Figura 02 - Tela inicial do tutor
 
 - **Tela 2: Home do Veterinário (`VetHomeScreen` — `/vet`)**:
   - **Arquivo**: [`src/mobile/app/(tabs)/vet/index.tsx`](../src/mobile/app/(tabs)/vet/index.tsx). Dados em [`src/mobile/lib/vetHomeData.ts`](../src/mobile/lib/vetHomeData.ts) (`fetchVetHomeData` → `GET /api/pets/shared`).
@@ -79,6 +91,7 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - Campo **Buscar pacientes...** filtrando localmente por nome, espécie, raça ou tutor.
     - Lista **Meus Pacientes** em `PatientCard` (foto, espécie, raça, idade, peso e tutor). O toque abre `/vet/patients/{id}`.
     - Estado vazio ("Nenhum prontuário compartilhado"), busca sem resultado, tela cheia de erro com retry, pull-to-refresh e recarga ao focar.
+    <img src="./img/telas-mobile/03-inicio-vet.jpg" alt="Tela inicial do veterinário"><br>Figura 03 - Tela inicial do veterinário
 
 - **Tela 3: Gestão de Pets do Tutor (lista, cadastro, edição e perfil)**:
   - **Arquivos**: [`tutor-pets.tsx`](../src/mobile/app/(tabs)/tutor/tutor-pets.tsx), [`add-pet.tsx`](../src/mobile/app/(tabs)/tutor/pets/add-pet.tsx), [`edit.tsx`](../src/mobile/app/(tabs)/tutor/pets/[petId]/edit.tsx), [`index.tsx`](../src/mobile/app/(tabs)/tutor/pets/[petId]/index.tsx). Formulário em [`src/mobile/components/pet-form/`](../src/mobile/components/pet-form/). Cliente HTTP em [`src/mobile/lib/petApi.ts`](../src/mobile/lib/petApi.ts).
@@ -88,9 +101,9 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - Cadastro e edição: nome e espécie obrigatórios; raça, data de nascimento (seletor nativo ou `yyyy-mm-dd` na web), peso (parse com vírgula e sufixo `kg`) e microchip opcionais. Foto via `PetPhotoPicker` (`expo-image-picker`, galeria, recorte 1:1). Após `POST /api/pets`, a foto vai em `POST /api/pets/{id}/photo`. Se o upload falhar, o pet permanece cadastrado e o tutor é avisado.
     - Perfil do tutor: herói com foto e ações **Editar** e **Excluir** (alerta de confirmação; 404 vira "Pet não encontrado"; 403 vira mensagem de permissão). Atalhos (`PetProfileQuickActions`, variante `tutor`): Vacinas, Consultas, Documentos, Remédios e Diário. Abas **Visão Geral** (dados + **Compartilhar Perfil**), **Saúde** e **Rotina**.
     - Perfil do veterinário ([`index.tsx` do paciente](../src/mobile/app/(tabs)/vet/patients/[petId]/index.tsx)): leitura via `GET /api/pets/{id}` (backend exige compartilhamento), atalhos na variante `vet` (diário em `/vet/patients/{id}/diary/patient-diary`) e abas **Visão Geral** / **Histórico**.
-    <img src="./img/perfil-pet.png">
-    <img src="./img/edit-pet.png">
-    <img src="./img/add-pet.png">
+    <img src="./img/telas-mobile/04-perfil-do-pet-e-do-paciente.jpg" alt="Perfil do pet (tutor) e perfil do paciente (veterinário)"><br>Figura 04 - Perfil do pet (tutor) e perfil do paciente (veterinário)
+    <img src="./img/edit-pet.png" alt="Edição de pet" width="300"><br>Figura 05 - Edição de pet
+    <img src="./img/add-pet.png" alt="Cadastro de pet" width="300"><br>Figura 06 - Cadastro de pet
 
 - **Tela 4: Diário do Pet (tutor e veterinário)**:
   - **Arquivos**: [`pet-diary.tsx`](../src/mobile/app/shared/pets/[petId]/pet-diary/pet-diary.tsx) e [`add-diary.tsx`](../src/mobile/app/shared/pets/[petId]/pet-diary/add-diary.tsx) (tutor); [`patient-diary.tsx`](../src/mobile/app/(tabs)/vet/patients/[petId]/diary/patient-diary.tsx) (veterinário, somente leitura). Cliente HTTP em [`src/mobile/lib/petDiaryApi.ts`](../src/mobile/lib/petDiaryApi.ts).
@@ -101,7 +114,158 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - Formulário de novo/editar: data (máscara `DD/MM/AAAA` e `DateTimePicker` nativo), tags obrigatórias, descrição obrigatória e suspeita opcional. O payload de `POST`/`PUT /api/pet-diary` envia `pet_id`, `data_registro`, `tags`, `Registro` e `suspeita`; `usuario_id` e `perfil_autor` ficam a cargo do backend.
     - Veterinário: mesma lista, sem **Adicionar**, **Editar** ou **Excluir**; o modal de detalhes permanece disponível.
     - Estados vazio ("Nenhum registro no diário ainda.") e alerta quando a API falha ao carregar, salvar ou excluir.
-    <img src="./img/diario-pet-mobile.png">
+    <img src="./img/telas-mobile/11-diario.jpg" alt="Diário do pet (tutor) e diário do paciente (veterinário)"><br>Figura 07 - Diário do pet (tutor) e diário do paciente (veterinário)
+
+### Demais Telas do Aplicativo
+
+As telas a seguir completam o fluxo do aplicativo. As capturas foram feitas no aplicativo em execução em um aparelho Android real. Quando a tela existe para os dois perfis, as capturas do tutor aparecem à esquerda e as do veterinário à direita.
+
+#### Tela Inicial e Login
+
+Ao abrir o aplicativo, o usuário vê a tela de boas-vindas com os principais recursos do Pet Life e toca em "Começar agora". Na tela de login, informa e-mail e senha e toca em "Entrar". O aplicativo identifica se o usuário é tutor ou veterinário e abre a tela inicial correspondente. A tela de login também leva ao cadastro ("Não tem conta? Criar agora") e à recuperação de senha ("Esqueceu a senha?").
+
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
+
+![Tela inicial e tela de login](img/telas-mobile/01-tela-inicial-e-login.jpg)
+
+Figura 08 - Tela inicial e tela de login
+
+#### Busca de Veterinários e Compartilhamento do Pet
+
+Tela em que o tutor encontra veterinários pela aba "Buscar", filtrando por nome, CRMV ou endereço. Em "Selecionar pet", escolhe qual pet compartilhar com o veterinário e confirma em "Compartilhar". O veterinário passa a aparecer como "Ativo", com o número de pets compartilhados e a opção "Gerenciar pets".
+
+Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis via tokens temporários.
+
+![Busca de veterinários e compartilhamento do pet](img/telas-mobile/05-busca-e-compartilhamento.jpg)
+
+Figura 09 - Busca de veterinários e compartilhamento do pet
+
+#### Adicionar Paciente
+
+Tela em que o veterinário vincula um novo paciente pela aba "Adicionar". Ele digita o código temporário gerado pelo tutor e toca em "Validar código". Se o código ainda estiver ativo, o pet passa a fazer parte da lista "Meus Pacientes".
+
+Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis via tokens temporários.
+
+![Adicionar paciente](img/telas-mobile/06-adicionar-paciente.jpg)
+
+Figura 10 - Adicionar paciente
+
+#### Vacinas
+
+Tela com o histórico de vacinação do pet, acessada pelo atalho "Vacinas" no perfil do pet. Cada vacina mostra a situação (agendada, confirmada ou aplicada), a data e a próxima dose. Em "Nova vacina", o tutor agenda ou registra uma vacina; o veterinário, além disso, confirma as vacinas agendadas, marca como aplicadas e informa dados como fabricante, lote, laboratório, dose, via e local de aplicação.
+
+Requisitos associados: RF-03: O sistema deve permitir o gerenciamento completo do histórico de vacinação, incluindo registro de doses e upload de comprovantes digitais.
+
+![Vacinas e nova vacina (tutor e veterinário)](img/telas-mobile/07-vacinas.jpg)
+
+Figura 11 - Vacinas e nova vacina (tutor e veterinário)
+
+#### Consultas
+
+Tela com as consultas do pet, acessada pelo atalho "Consultas". Cada consulta mostra o tipo de atendimento, a data, o horário e a situação (solicitada ou confirmada). O tutor acompanha os detalhes. O veterinário aceita ou recusa os pedidos do tutor, inicia o atendimento e, em "Nova consulta", registra tipo de atendimento, clínica, data, horário, queixa principal e descrição clínica.
+
+Requisitos associados: RF-06: O sistema deve permitir o gerenciamento completo de registros de consultas clínicas e evoluções diárias conforme normas do CFMV.
+
+![Consultas (tutor) e consultas e nova consulta (veterinário)](img/telas-mobile/08-consultas.jpg)
+
+Figura 12 - Consultas (tutor) e consultas e nova consulta (veterinário)
+
+#### Medicamentos
+
+Tela com os tratamentos do pet, acessada pelo atalho "Remédios". Cada medicamento mostra dose, frequência, período, quem prescreveu e a situação (em andamento ou encerrado), com opções de editar e excluir. Em "Adicionar", o usuário informa nome, dosagem e unidade, frequência e se o uso é contínuo.
+
+Requisitos associados: RF-04: O sistema deve permitir o gerenciamento completo de tratamentos temporários, crônicos e recorrentes, incluindo a atualização do status de administração.
+
+![Medicamentos e novo medicamento (tutor e veterinário)](img/telas-mobile/09-medicamentos.jpg)
+
+Figura 13 - Medicamentos e novo medicamento (tutor e veterinário)
+
+#### Documentos
+
+Tela com os documentos do pet, acessada pelo atalho "Documentos". Em "Novo documento", o usuário escolhe um arquivo PDF, JPG ou PNG do aparelho (ou informa a URL do arquivo), dá um título e escolhe o tipo: exame, carteirinha, receita, atestado ou outro.
+
+Requisitos associados: RF-05: O sistema deve permitir o gerenciamento completo de um repositório digital para armazenamento de exames, cirurgias, diagnósticos e documentos médicos.
+
+![Documentos e novo documento (tutor e veterinário)](img/telas-mobile/10-documentos.jpg)
+
+Figura 14 - Documentos e novo documento (tutor e veterinário)
+
+#### Agenda do Tutor
+
+Tela da aba "Agenda" do tutor. Na visão "Lista", mostra os próximos agendamentos (consultas, vacinas e rotinas como vermífugo, antipulgas, banho e tosa), com a situação de cada um e a opção de editar. Na visão "Mês", mostra um calendário com pontos coloridos por tipo de compromisso e o botão "Hoje". Em "Novo agendamento", o tutor escolhe o pet, o tipo, a data, o horário e a situação do compromisso.
+
+Requisitos associados: RF-07: O sistema deve permitir o gerenciamento completo de agendamentos no calendário, incluindo consultas e rotinas com suporte a recorrência automática.
+
+![Agenda do tutor (lista e mês) e novo agendamento](img/telas-mobile/12-agenda-tutor.jpg)
+
+Figura 15 - Agenda do tutor (lista e mês) e novo agendamento
+
+#### Agenda do Veterinário
+
+Tela da aba "Agenda" do veterinário, com as consultas e vacinas dos seus pacientes nas visões "Lista" e "Mês". As cores indicam a situação (solicitada, confirmada, realizada ou não compareceu), e um aviso mostra quantos pedidos de tutores aguardam confirmação. A opção "Mostrar rotina dos pacientes" exibe também a rotina cadastrada pelos tutores. Em "Novo agendamento", o veterinário escolhe o paciente, o tipo (consulta ou vacina), a data e o horário; o agendamento já fica confirmado e o tutor é avisado.
+
+Requisitos associados: RF-07: O sistema deve permitir o gerenciamento completo de agendamentos no calendário, incluindo consultas e rotinas com suporte a recorrência automática.
+
+![Agenda do veterinário (lista e mês) e novo agendamento](img/telas-mobile/13-agenda-vet.jpg)
+
+Figura 16 - Agenda do veterinário (lista e mês) e novo agendamento
+
+#### Notificações
+
+Tela aberta pelo sininho do cabeçalho, com os avisos do usuário: lembretes de rotina, hora do remédio, novos agendamentos, pedidos aguardando resposta, entre outros. O usuário filtra por "Todas" ou "Não lidas", marca todas como lidas, toca em um aviso para abrir a tela relacionada e segura para apagar. Em "Preferências", escolhe receber os avisos no app (com vibração do celular) e/ou por e-mail.
+
+Requisitos associados: RF-10: O sistema deve permitir a configuração e o disparo automático de notificações por e-mail e push sobre eventos importantes (doses e reforços).
+
+![Notificações e preferências (tutor e veterinário)](img/telas-mobile/14-notificacoes.jpg)
+
+Figura 17 - Notificações e preferências (tutor e veterinário)
+
+#### Perfil do Usuário
+
+Tela da aba "Perfil", com os dados do usuário logado: informações pessoais para o tutor e informações profissionais (como CRMV e endereço de trabalho) para o veterinário. Em "Editar Perfil", o usuário altera os dados e a foto.
+
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
+
+![Perfil e edição de perfil (tutor e veterinário)](img/telas-mobile/15-perfil-do-usuario.jpg)
+
+Figura 18 - Perfil e edição de perfil (tutor e veterinário)
+
+#### Alterar Senha e Sair
+
+A partir do perfil, o usuário acessa "Alterar senha", em que informa a senha atual, a nova senha e a confirmação. O botão "Sair" pede confirmação antes de encerrar a sessão e, ao sair, o aplicativo volta para a tela inicial.
+
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
+
+![Alterar senha e sair do aplicativo](img/telas-mobile/16-alterar-senha-e-sair.jpg)
+
+Figura 19 - Alterar senha e sair do aplicativo
+
+
+- **Tela 5: Autenticação (login, cadastro e seleção de perfil)**:
+  - **Arquivos**: [`login.tsx`](../src/mobile/app/login.tsx), [`register.tsx`](../src/mobile/app/register.tsx), [`forgot-password.tsx`](../src/mobile/app/forgot-password.tsx), [`choose-profile.tsx`](../src/mobile/app/choose-profile.tsx) e [`authContext.tsx`](../src/mobile/contexts/authContext.tsx).
+  - **Objetivo**: Autenticar usuários e direcioná-los às áreas e fluxos correspondentes ao perfil.
+  - **Controles e Recursos**:
+    - Login valida e-mail e tamanho mínimo da senha, chama `POST /api/users/login`, persiste o token pelo `AuthProvider` e encaminha tutores para `/tutor` e veterinários para `/vet`.
+    - Cadastro valida nome, e-mail e senha, chama `POST /api/users/register`, inicia uma sessão como tutor e segue para `/choose-profile`.
+    - Erros de credenciais, validação e conexão são exibidos na tela; a rota de recuperação permite solicitar redefinição de senha.
+    - `AuthProvider` centraliza usuário e sessão: `signIn` salva o token, `updateUser` atualiza o perfil e `signOut` limpa a sessão. O interceptor de API trata respostas não autorizadas.
+
+- **Tela 6: Busca de Veterinários (`/search`)**:
+  - **Arquivo**: [`search.tsx`](../src/mobile/app/(tabs)/search.tsx). Cartões em [`VetCard.tsx`](../src/mobile/components/cards/VetCard.tsx).
+  - **Objetivo**: Permitir ao tutor encontrar veterinários e iniciar ou gerenciar o compartilhamento dos pets.
+  - **Controles e Recursos**:
+    - Busca por nome, CRMV ou endereço, com atraso curto para evitar requisições a cada tecla (`GET /api/users/vets?search=`).
+    - Tocar na identificação do veterinário abre um cartão de detalhes com CRMV, e-mail e telefone; o botão de comprovante CRMV aparece somente quando há documento cadastrado.
+    - **Gerenciar pets** abre a seleção de pets do tutor, indicando os compartilhamentos existentes e permitindo compartilhar ou revogar o acesso.
+    - Estados de carregamento, lista vazia e erro de conexão.
+
+- **Tela 7: Compartilhamento de Perfil do Pet (`/tutor/pets/[petId]/share-profile`)**:
+  - **Arquivo**: [`share-profile.tsx`](../src/mobile/app/(tabs)/tutor/pets/[petId]/share-profile.tsx). Cartões em [`VetCard.tsx`](../src/mobile/components/cards/VetCard.tsx) e código de compartilhamento em [`ShareCard.tsx`](../src/mobile/components/cards/ShareCard.tsx).
+  - **Objetivo**: Compartilhar o perfil de um pet específico com veterinários recomendados e controlar os acessos concedidos.
+  - **Controles e Recursos**:
+    - Lista veterinários com foto, clínica/CRMV e estado do acesso. Tocar no cartão abre detalhes com status, contatos e comprovante CRMV quando disponível.
+    - A ação **Compartilhar** concede acesso ao veterinário; **Revogar acesso** remove um compartilhamento existente. O estado é atualizado e a tela confirma o resultado.
+    - O card de código permite gerar um código para o veterinário acessar o perfil do pet.
 
 ## 2.2. Integração de Hardware e Recursos Nativos
 
@@ -135,24 +299,36 @@ _(Esta seção atende diretamente à rubrica **H35b**)_
 
 ```mermaid
 sequenceDiagram
-    participant Mobile as App Mobile (Celular)
-    participant localDB as SQLite / AsyncStorage
-    participant Backend as API Gateway (Backend)
+    participant Mobile as Aplicativo Mobile
+    participant Storage as AsyncStorage
+    participant API as PetLife API
+    participant Auth as AuthContext
 
-    Mobile->>localDB: Consulta dados salvos offline
-    Mobile->>Backend: Envia requisição com dados locais (POST /api/v1/sync)
-    alt Sem Conexão de Rede
-        Backend--xMobile: Falha de Rede (Timeout)
-        Mobile->>localDB: Armazena requisição na fila offline
-    else Conexão Ativa
-        Backend-->>Mobile: Retorna Sucesso (201 Sincronizado)
-        Mobile->>localDB: Limpa fila local de sincronismo
+    Mobile->>Storage: Lê JWT salvo
+    Mobile->>API: Envia requisição Axios com JWT se disponível
+    alt Resposta da API recebida
+        alt Resposta HTTP 2xx
+            API-->>Mobile: Retorna dados
+            Mobile->>Mobile: Atualiza a tela
+        else Resposta HTTP 401
+            API-->>Mobile: Acesso não autorizado
+            Mobile->>Storage: Remove o token
+            Mobile->>Auth: Limpa o usuário em memória
+        end
+    else Falha de rede ou timeout
+        Mobile->>Mobile: Rejeita a requisição e exibe erro
     end
 ```
 
 ## 3.2. Serviço de Integração de Rede
 
-[Descreva como o serviço de chamada à API web trata as oscilações de conectividade de rede características dos dispositivos celulares (re-tentativas automáticas, timeout, ou interceptador de requisições de JWT).]
+O cliente HTTP principal é a instância Axios centralizada em [`src/mobile/lib/api.ts`](../src/mobile/lib/api.ts). As telas e serviços recebem respostas ou erros dessa instância; cada tela apresenta a mensagem e a ação de recuperação apropriadas.
+
+- **Endereço da API**: prioriza `EXPO_PUBLIC_API_URL`. Sem essa variável, tenta descobrir o IP do host pelo Expo Go; no emulador Android usa `http://10.0.2.2:5210` e, nos demais ambientes locais, `http://localhost:5210`.
+- **Timeout e formato**: o timeout padrão é de 15 segundos e o cabeçalho padrão é `application/json`. Uploads maiores, como [`uploadPetPhoto`](../src/mobile/lib/petApi.ts) e [`enviarArquivoDocumento`](../src/mobile/lib/prontuarioApi.ts), substituem o timeout por 30 segundos e continuam usando a instância compartilhada.
+- **Autenticação**: o interceptor de requisição lê o JWT do [`AsyncStorage`](../src/mobile/lib/authStorage.ts) e, se existir, inclui `Authorization: Bearer <token>`. Sem token, a requisição segue sem esse cabeçalho para permitir operações públicas, como login e cadastro.
+- **Sessão expirada**: para respostas HTTP 401, o interceptor limpa o token e notifica o [`AuthProvider`](../src/mobile/contexts/authContext.tsx), que remove o usuário da memória. A exceção é a resposta específica de senha atual incorreta em `POST /api/users/changepassword`, que não encerra a sessão. Na inicialização, [`AuthHandler`](../src/mobile/components/auth-handler.tsx) valida o token salvo com `GET /api/users/me` e direciona o usuário conforme o perfil.
+- **Oscilações de rede**: o cliente não implementa repetição automática nem fila offline. Timeout e falhas de conexão rejeitam a chamada e são tratados pelas telas; quando disponível, o usuário pode acionar novamente a operação. O diagrama da seção 3.1 representa esse comportamento implementado, não uma sincronização offline.
 
 ---
 
@@ -171,7 +347,7 @@ Os testes automatizados não substituem a avaliação manual de usabilidade em a
 - **Docker Compose**: na raiz do repositório, execute `docker compose run --build --rm mobile-tests`.
 - **Pipeline**: [GitHub Actions](../.github/workflows/mobile-tests.yml) executa somente a suíte do projeto mobile em push e pull request que alterem `src/mobile/`. O artefato `mobile-test-evidence-*` contém o relatório, JSON do Jest e arquivos de cobertura; fica disponível na execução por 30 dias.
 - **Evidências locais**: os arquivos são gerados em `src/mobile/reports/`, incluindo `mobile-test-evidence.md`, `jest-results.json` e `coverage/`.
-- **Rastreabilidade por funcionalidade**: os testes de interface estão separados em `src/mobile/__tests__/consultas.test.tsx`, `documentos.test.tsx`, `vacinas.test.tsx` e `pets.test.tsx`; os mocks comuns ficam em `src/mobile/test-utils/clinicalTestSetup.ts` e `src/mobile/test-utils/petTestSetup.ts`.
+- **Rastreabilidade por funcionalidade**: os testes de interface estão separados em `src/mobile/__tests__/consultas.test.tsx`, `documentos.test.tsx`, `vacinas.test.tsx`, `pets.test.tsx`, `auth-flows.test.tsx` e `vet-search-sharing.test.tsx`; autenticação e regras de perfil também são cobertas por `src/mobile/lib/authStorage.test.ts` e `userRole.test.ts`. Os mocks comuns ficam em `src/mobile/test-utils/clinicalTestSetup.ts` e `src/mobile/test-utils/petTestSetup.ts`.
 
 ### Tabela de Cobertura de Testes Mobile:
 
@@ -188,6 +364,11 @@ Os testes automatizados não substituem a avaliação manual de usabilidade em a
 | **Home do veterinário** | Componente (RNTL) | Lista de pacientes compartilhados, navegação ao prontuário, estado vazio, busca sem resultado e erro com retry | ✔️ 4 casos (`__tests__/vet-home.test.tsx`) |
 | **Diário do pet** | Componente (RNTL) | Lista e detalhes; editar/excluir só no registro do tutor; vazio e falha de carga; exclusão com confirmação; formulário (tag obrigatória, create/update); veterinário somente leitura | ✔️ 14 casos (`__tests__/diario.test.tsx`) |
 | **Pet Diary API** | Unitário | CRUD HTTP (`list/get/create/update/delete`), encoding do id, falha de rede e tradução de erros | ✔️ 11 casos (`lib/petDiaryApi.test.ts`) |
+| **Autenticação mobile** | Componente (RNTL) e unitário | Validação do login, tratamento de credenciais inválidas, login/cadastro com sessão e redirecionamento, logout e limpeza do token, armazenamento do token e regras de perfil | ✔️ 12 casos (`__tests__/auth-flows.test.tsx`, `lib/authStorage.test.ts`, `lib/userRole.test.ts`) |
+| **Busca e compartilhamento de veterinários** | Componente (RNTL) | Busca por veterinário, abertura de detalhes e comprovante CRMV, compartilhamento de pet pela busca e pela tela de compartilhamento, revogação de acesso | ✔️ 3 casos (`__tests__/vet-search-sharing.test.tsx`) |
+| **Agenda do tutor** | Unitário | Nomes e gravação dos tipos de evento, datas e horas no fuso de Brasília, chamadas da API (buscar, criar e apagar eventos), regras de consulta (Solicitada, cancelamento, quem pode apagar) e repetição de rotinas | ✔️ 21 casos (`lib/agendaApi.test.ts`, `lib/agendaSaudeApi.test.ts`, `lib/agendaEventos.test.ts`) |
+| **Agenda do veterinário** | Unitário | Quem pode responder o pedido do tutor, aceitar e recusar pedidos, consulta e vacina marcadas pelo vet, rotina do tutor só para leitura e contagem de pedidos pendentes | ✔️ 9 casos (`lib/agendaVetApi.test.ts`) |
+| **Notificações** | Unitário | Esconde a cópia do e-mail, ordem da mais recente, contagem do sininho, vibração só para aviso novo, marcar todas como lidas e tela aberta ao tocar em cada tipo de aviso (tutor e veterinário) | ✔️ 9 casos (`lib/notificacoesApi.test.ts`) |
 
 O comando `npm run test:ci` produz o relatório Markdown com o resultado real de cada caso, metadados de execução e cobertura. Em CI, o mesmo conteúdo é anexado à execução como artefato para download. O relatório deve ser guardado junto à entrega da etapa quando for necessário preservar evidências além do prazo de retenção do GitHub Actions.
 
@@ -197,6 +378,9 @@ Os testes RNTL exercitam as telas com mocks; não comprovam interação tátil n
 
 | Cenário | Passos | Resultado esperado | Registro da execução |
 | :--- | :--- | :--- | :--- |
+| Autenticação — login | Entrar com uma conta de teste de tutor e depois com uma de veterinário; repetir com senha incorreta e com senha abaixo do mínimo. | Login correto abre a área correspondente ao perfil; credenciais inválidas exibem mensagem sem iniciar sessão; senha curta é validada antes da chamada à API. | 28/11/2026 — Expo Go — Sucesso — commit `79a5e8f8dc4d928b65a7d9106969b1211ce6ff92`. |
+| Autenticação — cadastro e logout | Criar uma conta de teste com dados válidos; verificar a etapa de seleção de perfil; encerrar a sessão e tentar voltar à área autenticada. | Cadastro inicia sessão e abre a seleção de perfil; logout limpa a sessão e impede o acesso às áreas protegidas. | 28/11/2026 — Expo Go — Sucesso — commit `79a5e8f8dc4d928b65a7d9106969b1211ce6ff92`. |
+| Busca e compartilhamento de veterinários | Como tutor, buscar um veterinário por nome ou CRMV, abrir os detalhes, verificar foto e comprovante quando disponível; compartilhar um pet pela busca; abrir a tela de compartilhamento do pet e compartilhar ou revogar o acesso de um veterinário. | Resultados correspondem à busca; detalhes exibem o veterinário selecionado; o comprovante só aparece quando cadastrado; compartilhar e revogar atualizam o estado e exibem confirmação. | 28/11/2026 — Expo Go — Sucesso — commit `79a5e8f8dc4d928b65a7d9106969b1211ce6ff92`. |
 | Consultas | Abrir um pet, entrar em Consultas e verificar a tela com perfil tutor e veterinário; como veterinário, aceitar uma solicitação. | A lista carrega e as ações disponíveis correspondem ao perfil; o status é atualizado após aceitar. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
 | Documentos | Abrir Documentos, enviar um PDF/imagem, vinculá-lo a uma consulta e abrir o arquivo salvo. | Upload e vínculo aparecem corretamente; o arquivo abre e as opções respeitam a autoria. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
 | Vacinas | Abrir Vacinas; como tutor, registrar vacina aplicada anteriormente; como veterinário, confirmar uma vacina agendada. | O registro histórico é salvo; a confirmação atualiza o status e as ações disponíveis. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
