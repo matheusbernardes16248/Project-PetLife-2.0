@@ -1,4 +1,5 @@
-import { Colors } from '@/constants/theme';
+import { DEGRADE_HEADER_VET, PERFIL_TUTOR } from '@/constants/coresDoPerfil';
+import { useAuth } from '@/contexts/authContext';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ChevronLeft } from '@/lib/lucide';
@@ -19,6 +20,7 @@ type PetProfileHeroProps = Readonly<{
   microchip: string;
   onBack: () => void;
   rightActions?: HeroAction[];
+  variant?: 'tutor' | 'vet';
 }>;
 
 export function PetProfileHero({
@@ -29,10 +31,23 @@ export function PetProfileHero({
   microchip,
   onBack,
   rightActions = [],
+  variant = 'tutor',
 }: PetProfileHeroProps) {
+  const { user } = useAuth();
+  const rawRole =
+    (user as { perfil?: string; role?: string; tipo?: string } | null)?.perfil ??
+    user?.role ??
+    (user as { tipo?: string } | null)?.tipo ??
+    "";
+  const perfil = String(rawRole)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  const isVet = variant === "vet" || perfil.includes("vet");
+
   return (
     <LinearGradient
-      colors={[Colors.orangeMedium, Colors.pinkMedium, Colors.blueMedium]}
+      colors={isVet ? DEGRADE_HEADER_VET : [...PERFIL_TUTOR.degrade]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.hero}

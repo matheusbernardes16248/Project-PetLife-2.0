@@ -1,9 +1,9 @@
 import { ArrowLeft } from "@/lib/lucide";
 import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { DEGRADE_HEADER_VET, PERFIL_TUTOR } from "@/constants/coresDoPerfil";
 import { Colors, FontFamily, Spacing, Typography } from "@/constants/theme";
 import { Button } from "@/components/ui/button";
-import { useContext } from "react";
 import { useAuth } from "@/contexts/authContext";
 
 type Props = {
@@ -34,8 +34,8 @@ const perfil = String(rawRole)
 const isVet = perfil.includes("vet");
 
 const gradientColors: [string, string, ...string[]] = isVet
-  ? ["#00B8A9", "#149CE3", "#2563EB"]
-  : [Colors.orangeMedium, Colors.pinkMedium, Colors.blueMedium];
+  ? DEGRADE_HEADER_VET
+  : [...PERFIL_TUTOR.degrade];
 
   return (
     <LinearGradient
