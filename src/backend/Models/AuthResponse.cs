@@ -29,6 +29,8 @@ namespace PetLife.Api.Models
         public string? Endereço { get; set; }
         [JsonPropertyName("imagem")]
         public string? Image { get; set; }
+        [JsonPropertyName("crmv_documento")]
+        public string? CrmvDocument { get; set; }
         [JsonPropertyName("hasSelectedRole")]
         public Boolean HasSelectedRole { get; set; }
     }

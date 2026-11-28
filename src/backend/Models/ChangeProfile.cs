@@ -8,5 +8,6 @@
         public string? Cpf { get; set; }
         public required string Endereço { get; set; }
         public IFormFile? Image { get; set; }
+        public IFormFile? CrmvDocument { get; set; }
     }
 }

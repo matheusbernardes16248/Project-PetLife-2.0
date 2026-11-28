@@ -6,11 +6,14 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
+  Modal,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
+import * as WebBrowser from "expo-web-browser";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -49,6 +52,11 @@ export default function ProfileVetScreen() {
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [localPhotoUri, setLocalPhotoUri] = useState<string | null>(null);
+  const [crmvDocumentUri, setCrmvDocumentUri] = useState<string | null>(null);
+  const [crmvDocumentName, setCrmvDocumentName] = useState<string | null>(null);
+  const [crmvDocumentType, setCrmvDocumentType] = useState<string>("application/pdf");
+  const [isCrmvDocumentViewerVisible, setIsCrmvDocumentViewerVisible] =
+    useState(false);
   const [form, setForm] = useState<ProfileForm>({
     name: "",
     crmv: "",
@@ -58,6 +66,8 @@ export default function ProfileVetScreen() {
 
   const startEditing = () => {
     setLocalPhotoUri(null);
+    setCrmvDocumentUri(null);
+    setCrmvDocumentName(null);
     setForm({
       name: user?.name ?? "",
       crmv: user?.crmv ?? "",
@@ -114,6 +124,36 @@ export default function ProfileVetScreen() {
     ]);
   };
 
+  const pickCrmvDocument = async () => {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["application/pdf", "image/jpeg", "image/png"],
+      copyToCacheDirectory: true,
+    });
+    if (result.canceled) return;
+    const asset = result.assets[0];
+    if (!asset) return;
+    setCrmvDocumentUri(asset.uri);
+    setCrmvDocumentName(asset.name);
+    setCrmvDocumentType(asset.mimeType ?? "application/pdf");
+  };
+
+  const openCrmvDocument = async () => {
+    const documentUrl = user?.crmv_documento;
+    if (!documentUrl) return;
+
+    if (/\.(jpe?g|png|webp|gif)(?:[?#]|$)/i.test(documentUrl)) {
+      setIsCrmvDocumentViewerVisible(true);
+      return;
+    }
+
+    try {
+      await WebBrowser.openBrowserAsync(documentUrl);
+    } catch (error) {
+      console.error("Não foi possível abrir o comprovante CRMV.", error);
+      Alert.alert("Erro", "Não foi possível abrir o comprovante CRMV.");
+    }
+  };
+
   const handleSaveProfile = async () => {
     if (!user) {
       Alert.alert("Erro", "Usuário não autenticado.");
@@ -148,6 +188,16 @@ export default function ProfileVetScreen() {
         } as unknown as Blob,
       );
     }
+    if (crmvDocumentUri) {
+      payload.append(
+        "CrmvDocument",
+        {
+          uri: crmvDocumentUri,
+          name: crmvDocumentName ?? "comprovante-crmv.pdf",
+          type: crmvDocumentType,
+        } as unknown as Blob,
+      );
+    }
 
     setSaving(true);
     try {
@@ -158,6 +208,8 @@ export default function ProfileVetScreen() {
       );
       updateUser({ ...user, ...response.data });
       setLocalPhotoUri(null);
+      setCrmvDocumentUri(null);
+      setCrmvDocumentName(null);
       setIsEditing(false);
       Alert.alert("Perfil atualizado", "Seus dados foram salvos.");
     } catch (error) {
@@ -175,6 +227,8 @@ export default function ProfileVetScreen() {
     await signOut();
     router.replace("/");
   };
+
+  console.log(user);
 
   return (
     <>
@@ -251,6 +305,20 @@ export default function ProfileVetScreen() {
                     }
                     editable={!saving}
                   />
+                  <View>
+                    <Text style={styles.documentLabel}>Comprovação CRMV (opcional)</Text>
+                    <TouchableOpacity
+                      style={styles.documentUpload}
+                      activeOpacity={0.8}
+                      onPress={() => void pickCrmvDocument()}
+                      disabled={saving}
+                    >
+                      <Feather name="upload" size={IconSize.md} color={Colors.info} />
+                      <Text style={styles.documentUploadText}>
+                        {crmvDocumentName ?? "Fazer upload do documento"}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
                   <FormInput
                     label="Telefone"
                     placeholder="(00) 00000-0000"
@@ -283,6 +351,8 @@ export default function ProfileVetScreen() {
                     disabled={saving}
                     onPress={() => {
                       setLocalPhotoUri(null);
+                      setCrmvDocumentUri(null);
+                      setCrmvDocumentName(null);
                       setIsEditing(false);
                     }}
                   />
@@ -291,6 +361,33 @@ export default function ProfileVetScreen() {
                 <>
                   <InfoRow label="Nome Completo" value={user?.name || ""} />
                   <InfoRow label="CRMV" value={user?.crmv || ""} />
+                  <View style={styles.documentViewField}>
+                    <Text style={styles.infoLabel}>Comprovação CRMV</Text>
+                    {user?.crmv_documento ? (
+                      <TouchableOpacity
+                        style={styles.documentViewButton}
+                        onPress={() => void openCrmvDocument()}
+                        accessibilityRole="button"
+                        accessibilityLabel="Visualizar comprovante CRMV"
+                      >
+                        <Feather
+                          name="file-text"
+                          size={IconSize.md}
+                          color={Colors.info}
+                        />
+                        <Text style={styles.documentViewText}>
+                          Visualizar documento
+                        </Text>
+                        <Feather
+                          name="external-link"
+                          size={IconSize.sm}
+                          color={Colors.info}
+                        />
+                      </TouchableOpacity>
+                    ) : (
+                      <Text style={styles.infoValue}>Não enviado</Text>
+                    )}
+                  </View>
                   <InfoRow label="E-mail" value={user?.email || ""} />
                   <InfoRow label="Telefone" value={user?.telefone || ""} />
                   <InfoRow
@@ -339,6 +436,29 @@ export default function ProfileVetScreen() {
         onCancel={() => setShowLogoutModal(false)}
         onConfirm={() => void handleLogout()}
       />
+      <Modal
+        visible={isCrmvDocumentViewerVisible}
+        animationType="fade"
+        onRequestClose={() => setIsCrmvDocumentViewerVisible(false)}
+      >
+        <View style={styles.documentViewer}>
+          <TouchableOpacity
+            style={styles.documentViewerClose}
+            onPress={() => setIsCrmvDocumentViewerVisible(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Fechar visualização do comprovante CRMV"
+          >
+            <Feather name="x" size={IconSize.lg} color={Colors.white} />
+          </TouchableOpacity>
+          {user?.crmv_documento ? (
+            <Image
+              source={{ uri: user.crmv_documento }}
+              style={styles.documentViewerImage}
+              contentFit="contain"
+            />
+          ) : null}
+        </View>
+      </Modal>
     </>
   );
 }
@@ -475,6 +595,62 @@ const styles = StyleSheet.create({
     fontSize: Typography.sm,
     color: Colors.black,
     fontWeight: "500",
+  },
+  documentLabel: {
+    marginBottom: Spacing.xs,
+    fontSize: Typography.sm,
+    fontWeight: "600",
+    color: Colors.black,
+  },
+  documentUpload: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.sm,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: Colors.textLight,
+    borderRadius: Radius.md,
+  },
+  documentUploadText: {
+    maxWidth: "80%",
+    fontSize: Typography.sm,
+    color: Colors.textMuted,
+  },
+  documentViewField: { gap: Spacing.xxs },
+  documentViewButton: {
+    minHeight: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  documentViewText: {
+    flex: 1,
+    fontSize: Typography.sm,
+    color: Colors.info,
+    fontWeight: "600",
+  },
+  documentViewer: {
+    flex: 1,
+    backgroundColor: "#111827",
+    justifyContent: "center",
+  },
+  documentViewerClose: {
+    position: "absolute",
+    top: Spacing.xl,
+    right: Spacing.xl,
+    zIndex: 1,
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: Radius.pill,
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+  },
+  documentViewerImage: {
+    width: "100%",
+    height: "100%",
   },
   actionGroup: { gap: Spacing.md },
   gradientButton: {

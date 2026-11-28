@@ -12,6 +12,7 @@ import { Feather } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -47,6 +48,9 @@ export default function ProfileVetScreen() {
     user?.imagem ?? null,
   );
   const [localPhotoUri, setLocalPhotoUri] = useState<string | null>(null);
+  const [crmvDocumentUri, setCrmvDocumentUri] = useState<string | null>(null);
+  const [crmvDocumentName, setCrmvDocumentName] = useState<string | null>(null);
+  const [crmvDocumentType, setCrmvDocumentType] = useState<string>("application/pdf");
 
   useEffect(() => {
     if (!userId) {
@@ -105,6 +109,19 @@ export default function ProfileVetScreen() {
     ]);
   };
 
+  const pickCrmvDocument = async () => {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["application/pdf", "image/jpeg", "image/png"],
+      copyToCacheDirectory: true,
+    });
+    if (result.canceled) return;
+    const asset = result.assets[0];
+    if (!asset) return;
+    setCrmvDocumentUri(asset.uri);
+    setCrmvDocumentName(asset.name);
+    setCrmvDocumentType(asset.mimeType ?? "application/pdf");
+  };
+
   const validate = (): string | null => {
     if (!nome.trim()) return "Informe o nome completo.";
     if (!crmv.trim()) return "Informe o CRMV.";
@@ -143,6 +160,16 @@ export default function ProfileVetScreen() {
           } as unknown as Blob,
         );
       }
+      if (crmvDocumentUri) {
+        payload.append(
+          "CrmvDocument",
+          {
+            uri: crmvDocumentUri,
+            name: crmvDocumentName ?? "comprovante-crmv.pdf",
+            type: crmvDocumentType,
+          } as unknown as Blob,
+        );
+      }
 
       const response = await api.post<AuthUser>(
         "/api/users/changeprofile",
@@ -153,6 +180,8 @@ export default function ProfileVetScreen() {
       updateUser(updatedUser);
       setRemoteFotoUrl(updatedUser.imagem ?? null);
       setLocalPhotoUri(null);
+      setCrmvDocumentUri(null);
+      setCrmvDocumentName(null);
 
       if (Platform.OS === "web") {
         window.alert("Perfil atualizado! Seus dados foram salvos.");
@@ -297,12 +326,7 @@ export default function ProfileVetScreen() {
             <TouchableOpacity
               style={styles.uploadBox}
               activeOpacity={0.8}
-              onPress={() =>
-                Alert.alert(
-                  "Em breve",
-                  "O envio do comprovante do CRMV será disponibilizado em uma próxima versão.",
-                )
-              }
+              onPress={() => void pickCrmvDocument()}
             >
               <Feather
                 name="upload"
@@ -310,7 +334,9 @@ export default function ProfileVetScreen() {
                 color={Colors.textLight}
                 style={styles.uploadIcon}
               />
-              <Text style={styles.uploadText}>Fazer upload do documento</Text>
+              <Text style={styles.uploadText}>
+                {crmvDocumentName ?? "Fazer upload do documento"}
+              </Text>
             </TouchableOpacity>
           </View>
 
