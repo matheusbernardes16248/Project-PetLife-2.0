@@ -394,7 +394,20 @@ namespace PetLife.Api.Controllers
                 (u.Endereço != null && u.Endereço.ToLower().Contains(term)) ||
                 (u.Crmv != null && u.Crmv.ToLower().Contains(term))
                 );
-                return Ok(filteredUsers);
+                var filteredUsersDto = filteredUsers.Select(u => new UserDto
+                {
+                    Id = u.Id,
+                    Name = u.Name,
+                    Email = u.Email ?? string.Empty,
+                    Role = "Veterinário",
+                    Crmv = u.Crmv,
+                    Telefone = u.PhoneNumber,
+                    Endereço = u.Endereço,
+                    Cpf = u.Cpf,
+                    Image = u.Image,
+                    CrmvDocument = u.CrmvDocument
+                });
+                return Ok(filteredUsersDto);
 
             }
             catch (Exception ex)

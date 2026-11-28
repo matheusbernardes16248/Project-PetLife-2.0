@@ -14,6 +14,7 @@ import { Search } from '@/lib/lucide';
 import { HomeHeader } from '@/components/home-header';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VetCard } from '@/components/cards/VetCard';
+import { CrmvDocumentButton } from '@/components/crmv-document-button';
 import { Button } from '@/components/ui/button';
 import { Colors, Radius, Spacing, Typography } from '@/constants/theme';
 import { FontFamily } from '@/constants/theme'
@@ -39,6 +40,7 @@ type Veterinarian = {
   crmv?: string;
   email?: string;
   telefone?: string;
+  crmvDocument?: string;
   hasAccess: boolean;
   sharedPetsCount: number;
 };
@@ -51,6 +53,7 @@ type VeterinarianResponse = {
   telefone?: string | null;
   phoneNumber?: string | null;
   imagem?: string | null;
+  crmv_documento?: string | null;
 };
 
 export default function SearchScreen() {
@@ -109,6 +112,9 @@ export default function SearchScreen() {
             name: String(vet.name ?? 'Veterinário'),
             crmv,
             email: vet.email ? String(vet.email) : undefined,
+            crmvDocument: vet.crmv_documento
+              ? String(vet.crmv_documento)
+              : undefined,
             telefone: vet.telefone
               ? String(vet.telefone)
               : vet.phoneNumber
@@ -304,6 +310,9 @@ export default function SearchScreen() {
               {selectedVetDetails.telefone ?? 'Telefone não informado'}
             </Text>
           </View>
+          <CrmvDocumentButton
+            documentUrl={selectedVetDetails.crmvDocument}
+          />
 
           <View style={styles.modalFooter}>
             <Button

@@ -228,8 +228,6 @@ export default function ProfileVetScreen() {
     router.replace("/");
   };
 
-  console.log(user);
-
   return (
     <>
       <StatusBar style="dark" />
