@@ -54,7 +54,7 @@ Abaixo detalhe como as interfaces visuais e os comportamentos nativos físicos f
 
 ## 2.1. Telas Desenvolvidas e Fluxos de Gestos
 
-As telas desta seção cobrem a home do tutor, a home do veterinário, o CRUD de pets e o diário do pet. A navegação usa **Expo Router** (rotas por arquivo): abas em [`src/mobile/app/(tabs)/_layout.tsx`](../src/mobile/app/(tabs)/_layout.tsx) (Início, Buscar, Agenda e Perfil para o tutor; Início, Adicionar, Agenda e Perfil para o veterinário, conforme o papel em `user.role`), stacks em [`src/mobile/app/(tabs)/tutor/_layout.tsx`](../src/mobile/app/(tabs)/tutor/_layout.tsx) e [`src/mobile/app/(tabs)/vet/patients/[petId]/_layout.tsx`](../src/mobile/app/(tabs)/vet/patients/[petId]/_layout.tsx), e rotas compartilhadas em [`src/mobile/app/shared/pets/[petId]/`](../src/mobile/app/shared/pets/[petId]/). Sem sessão, o layout das abas redireciona para `/`.
+As telas desta seção cobrem autenticação, busca e compartilhamento de veterinários, home do tutor, home do veterinário, gestão de pets e diário. A navegação usa **Expo Router** (rotas por arquivo): abas em [`src/mobile/app/(tabs)/_layout.tsx`](../src/mobile/app/(tabs)/_layout.tsx) (Início, Buscar, Agenda e Perfil para o tutor; Início, Adicionar, Agenda e Perfil para o veterinário, conforme o papel em `user.role`), stacks em [`src/mobile/app/(tabs)/tutor/_layout.tsx`](../src/mobile/app/(tabs)/tutor/_layout.tsx) e [`src/mobile/app/(tabs)/vet/patients/[petId]/_layout.tsx`](../src/mobile/app/(tabs)/vet/patients/[petId]/_layout.tsx), e rotas compartilhadas em [`src/mobile/app/shared/pets/[petId]/`](../src/mobile/app/shared/pets/[petId]/). Sem sessão, o layout das abas redireciona para `/`.
 
 Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibilityLabel` (ex.: "Abrir paciente Luna", "Editar registro", "Excluir pet"). As homes recarregam ao ganhar foco (`useFocusedReload`) e aceitam pull-to-refresh. Telas de lista e perfil ficam dentro de `SafeAreaView`.
 
@@ -103,6 +103,32 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - Estados vazio ("Nenhum registro no diário ainda.") e alerta quando a API falha ao carregar, salvar ou excluir.
     <img src="./img/diario-pet-mobile.png">
 
+- **Tela 5: Autenticação (login, cadastro e seleção de perfil)**:
+  - **Arquivos**: [`login.tsx`](../src/mobile/app/login.tsx), [`register.tsx`](../src/mobile/app/register.tsx), [`forgot-password.tsx`](../src/mobile/app/forgot-password.tsx), [`choose-profile.tsx`](../src/mobile/app/choose-profile.tsx) e [`authContext.tsx`](../src/mobile/contexts/authContext.tsx).
+  - **Objetivo**: Autenticar usuários e direcioná-los às áreas e fluxos correspondentes ao perfil.
+  - **Controles e Recursos**:
+    - Login valida e-mail e tamanho mínimo da senha, chama `POST /api/users/login`, persiste o token pelo `AuthProvider` e encaminha tutores para `/tutor` e veterinários para `/vet`.
+    - Cadastro valida nome, e-mail e senha, chama `POST /api/users/register`, inicia uma sessão como tutor e segue para `/choose-profile`.
+    - Erros de credenciais, validação e conexão são exibidos na tela; a rota de recuperação permite solicitar redefinição de senha.
+    - `AuthProvider` centraliza usuário e sessão: `signIn` salva o token, `updateUser` atualiza o perfil e `signOut` limpa a sessão. O interceptor de API trata respostas não autorizadas.
+
+- **Tela 6: Busca de Veterinários (`/search`)**:
+  - **Arquivo**: [`search.tsx`](../src/mobile/app/(tabs)/search.tsx). Cartões em [`VetCard.tsx`](../src/mobile/components/cards/VetCard.tsx).
+  - **Objetivo**: Permitir ao tutor encontrar veterinários e iniciar ou gerenciar o compartilhamento dos pets.
+  - **Controles e Recursos**:
+    - Busca por nome, CRMV ou endereço, com atraso curto para evitar requisições a cada tecla (`GET /api/users/vets?search=`).
+    - Tocar na identificação do veterinário abre um cartão de detalhes com CRMV, e-mail e telefone; o botão de comprovante CRMV aparece somente quando há documento cadastrado.
+    - **Gerenciar pets** abre a seleção de pets do tutor, indicando os compartilhamentos existentes e permitindo compartilhar ou revogar o acesso.
+    - Estados de carregamento, lista vazia e erro de conexão.
+
+- **Tela 7: Compartilhamento de Perfil do Pet (`/tutor/pets/[petId]/share-profile`)**:
+  - **Arquivo**: [`share-profile.tsx`](../src/mobile/app/(tabs)/tutor/pets/[petId]/share-profile.tsx). Cartões em [`VetCard.tsx`](../src/mobile/components/cards/VetCard.tsx) e código de compartilhamento em [`ShareCard.tsx`](../src/mobile/components/cards/ShareCard.tsx).
+  - **Objetivo**: Compartilhar o perfil de um pet específico com veterinários recomendados e controlar os acessos concedidos.
+  - **Controles e Recursos**:
+    - Lista veterinários com foto, clínica/CRMV e estado do acesso. Tocar no cartão abre detalhes com status, contatos e comprovante CRMV quando disponível.
+    - A ação **Compartilhar** concede acesso ao veterinário; **Revogar acesso** remove um compartilhamento existente. O estado é atualizado e a tela confirma o resultado.
+    - O card de código permite gerar um código para o veterinário acessar o perfil do pet.
+
 ## 2.2. Integração de Hardware e Recursos Nativos
 
 O aplicativo PetLife integra recursos nativos e componentes de hardware do smartphone para enriquecer a experiência do usuário e fornecer respostas sensoriais e operacionais instantâneas:
@@ -135,24 +161,36 @@ _(Esta seção atende diretamente à rubrica **H35b**)_
 
 ```mermaid
 sequenceDiagram
-    participant Mobile as App Mobile (Celular)
-    participant localDB as SQLite / AsyncStorage
-    participant Backend as API Gateway (Backend)
+    participant Mobile as Aplicativo Mobile
+    participant Storage as AsyncStorage
+    participant API as PetLife API
+    participant Auth as AuthContext
 
-    Mobile->>localDB: Consulta dados salvos offline
-    Mobile->>Backend: Envia requisição com dados locais (POST /api/v1/sync)
-    alt Sem Conexão de Rede
-        Backend--xMobile: Falha de Rede (Timeout)
-        Mobile->>localDB: Armazena requisição na fila offline
-    else Conexão Ativa
-        Backend-->>Mobile: Retorna Sucesso (201 Sincronizado)
-        Mobile->>localDB: Limpa fila local de sincronismo
+    Mobile->>Storage: Lê JWT salvo
+    Mobile->>API: Envia requisição Axios com JWT se disponível
+    alt Resposta da API recebida
+        alt Resposta HTTP 2xx
+            API-->>Mobile: Retorna dados
+            Mobile->>Mobile: Atualiza a tela
+        else Resposta HTTP 401
+            API-->>Mobile: Acesso não autorizado
+            Mobile->>Storage: Remove o token
+            Mobile->>Auth: Limpa o usuário em memória
+        end
+    else Falha de rede ou timeout
+        Mobile->>Mobile: Rejeita a requisição e exibe erro
     end
 ```
 
 ## 3.2. Serviço de Integração de Rede
 
-[Descreva como o serviço de chamada à API web trata as oscilações de conectividade de rede características dos dispositivos celulares (re-tentativas automáticas, timeout, ou interceptador de requisições de JWT).]
+O cliente HTTP principal é a instância Axios centralizada em [`src/mobile/lib/api.ts`](../src/mobile/lib/api.ts). As telas e serviços recebem respostas ou erros dessa instância; cada tela apresenta a mensagem e a ação de recuperação apropriadas.
+
+- **Endereço da API**: prioriza `EXPO_PUBLIC_API_URL`. Sem essa variável, tenta descobrir o IP do host pelo Expo Go; no emulador Android usa `http://10.0.2.2:5210` e, nos demais ambientes locais, `http://localhost:5210`.
+- **Timeout e formato**: o timeout padrão é de 15 segundos e o cabeçalho padrão é `application/json`. Uploads maiores, como [`uploadPetPhoto`](../src/mobile/lib/petApi.ts) e [`enviarArquivoDocumento`](../src/mobile/lib/prontuarioApi.ts), substituem o timeout por 30 segundos e continuam usando a instância compartilhada.
+- **Autenticação**: o interceptor de requisição lê o JWT do [`AsyncStorage`](../src/mobile/lib/authStorage.ts) e, se existir, inclui `Authorization: Bearer <token>`. Sem token, a requisição segue sem esse cabeçalho para permitir operações públicas, como login e cadastro.
+- **Sessão expirada**: para respostas HTTP 401, o interceptor limpa o token e notifica o [`AuthProvider`](../src/mobile/contexts/authContext.tsx), que remove o usuário da memória. A exceção é a resposta específica de senha atual incorreta em `POST /api/users/changepassword`, que não encerra a sessão. Na inicialização, [`AuthHandler`](../src/mobile/components/auth-handler.tsx) valida o token salvo com `GET /api/users/me` e direciona o usuário conforme o perfil.
+- **Oscilações de rede**: o cliente não implementa repetição automática nem fila offline. Timeout e falhas de conexão rejeitam a chamada e são tratados pelas telas; quando disponível, o usuário pode acionar novamente a operação. O diagrama da seção 3.1 representa esse comportamento implementado, não uma sincronização offline.
 
 ---
 
