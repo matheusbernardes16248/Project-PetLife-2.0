@@ -1354,16 +1354,179 @@ flowchart LR
 
 _(Esta seção atende diretamente à rubrica **H38a**)_
 
-[Aqui deve ser demonstrada a preocupação espacial e gestual exclusiva do ecossistema móvel.]
+O aplicativo móvel do PetLife foi desenvolvido em React Native com Expo e tem os mesmos dois perfis da versão web: **Tutor**, com identidade visual em degradê laranja e rosa, e **Veterinário**, em degradê verde e azul. No projeto de interface do aplicativo, a prioridade foi a velocidade, a facilidade de acesso e a facilidade de uso com uma mão. Todas as telas seguem a mesma identidade visual: cabeçalho com o logo do Pet Life e o sininho de notificações, cartões com cantos arredondados e uma barra de abas fixa na parte inferior da tela, ao alcance do polegar. As listas podem ser atualizadas puxando para baixo, e as ações de excluir ou sair pedem confirmação antes de serem concluídas.
 
 ### 7.1. Fluxograma de Navegação (Navegabilidade):
 
-- **Tela 1: Tela de Entrada e Login**: [Explique o formulário nativo]
-- **Tela 2: Tela Principal com Mapa / Listagem Interativa**: ...
+O diagrama apresenta o fluxo de interação do usuário com o aplicativo: a entrada pelo login ou cadastro e, depois, os caminhos de cada perfil. O tutor navega pelas abas Início, Buscar, Agenda e Perfil; o veterinário, pelas abas Início, Adicionar, Agenda e Perfil.
+
+<p align="center"><img src="img/telas-mobile/00-diagrama-de-fluxo.jpg" alt="Fluxograma de navegação do aplicativo móvel" width="70%"></p>
+
+Figura 20 – Fluxograma de navegação do aplicativo móvel
 
 ### 7.2. Wireframes Móveis:
 
-[Insira aqui o link ou imagens dos wireframes desenhados para telefones. Demonstre usabilidade focada em uma mão, menus hamburguer, navegação por guias (tabs) e comportamentos de transição de tela.]
+As capturas a seguir foram feitas no aplicativo em execução em um aparelho Android real. Quando a tela existe para os dois perfis, as capturas do tutor aparecem à esquerda e as do veterinário à direita.
+
+#### Tela Inicial e Login
+
+Ao abrir o aplicativo, o usuário vê a tela de boas-vindas com os principais recursos do Pet Life e toca em "Começar agora". Na tela de login, informa e-mail e senha e toca em "Entrar". O aplicativo identifica se o usuário é tutor ou veterinário e abre a tela inicial correspondente. A tela de login também leva ao cadastro ("Não tem conta? Criar agora") e à recuperação de senha ("Esqueceu a senha?").
+
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
+
+<p align="center"><img src="img/telas-mobile/01-tela-inicial-e-login.jpg" alt="Tela inicial e tela de login" width="50%"></p>
+
+Figura 21 – Tela inicial e tela de login
+
+#### Tela Inicial do Tutor
+
+Primeira tela do tutor após o login. Mostra o card "Pet do dia" com foto, raça, idade, peso, próxima vacina e remédio em andamento, os alertas e lembretes da semana (vacinas, tratamentos e rotina), as atualizações feitas pelo veterinário e a lista "Meus Pets", com atalho para cadastrar um novo pet. A tela pode ser atualizada puxando para baixo.
+
+Requisitos associados: RF-02: O sistema deve permitir o gerenciamento completo do cadastro de animais, armazenando informações fixas e variáveis.<br>RF-07: O sistema deve permitir o gerenciamento completo de agendamentos no calendário, incluindo consultas e rotinas com suporte a recorrência automática.
+
+<p align="center"><img src="img/telas-mobile/02-inicio-tutor.jpg" alt="Tela inicial do tutor" width="25%"></p>
+
+Figura 22 – Tela inicial do tutor
+
+#### Tela Inicial do Veterinário
+
+Primeira tela do veterinário após o login. Mostra o total de pacientes sob cuidado, um campo de busca por nome, espécie, raça ou tutor e a lista "Meus Pacientes". Ao tocar em um paciente, o veterinário abre o perfil dele.
+
+Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis via tokens temporários.
+
+<p align="center"><img src="img/telas-mobile/03-inicio-vet.jpg" alt="Tela inicial do veterinário" width="25%"></p>
+
+Figura 23 – Tela inicial do veterinário
+
+#### Perfil do Pet e Perfil do Paciente
+
+Tela com os dados do pet e os atalhos para Vacinas, Consultas, Documentos, Remédios e Diário. O tutor pode editar, excluir e compartilhar o perfil do pet. O veterinário vê o mesmo perfil como paciente, apenas para consulta, com os atalhos do prontuário.
+
+Requisitos associados: RF-02: O sistema deve permitir o gerenciamento completo do cadastro de animais, armazenando informações fixas e variáveis.
+
+<p align="center"><img src="img/telas-mobile/04-perfil-do-pet-e-do-paciente.jpg" alt="Perfil do pet (tutor) e perfil do paciente (veterinário)" width="50%"></p>
+
+Figura 24 – Perfil do pet (tutor) e perfil do paciente (veterinário)
+
+#### Busca de Veterinários e Compartilhamento do Pet
+
+Tela em que o tutor encontra veterinários pela aba "Buscar", filtrando por nome, CRMV ou endereço. Em "Selecionar pet", escolhe qual pet compartilhar com o veterinário e confirma em "Compartilhar". O veterinário passa a aparecer como "Ativo", com o número de pets compartilhados e a opção "Gerenciar pets".
+
+Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis via tokens temporários.
+
+<p align="center"><img src="img/telas-mobile/05-busca-e-compartilhamento.jpg" alt="Busca de veterinários e compartilhamento do pet" width="75%"></p>
+
+Figura 25 – Busca de veterinários e compartilhamento do pet
+
+#### Adicionar Paciente
+
+Tela em que o veterinário vincula um novo paciente pela aba "Adicionar". Ele digita o código temporário gerado pelo tutor e toca em "Validar código". Se o código ainda estiver ativo, o pet passa a fazer parte da lista "Meus Pacientes".
+
+Requisitos associados: RF-09: O sistema deve permitir o gerenciamento completo de contatos de referência e autorizações para o compartilhamento de perfis via tokens temporários.
+
+<p align="center"><img src="img/telas-mobile/06-adicionar-paciente.jpg" alt="Adicionar paciente" width="25%"></p>
+
+Figura 26 – Adicionar paciente
+
+#### Vacinas
+
+Tela com o histórico de vacinação do pet, acessada pelo atalho "Vacinas" no perfil do pet. Cada vacina mostra a situação (agendada, confirmada ou aplicada), a data e a próxima dose. Em "Nova vacina", o tutor agenda ou registra uma vacina; o veterinário, além disso, confirma as vacinas agendadas, marca como aplicadas e informa dados como fabricante, lote, laboratório, dose, via e local de aplicação.
+
+Requisitos associados: RF-03: O sistema deve permitir o gerenciamento completo do histórico de vacinação, incluindo registro de doses e upload de comprovantes digitais.
+
+<p align="center"><img src="img/telas-mobile/07-vacinas.jpg" alt="Vacinas e nova vacina (tutor e veterinário)" width="100%"></p>
+
+Figura 27 – Vacinas e nova vacina (tutor e veterinário)
+
+#### Consultas
+
+Tela com as consultas do pet, acessada pelo atalho "Consultas". Cada consulta mostra o tipo de atendimento, a data, o horário e a situação (solicitada ou confirmada). O tutor acompanha os detalhes. O veterinário aceita ou recusa os pedidos do tutor, inicia o atendimento e, em "Nova consulta", registra tipo de atendimento, clínica, data, horário, queixa principal e descrição clínica.
+
+Requisitos associados: RF-06: O sistema deve permitir o gerenciamento completo de registros de consultas clínicas e evoluções diárias conforme normas do CFMV.
+
+<p align="center"><img src="img/telas-mobile/08-consultas.jpg" alt="Consultas (tutor) e consultas e nova consulta (veterinário)" width="75%"></p>
+
+Figura 28 – Consultas (tutor) e consultas e nova consulta (veterinário)
+
+#### Medicamentos
+
+Tela com os tratamentos do pet, acessada pelo atalho "Remédios". Cada medicamento mostra dose, frequência, período, quem prescreveu e a situação (em andamento ou encerrado), com opções de editar e excluir. Em "Adicionar", o usuário informa nome, dosagem e unidade, frequência e se o uso é contínuo.
+
+Requisitos associados: RF-04: O sistema deve permitir o gerenciamento completo de tratamentos temporários, crônicos e recorrentes, incluindo a atualização do status de administração.
+
+<p align="center"><img src="img/telas-mobile/09-medicamentos.jpg" alt="Medicamentos e novo medicamento (tutor e veterinário)" width="100%"></p>
+
+Figura 29 – Medicamentos e novo medicamento (tutor e veterinário)
+
+#### Documentos
+
+Tela com os documentos do pet, acessada pelo atalho "Documentos". Em "Novo documento", o usuário escolhe um arquivo PDF, JPG ou PNG do aparelho (ou informa a URL do arquivo), dá um título e escolhe o tipo: exame, carteirinha, receita, atestado ou outro.
+
+Requisitos associados: RF-05: O sistema deve permitir o gerenciamento completo de um repositório digital para armazenamento de exames, cirurgias, diagnósticos e documentos médicos.
+
+<p align="center"><img src="img/telas-mobile/10-documentos.jpg" alt="Documentos e novo documento (tutor e veterinário)" width="100%"></p>
+
+Figura 30 – Documentos e novo documento (tutor e veterinário)
+
+#### Diário do Pet
+
+Tela com os registros do dia a dia do pet, em ordem do mais recente para o mais antigo, com tags, descrição, suspeita e o autor de cada registro. O tutor adiciona, edita e exclui os próprios registros. O veterinário vê os mesmos registros, apenas para leitura.
+
+Requisitos associados: RF-08: O sistema deve permitir o gerenciamento completo de um diário para o registro de ocorrências e observações rotineiras do animal.
+
+<p align="center"><img src="img/telas-mobile/11-diario.jpg" alt="Diário do pet (tutor) e diário do paciente (veterinário)" width="50%"></p>
+
+Figura 31 – Diário do pet (tutor) e diário do paciente (veterinário)
+
+#### Agenda do Tutor
+
+Tela da aba "Agenda" do tutor. Na visão "Lista", mostra os próximos agendamentos (consultas, vacinas e rotinas como vermífugo, antipulgas, banho e tosa), com a situação de cada um e a opção de editar. Na visão "Mês", mostra um calendário com pontos coloridos por tipo de compromisso e o botão "Hoje". Em "Novo agendamento", o tutor escolhe o pet, o tipo, a data, o horário e a situação do compromisso.
+
+Requisitos associados: RF-07: O sistema deve permitir o gerenciamento completo de agendamentos no calendário, incluindo consultas e rotinas com suporte a recorrência automática.
+
+<p align="center"><img src="img/telas-mobile/12-agenda-tutor.jpg" alt="Agenda do tutor (lista e mês) e novo agendamento" width="75%"></p>
+
+Figura 32 – Agenda do tutor (lista e mês) e novo agendamento
+
+#### Agenda do Veterinário
+
+Tela da aba "Agenda" do veterinário, com as consultas e vacinas dos seus pacientes nas visões "Lista" e "Mês". As cores indicam a situação (solicitada, confirmada, realizada ou não compareceu), e um aviso mostra quantos pedidos de tutores aguardam confirmação. A opção "Mostrar rotina dos pacientes" exibe também a rotina cadastrada pelos tutores. Em "Novo agendamento", o veterinário escolhe o paciente, o tipo (consulta ou vacina), a data e o horário; o agendamento já fica confirmado e o tutor é avisado.
+
+Requisitos associados: RF-07: O sistema deve permitir o gerenciamento completo de agendamentos no calendário, incluindo consultas e rotinas com suporte a recorrência automática.
+
+<p align="center"><img src="img/telas-mobile/13-agenda-vet.jpg" alt="Agenda do veterinário (lista e mês) e novo agendamento" width="75%"></p>
+
+Figura 33 – Agenda do veterinário (lista e mês) e novo agendamento
+
+#### Notificações
+
+Tela aberta pelo sininho do cabeçalho, com os avisos do usuário: lembretes de rotina, hora do remédio, novos agendamentos, pedidos aguardando resposta, entre outros. O usuário filtra por "Todas" ou "Não lidas", marca todas como lidas, toca em um aviso para abrir a tela relacionada e segura para apagar. Em "Preferências", escolhe receber os avisos no app (com vibração do celular) e/ou por e-mail.
+
+Requisitos associados: RF-10: O sistema deve permitir a configuração e o disparo automático de notificações por e-mail e push sobre eventos importantes (doses e reforços).
+
+<p align="center"><img src="img/telas-mobile/14-notificacoes.jpg" alt="Notificações e preferências (tutor e veterinário)" width="100%"></p>
+
+Figura 34 – Notificações e preferências (tutor e veterinário)
+
+#### Perfil do Usuário
+
+Tela da aba "Perfil", com os dados do usuário logado: informações pessoais para o tutor e informações profissionais (como CRMV e endereço de trabalho) para o veterinário. Em "Editar Perfil", o usuário altera os dados e a foto.
+
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
+
+<p align="center"><img src="img/telas-mobile/15-perfil-do-usuario.jpg" alt="Perfil e edição de perfil (tutor e veterinário)" width="100%"></p>
+
+Figura 35 – Perfil e edição de perfil (tutor e veterinário)
+
+#### Alterar Senha e Sair
+
+A partir do perfil, o usuário acessa "Alterar senha", em que informa a senha atual, a nova senha e a confirmação. O botão "Sair" pede confirmação antes de encerrar a sessão e, ao sair, o aplicativo volta para a tela inicial.
+
+Requisitos associados: RF-01: O sistema deve permitir o gerenciamento completo de contas de usuários cadastrados na plataforma.
+
+<p align="center"><img src="img/telas-mobile/16-alterar-senha-e-sair.jpg" alt="Alterar senha e sair do aplicativo" width="50%"></p>
+
+Figura 36 – Alterar senha e sair do aplicativo
 
 ---
 
