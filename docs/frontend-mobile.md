@@ -42,7 +42,17 @@ Ao final desta Etapa, cada aluno será avaliado individualmente nestas 6 compet�
 
 # 1. Escopo e Diretrizes da Interface Móvel
 
-[Insira aqui uma breve descrição do escopo técnico do produto móvel que foi entregue. Qual tecnologia de desenvolvimento híbrido ou nativo foi adotada (ex: React Native com Expo, Flutter), como o aplicativo móvel interage com o ecossistema distribuído de APIs e quais foram os pilares de usabilidade focados no contexto touch (gestos, acessibilidade, facilidade de uso com uma mão).]
+O produto móvel entregue pelo PetLife é uma aplicação híbrida construída com **React Native 0.88**, **Expo SDK 58** e **Expo Router**. A interface é executada em Android, iOS e navegador web a partir do mesmo código-fonte em [`src/mobile/`](../src/mobile/), com navegação baseada em rotas por arquivo, abas, stacks e rotas compartilhadas. A aplicação corresponde à camada de apresentação distribuída do projeto e se integra à API central do backend por meio de clientes HTTP Axios, autenticação com JWT armazenada localmente e persistência de dados no banco MongoDB pela API.
+
+O escopo funcional cobre login e cadastro, seleção de perfil tutor/veterinário, home por perfil, busca e compartilhamento de veterinários, gestão de pets, prontuário clínico, consultas, vacinas, documentos, medicamentos, diário do pet, agenda e notificações. O app foi projetado para manter a navegação coerente com o perfil autenticado: o tutor gerencia seus pets e registros, enquanto o veterinário consulta prontuários compartilhados e executa ações clínicas permitidas pelo backend.
+
+- **Arquitetura de integração**: as telas consumem serviços em [`src/mobile/lib/`](../src/mobile/lib/) e contextos em [`src/mobile/contexts/`](../src/mobile/contexts/). As chamadas usam `EXPO_PUBLIC_API_URL`; em ambiente local, o endereço padrão considera Android Emulator (`10.0.2.2`), iOS/web (`localhost`) ou o IP da rede para aparelho físico.
+- **Usabilidade touch**: a navegação privilegia grandes áreas de toque, cards acionáveis, pull-to-refresh, feedback visual de carregamento e confirmação em ações destrutivas. Controles usam `Pressable`, estados vazios orientam o próximo passo e os formulários exibem validações próximas aos campos.
+- **Acessibilidade**: elementos acionáveis usam `accessibilityRole="button"` e `accessibilityLabel` descritivos, mantendo os principais fluxos compreensíveis por tecnologias assistivas.
+- **Uso com uma mão**: ações frequentes ficam visíveis em barras inferiores ou em cabeçalhos e cards próximos à área de interação, com hierarquia visual clara para títulos, estados e ações secundárias.
+- **Estado e segurança**: o AsyncStorage guarda a sessão; o interceptor Axios inclui o JWT nas requências autorizadas e remove a sessão em respostas não autorizadas aplicáveis. Permissões sensíveis são solicitadas somente no uso dos recursos de câmera, fotos, vibração e notificações.
+
+Além da interface responsiva para celulares, o projeto oferece suporte à execução no Expo Go, emuladores Android/iOS e builds de desenvolvimento nativos. A estratégia atual diferencia validação automatizada, emulação local e empacotamento para distribuir a aplicação em ambientes de teste.
 
 ---
 
