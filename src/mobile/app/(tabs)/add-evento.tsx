@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, Stack, useFocusEffect } from 'expo-router';
 import { useNavegacaoAgenda } from '@/hooks/useNavegacaoAgenda';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import SeletorDataHora from '@/components/SeletorDataHora';
 import { HomeHeader } from '@/components/home-header';
 import { ArrowLeft, Calendar, Clock } from '@/lib/lucide';
 import { Colors, Radius, Spacing, Typography, FontFamily } from '@/constants/theme';
@@ -1047,41 +1047,34 @@ const AddCalendarioScreen = () => {
           </View>
         </KeyboardAvoidingView>
 
-        {showDatePicker && Platform.OS !== 'web' && (
-          <DateTimePicker
-            value={getDatePickerValue(data)}
-            mode="date"
-            display="calendar"
-            onChange={(event, selectedDate) => {
-              if (Platform.OS === 'android') setShowDatePicker(false);
-              if (selectedDate) {
-                setData(formatDateBrInput(selectedDate));
-                setDateTouched(true);
-              }
-            }}
-          />
-        )}
+        {/* Calendário e relógio: no iPhone abrem numa janela com "Pronto" (ver SeletorDataHora) */}
+        <SeletorDataHora
+          visivel={showDatePicker}
+          modo="date"
+          valor={getDatePickerValue(data)}
+          aoFechar={() => setShowDatePicker(false)}
+          aoEscolher={(escolhida) => {
+            setData(formatDateBrInput(escolhida));
+            setDateTouched(true);
+          }}
+        />
 
-        {showTimePicker && Platform.OS !== 'web' && (
-          <DateTimePicker
-            value={(() => {
-              const [h, m] = hora.split(':');
-              const d = new Date();
-              d.setHours(Number(h) || 0, Number(m) || 0, 0);
-              return d;
-            })()}
-            mode="time"
-            display="default"
-            onChange={(event, selectedDate) => {
-              if (Platform.OS === 'android') setShowTimePicker(false);
-              if (selectedDate) {
-                const h = String(selectedDate.getHours()).padStart(2, '0');
-                const m = String(selectedDate.getMinutes()).padStart(2, '0');
-                setHora(`${h}:${m}`);
-              }
-            }}
-          />
-        )}
+        <SeletorDataHora
+          visivel={showTimePicker}
+          modo="time"
+          valor={(() => {
+            const [h, m] = hora.split(':');
+            const d = new Date();
+            d.setHours(Number(h) || 0, Number(m) || 0, 0);
+            return d;
+          })()}
+          aoFechar={() => setShowTimePicker(false)}
+          aoEscolher={(escolhida) => {
+            const h = String(escolhida.getHours()).padStart(2, '0');
+            const m = String(escolhida.getMinutes()).padStart(2, '0');
+            setHora(`${h}:${m}`);
+          }}
+        />
       </SafeAreaView>
     </>
   );

@@ -7,7 +7,6 @@ import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -20,7 +19,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import SeletorDataHora from '@/components/SeletorDataHora';
 import { HomeHeader } from '@/components/home-header';
 import AgendaTopo, { type Visao } from '@/components/AgendaTopo';
 import GradeDoMes, { MESES } from '@/components/GradeDoMes';
@@ -545,28 +544,21 @@ export default function AgendaDoVetScreen() {
           </ScrollView>
         </View>
 
-        {mostrarData && Platform.OS !== 'web' && (
-          <DateTimePicker
-            value={dataNova ?? new Date()}
-            mode="date"
-            display="calendar"
-            onChange={(_evento, escolhida) => {
-              if (Platform.OS === 'android') setMostrarData(false);
-              if (escolhida) setDataNova(escolhida);
-            }}
-          />
-        )}
-        {mostrarHora && Platform.OS !== 'web' && (
-          <DateTimePicker
-            value={new Date()}
-            mode="time"
-            display="default"
-            onChange={(_evento, escolhida) => {
-              if (Platform.OS === 'android') setMostrarHora(false);
-              if (escolhida) setHoraNova(formatarHora(escolhida));
-            }}
-          />
-        )}
+        {/* Calendário e relógio: no iPhone abrem numa janela com "Pronto" (ver SeletorDataHora) */}
+        <SeletorDataHora
+          visivel={mostrarData}
+          modo="date"
+          valor={dataNova ?? new Date()}
+          aoFechar={() => setMostrarData(false)}
+          aoEscolher={setDataNova}
+        />
+        <SeletorDataHora
+          visivel={mostrarHora}
+          modo="time"
+          valor={new Date()}
+          aoFechar={() => setMostrarHora(false)}
+          aoEscolher={(escolhida) => setHoraNova(formatarHora(escolhida))}
+        />
       </Modal>
     </SafeAreaView>
   );
