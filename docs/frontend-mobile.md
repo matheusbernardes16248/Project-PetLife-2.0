@@ -259,7 +259,7 @@ Os testes automatizados não substituem a avaliação manual de usabilidade em a
 - **Execução local com relatório e cobertura**: na pasta `src/mobile/`, execute `npm ci` e `npm run test:ci`.
 - **Docker Compose**: na raiz do repositório, execute `docker compose run --build --rm mobile-tests`.
 - **Pipeline**: [GitHub Actions](../.github/workflows/mobile-tests.yml) executa somente a suíte do projeto mobile em push e pull request que alterem `src/mobile/`. O artefato `mobile-test-evidence-*` contém o relatório, JSON do Jest e arquivos de cobertura; fica disponível na execução por 30 dias.
-- **Evidências locais**: os arquivos são gerados em `src/mobile/reports/`, incluindo `mobile-test-evidence.md`, `jest-results.json` e `coverage/`.
+- **Evidências locais**: os arquivos são gerados em [`src/mobile/reports/`](../src/mobile/reports/), incluindo o [relatório Markdown dos testes](../src/mobile/reports/mobile-test-evidence.md), o [resultado completo do Jest em JSON](../src/mobile/reports/jest-results.json) e a [cobertura HTML](../src/mobile/reports/coverage/index.html).
 - **Rastreabilidade por funcionalidade**: os testes de interface estão separados em `src/mobile/__tests__/consultas.test.tsx`, `documentos.test.tsx`, `vacinas.test.tsx`, `pets.test.tsx`, `auth-flows.test.tsx`, `vet-search-sharing.test.tsx`, `agenda.test.tsx` e `notificacoes.test.tsx`; autenticação e regras de perfil também são cobertas por `src/mobile/lib/authStorage.test.ts` e `userRole.test.ts`. Os mocks comuns ficam em `src/mobile/test-utils/clinicalTestSetup.ts`, `petTestSetup.ts`, `agendaTestSetup.ts` e `notificacoesTestSetup.ts`.
 
 ### Tabela de Cobertura de Testes Mobile:

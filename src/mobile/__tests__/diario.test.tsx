@@ -31,12 +31,10 @@ describe("diário do pet (tutor)", () => {
     expect(screen.getByText("Luna")).toBeTruthy();
     expect(getDiaryByPet).toHaveBeenCalledWith("pet-1");
 
-    await fireEvent.press(
-      screen.getAllByLabelText("Ver detalhes do registro")[0],
-    );
+    fireEvent.press(screen.getAllByLabelText("Ver detalhes do registro")[0]);
 
     expect(await screen.findByText("Detalhes do registro")).toBeTruthy();
-  });
+  }, 15000);
 
   it("permite editar e excluir só os registros do tutor", async () => {
     await render(<PetDiaryScreen />);

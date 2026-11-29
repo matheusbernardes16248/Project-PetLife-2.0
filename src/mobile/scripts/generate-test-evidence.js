@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const { execFileSync } = require("node:child_process");
 
 const projectRoot = path.dirname(require.resolve("../package.json"));
 const reportsDirectory = path.join(projectRoot, "reports");
@@ -36,6 +37,23 @@ const executionDuration = Number.isFinite(durationMilliseconds)
   ? `${(durationMilliseconds / 1000).toFixed(1)}s`
   : "não informado";
 
+function gitValue(args) {
+  try {
+    return execFileSync("git", args, {
+      cwd: projectRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return null;
+  }
+}
+
+const localCommit = gitValue(["rev-parse", "HEAD"]);
+const localBranch = gitValue(["branch", "--show-current"]);
+const commit = process.env.GITHUB_SHA ?? localCommit ?? "Não informado";
+const branch = process.env.GITHUB_REF_NAME ?? localBranch ?? "Não informado";
+
 function markdownCell(value) {
   return String(value ?? "—").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 }
@@ -71,8 +89,8 @@ const evidence = [
   "",
   `- **Resultado:** ${status}`,
   `- **Gerado em (UTC):** ${generatedAt}`,
-  `- **Commit:** ${process.env.GITHUB_SHA ?? "Não informado (execução local)"}`,
-  `- **Branch:** ${process.env.GITHUB_REF_NAME ?? "Execução local"}`,
+  `- **Commit:** ${commit}${process.env.GITHUB_SHA ? "" : " (execução local)"}`,
+  `- **Branch:** ${branch}${process.env.GITHUB_REF_NAME ? "" : " (execução local)"}`,
   `- **Execução:** ${runLink}`,
   `- **Comando:** \`npm run test:ci\``,
   `- **Ferramentas:** Jest com preset jest-expo e React Native Testing Library (RNTL)`,
