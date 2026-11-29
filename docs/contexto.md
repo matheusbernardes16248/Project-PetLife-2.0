@@ -1354,7 +1354,7 @@ flowchart LR
 
 _(Esta seção atende diretamente à rubrica **H38a**)_
 
-O aplicativo móvel do PetLife foi desenvolvido em React Native com Expo e tem os mesmos dois perfis da versão web: **Tutor**, com identidade visual em degradê laranja e rosa, e **Veterinário**, em degradê verde e azul. No projeto de interface do aplicativo, a prioridade foi a velocidade, a facilidade de acesso e a facilidade de uso com uma mão. Todas as telas seguem a mesma identidade visual: cabeçalho com o logo do Pet Life e o sininho de notificações, cartões com cantos arredondados e uma barra de abas fixa na parte inferior da tela, ao alcance do polegar. As listas podem ser atualizadas puxando para baixo, e as ações de excluir ou sair pedem confirmação antes de serem concluídas.
+O aplicativo móvel do PetLife foi desenvolvido em React Native com Expo e tem os mesmos dois perfis da versão web: **Tutor**, com identidade visual em degradê laranja e rosa, e **Veterinário**, em tons de azul. No projeto de interface do aplicativo, a prioridade foi a velocidade, a facilidade de acesso e a facilidade de uso com uma mão. Todas as telas seguem a mesma identidade visual: cabeçalho com o logo do Pet Life e o sininho de notificações, cartões com cantos arredondados e uma barra de abas fixa na parte inferior da tela, ao alcance do polegar. As listas podem ser atualizadas puxando para baixo, e as ações de excluir ou sair pedem confirmação antes de serem concluídas.
 
 ### 7.1. Fluxograma de Navegação (Navegabilidade):
 
@@ -1366,7 +1366,7 @@ Figura 20 – Fluxograma de navegação do aplicativo móvel
 
 ### 7.2. Wireframes Móveis:
 
-As capturas a seguir foram feitas no aplicativo em execução em um aparelho Android real. Quando a tela existe para os dois perfis, as capturas do tutor aparecem à esquerda e as do veterinário à direita.
+As capturas a seguir foram feitas no aplicativo em execução em um aparelho Android real. Quando a tela existe para os dois perfis, as capturas do tutor aparecem à esquerda e as do veterinário à direita. Nas capturas do veterinário, as cores de destaque foram ajustadas para tons de azul, a identidade visual proposta para esse perfil.
 
 #### Tela Inicial e Login
 
