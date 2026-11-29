@@ -25,6 +25,13 @@ export const PERFIL_VET: CoresDoPerfil = {
   degrade: ["#18c4ad", "#1b7df5"],
 };
 
+/** Degradê dos headers de saúde / perfil do paciente na visão do veterinário. */
+export const DEGRADE_HEADER_VET: [string, string, ...string[]] = [
+  "#00B8A9",
+  "#149CE3",
+  "#2563EB",
+];
+
 export function coresDoPerfil(ehVeterinario: boolean): CoresDoPerfil {
   return ehVeterinario ? PERFIL_VET : PERFIL_TUTOR;
 }

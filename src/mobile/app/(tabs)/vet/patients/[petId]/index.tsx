@@ -113,6 +113,7 @@ export default function VetPetProfileScreen() {
             petWeight={pet.weightLabel}
             microchip={pet.microchip}
             onBack={goToVetHome}
+            variant="vet"
           />
 
           <PetProfileQuickActions petId={petIdParam} variant="vet" />

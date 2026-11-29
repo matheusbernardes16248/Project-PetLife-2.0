@@ -1,8 +1,10 @@
 import { ArrowLeft } from "@/lib/lucide";
 import { LinearGradient } from "expo-linear-gradient";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { DEGRADE_HEADER_VET, PERFIL_TUTOR } from "@/constants/coresDoPerfil";
 import { Colors, FontFamily, Spacing, Typography } from "@/constants/theme";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/authContext";
 
 type Props = {
   title: string;
@@ -21,9 +23,23 @@ export function PetHealthScreenHeader({
   actionLabel,
   onAction,
 }: Props) {
+  const { user } = useAuth();
+
+const rawRole = (user as any)?.perfil ?? (user as any)?.role ?? (user as any)?.tipo ?? "";
+const perfil = String(rawRole)
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "");
+
+const isVet = perfil.includes("vet");
+
+const gradientColors: [string, string, ...string[]] = isVet
+  ? DEGRADE_HEADER_VET
+  : [...PERFIL_TUTOR.degrade];
+
   return (
     <LinearGradient
-      colors={[Colors.orangeMedium, Colors.pinkMedium, Colors.blueMedium]}
+      colors={gradientColors}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.header}

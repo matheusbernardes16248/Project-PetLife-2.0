@@ -129,7 +129,22 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - A ação **Compartilhar** concede acesso ao veterinário; **Revogar acesso** remove um compartilhamento existente. O estado é atualizado e a tela confirma o resultado.
     - O card de código permite gerar um código para o veterinário acessar o perfil do pet.
 
-- **Tela 8: Agenda do Tutor e do Veterinário (`/calendar` e `/vet/agenda`)**:
+- **Tela 8: Medicamentos e Tratamentos do Pet (`/shared/pets/[petId]/treatments/treatments`)**:
+  
+   <img width="300" height="800" alt="WhatsApp Image 2026-11-28 at 18 29 41" src="https://github.com/user-attachments/assets/23414efd-cd92-4bc2-b027-45c42c0e3704" /> 
+   <img width="300" height="800" alt="WhatsApp Image 2026-11-28 at 18 29 41 (1)" src="https://github.com/user-attachments/assets/fae285a7-c9a0-4ee8-97c3-82cf09091c78" />
+
+
+  - **Arquivo**: [`treatments.tsx`](../src/mobile/app/shared/pets/[petId]/treatments/treatments.tsx). Formulário de cadastro e edição em [`add-treatment.tsx`](../src/mobile/app/shared/pets/[petId]/treatments/add-treatment.tsx) e cabeçalho dinâmico em [`pet-health-screen-header.tsx`](../src/mobile/components/pet-health-screen-header.tsx).
+  - **Objetivo**: Gerenciar os medicamentos e tratamentos prescritos para um animal de estimação específico, permitindo o acompanhamento de doses, ciclos e histórico tanto por tutores quanto por veterinários.
+  - **Controles e Recursos**:
+    - Cabeçalho dinâmico que adapta a identidade visual conforme o perfil autenticado (**Tutor** ou **Veterinário**) e exibe o botão **+ Adicionar** para cadastrar novos medicamentos.
+    - Listagem de cartões de medicamentos com nome, dosagem, frequência em horas, período (**Uso Contínuo** ou data de início/término), status (**A iniciar**, **Em andamento** ou **Encerrado**) e selo indicando o prescritor (**Tutor** ou **Veterinário**), gerando cartões individuais para cada ciclo em tratamentos recorrentes.
+    - Modal interativo de acompanhamento de doses ao tocar no cartão, permitindo definir o horário da primeira dose (com cálculo automático das doses seguintes e opção de adiantar tratamentos futuros) e marcar ou desmarcar doses administradas com persistência na API.
+    - Ações de **Editar** e **Excluir** restritas ao perfil que registrou o medicamento, garantindo que tutores e veterinários gerenciem apenas seus próprios registros.
+    - Formulário de cadastro e edição (**Novo Medicamento** / **Editar Medicamento**) com seletores de unidade e período, alternância entre uso contínuo, duração fixa e repetição por ciclos, cálculo automático da data de término, validação de datas e seletor de calendário adaptado para Android e iOS.
+
+- **Tela 9: Agenda do Tutor e do Veterinário (`/calendar` e `/vet/agenda`)**:
   - **Arquivos**: [`calendar.tsx`](../src/mobile/app/(tabs)/calendar.tsx) (lista do tutor), [`monthly-calendar.tsx`](../src/mobile/app/(tabs)/monthly-calendar.tsx) (visão do mês), [`add-evento.tsx`](../src/mobile/app/(tabs)/add-evento.tsx) (novo e editar agendamento) e [`vet/agenda.tsx`](../src/mobile/app/(tabs)/vet/agenda.tsx) (agenda do veterinário). Componentes em [`AgendaTopo.tsx`](../src/mobile/components/AgendaTopo.tsx), [`GradeDoMes.tsx`](../src/mobile/components/GradeDoMes.tsx), [`CalendarioCard.tsx`](../src/mobile/components/CalendarioCard.tsx) e [`SeletorDataHora.tsx`](../src/mobile/components/SeletorDataHora.tsx). Clientes HTTP em [`agendaApi.ts`](../src/mobile/lib/agendaApi.ts), [`agendaSaudeApi.ts`](../src/mobile/lib/agendaSaudeApi.ts) e [`agendaVetApi.ts`](../src/mobile/lib/agendaVetApi.ts).
   - **Objetivo**: Reunir em um só lugar os compromissos dos pets (rotina, consultas e vacinas), com as mesmas regras da agenda da web, e permitir que o veterinário responda aos pedidos dos tutores.
   - **Controles e Recursos**:
@@ -141,7 +156,7 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - Data e hora pelo seletor nativo do celular: no Android abre a janela do sistema; no iPhone abre uma janela por baixo com **Cancelar** e **Pronto**.
     - Pull-to-refresh, recarga ao voltar para a aba, carregamento e mensagens de erro e de lista vazia ("Nenhum agendamento de hoje em diante.").
 
-- **Tela 9: Notificações (`/notifications`)**:
+- **Tela 10: Notificações (`/notifications`)**:
   - **Arquivos**: [`notifications.tsx`](../src/mobile/app/(tabs)/notifications.tsx), [`notification-item.tsx`](../src/mobile/components/notification-item.tsx) e [`PreferenciasNotificacao.tsx`](../src/mobile/components/PreferenciasNotificacao.tsx). Cliente HTTP em [`notificacoesApi.ts`](../src/mobile/lib/notificacoesApi.ts); contagem do sininho em [`notificationsContext.tsx`](../src/mobile/contexts/notificationsContext.tsx); abertura da tela certa em [`useAbrirNotificacao.ts`](../src/mobile/hooks/useAbrirNotificacao.ts).
   - **Objetivo**: Mostrar ao tutor e ao veterinário os avisos gerados pelo sistema (lembretes de rotina e de consulta, hora do remédio, novos agendamentos, pedidos aguardando resposta) e levar direto à tela relacionada.
   - **Controles e Recursos**:
@@ -167,6 +182,11 @@ O aplicativo PetLife integra recursos nativos e componentes de hardware do smart
   - [`src/mobile/lib/createNotificationApi.ts`](../src/mobile/lib/createNotificationApi.ts): Ao persistir notificações diretamente direcionadas ao usuário logado, aciona a vibração imediata.
 - **Permissões Nativas**:
   - Declarado explicitamente em [`src/mobile/app.json`](../src/mobile/app.json) sob `"android.permissions"` com `android.permission.VIBRATE`.
+
+  ## 2.3. BPMN
+  
+  <img width="2146" height="964" alt="bpmn" src="https://github.com/user-attachments/assets/d1a9a323-75cc-4ffe-a40a-04cf349b8ef0" />
+
 
 ### 2. Câmera e Galeria (Fotos de Perfil e do Pet)
 
@@ -253,6 +273,8 @@ Os testes automatizados não substituem a avaliação manual de usabilidade em a
 | **Agenda do tutor** | Unitário | Nomes e gravação dos tipos de evento, datas e horas no fuso de Brasília, chamadas da API (buscar, criar e apagar eventos), regras de consulta (Solicitada, cancelamento, quem pode apagar) e repetição de rotinas | ✔️ 21 casos (`lib/agendaApi.test.ts`, `lib/agendaSaudeApi.test.ts`, `lib/agendaEventos.test.ts`) |
 | **Agenda do veterinário** | Unitário | Quem pode responder o pedido do tutor, aceitar e recusar pedidos, consulta e vacina marcadas pelo vet, rotina do tutor só para leitura e contagem de pedidos pendentes | ✔️ 9 casos (`lib/agendaVetApi.test.ts`) |
 | **Notificações** | Unitário | Esconde a cópia do e-mail, ordem da mais recente, contagem do sininho, vibração só para aviso novo, marcar todas como lidas e tela aberta ao tocar em cada tipo de aviso (tutor e veterinário) | ✔️ 9 casos (`lib/notificacoesApi.test.ts`) |
+| **Medicamentos (listagem e doses)** | Componente (RNTL) | Lista vazia, exibição de uso contínuo, múltiplos ciclos, abertura do modal de doses, navegação para cadastro e tratamento de erro da API | ✔️ 7 casos (`__tests__/treatments.test.tsx`) |
+| **Cadastro e edição de medicamentos** | Componente (RNTL) | Validação de campos obrigatórios, bloqueio de data no passado, envio de perfil Tutor/Veterinário, cálculo automático de data de término e modo de edição | ✔️ 6 casos (`__tests__/add-treatment.test.tsx`) |
 | **Tela da agenda (tutor e veterinário)** | Componente (RNTL) | Tutor: lista dos próximos agendamentos, item passado escondido, abrir item, visão do mês, novo agendamento e pedido de login. Veterinário: lista com aviso de pedido pendente, confirmar pedido e recusar com confirmação | ✔️ 7 casos (`__tests__/agenda.test.tsx`) |
 | **Tela de notificações** | Componente (RNTL) | Filtro de não lidas, tocar abre a tela certa e marca como lida, marcar todas como lidas, abrir preferências e erro com "Tentar novamente" | ✔️ 5 casos (`__tests__/notificacoes.test.tsx`) |
 
@@ -273,6 +295,9 @@ Os testes RNTL exercitam as telas com mocks; não comprovam interação tátil n
 | Home tutor / vet | Entrar como tutor e conferir Pet do Dia, alertas e atualizações; puxar para atualizar. Entrar como veterinário, conferir o total de pacientes, buscar por um nome inexistente e abrir um card. | Tutor: card em destaque e listas batem com a API; vazio convida a cadastrar o primeiro pet. Vet: busca filtra a lista; o toque no card abre o prontuário. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
 | Gestão de pet | Como tutor, cadastrar um pet (nome + espécie, foto opcional), voltar à lista, abrir o perfil, editar e excluir com confirmação (e cancelar uma vez). | O pet aparece na lista e no perfil; a edição persiste; cancelar a exclusão mantém o cadastro; confirmar remove e volta. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
 | Diário | Como tutor, abrir o diário, criar registro com tag e descrição, editar, abrir detalhes e excluir. Como veterinário, abrir o diário do paciente. | Tutor cria/edita/exclui só os próprios registros. Veterinário vê a lista e os detalhes, sem Adicionar/Editar/Excluir. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
+| Medicamentos — listagem e permissões por perfil | Acessar a tela de Medicamentos de um pet logado como tutor e depois como veterinário; verificar o cabeçalho, a lista vazia, os selos de prescritor e os botões de editar/excluir em registros de ambos os perfis. | Cabeçalho exibe degradê laranja/rosa/azul para tutor e verde-água/azul para veterinário; lista vazia exibe mensagem adequada; ações de editar e excluir aparecem apenas nos registros criados pelo próprio perfil autenticado. | 28/11/2026 — Expo Go (iOS) — Sucesso — commit `bd31a7a30413976cdf9733e86c7295c2f107e7ca`. |
+| Medicamentos — acompanhamento de doses e exclusão | Tocar em um cartão de medicamento para abrir o modal de doses; definir o horário da primeira dose, marcar/desmarcar doses seguintes, testar o alerta de adiantar tratamento futuro e excluir um registro com confirmação. | Primeira dose calcula automaticamente os horários seguintes pela frequência; alterações persistem ao reabrir a tela; exclusão remove o item da lista e da API apenas após confirmação. | 28/11/2026 — Expo Go (iOS) — Sucesso — commit `bd31a7a30413976cdf9733e86c7295c2f107e7ca`. |
+| Medicamentos — cadastro, recorrência e calendário (iOS) | Abrir **+ Adicionar**, testar envio com campos vazios e data no passado; preencher uso contínuo e depois modo não contínuo com duração fixa e recorrência por ciclos; abrir o seletor de calendário no iOS com o teclado ativo e confirmar uma data. | Validações bloqueiam campos obrigatórios vazios e datas anteriores a hoje; data de término é calculada automaticamente; teclado fecha ao abrir o modal do calendário no iOS e a data selecionada preenche o campo em `DD/MM/AAAA`. | 28/11/2026 — Expo Go (iOS) — Sucesso — commit `bd31a7a30413976cdf9733e86c7295c2f107e7ca`. |
 | Agenda do tutor | Como tutor, abrir a aba Agenda, alternar Lista e Mês, tocar em **Hoje**; criar um agendamento de rotina com recorrência e uma consulta com veterinário do PetLife; editar e excluir a rotina (cancelar uma vez); tentar salvar com data passada. No iPhone, escolher a data e a hora pelo seletor e tocar em **Pronto**. | Os itens aparecem na lista e no mês com a cor do tipo; a consulta fica **Solicitada**; a edição persiste; cancelar mantém o item e confirmar remove; data passada exibe mensagem. No iPhone, o seletor abre e fecha sem erro. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
 | Agenda do veterinário | Como veterinário, abrir a aba Agenda, conferir o aviso de pedidos pendentes, abrir um pedido e **Confirmar**; abrir outro e **Recusar**; ligar **Mostrar rotina dos pacientes**; criar consulta e vacina em **Novo agendamento**. | Confirmar muda o status para Confirmada e o tutor recebe aviso; recusar pede confirmação e cancela; a rotina aparece só para leitura; os novos agendamentos já nascem confirmados. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
 | Notificações | Gerar um aviso (por exemplo, confirmar uma consulta como veterinário) e entrar como tutor: conferir o número no sininho e a vibração; abrir Notificações, filtrar **Não lidas**, tocar no aviso, **Marcar todas como lidas**, segurar um aviso para apagar; em **Preferências**, desligar e religar o e-mail. | O sininho mostra a contagem e o celular vibra no aviso novo; tocar abre a tela relacionada e marca como lido; apagar pede confirmação; as preferências ficam salvas ao reabrir. | Pendente: informar data, dispositivo/emulador, perfil, resultado e caminho da captura. |
