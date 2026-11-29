@@ -259,7 +259,7 @@ Os testes automatizados não substituem a avaliação manual de usabilidade em a
 - **Execução local com relatório e cobertura**: na pasta `src/mobile/`, execute `npm ci` e `npm run test:ci`.
 - **Docker Compose**: na raiz do repositório, execute `docker compose run --build --rm mobile-tests`.
 - **Pipeline**: [GitHub Actions](../.github/workflows/mobile-tests.yml) executa somente a suíte do projeto mobile em push e pull request que alterem `src/mobile/`. O artefato `mobile-test-evidence-*` contém o relatório, JSON do Jest e arquivos de cobertura; fica disponível na execução por 30 dias.
-- **Evidências locais**: os arquivos são gerados em `src/mobile/reports/`, incluindo `mobile-test-evidence.md`, `jest-results.json` e `coverage/`.
+- **Evidências locais**: os arquivos são gerados em [`src/mobile/reports/`](../src/mobile/reports/), incluindo o [relatório Markdown dos testes](../src/mobile/reports/mobile-test-evidence.md), o [resultado completo do Jest em JSON](../src/mobile/reports/jest-results.json) e a [cobertura HTML](../src/mobile/reports/coverage/index.html).
 - **Rastreabilidade por funcionalidade**: os testes de interface estão separados em `src/mobile/__tests__/consultas.test.tsx`, `documentos.test.tsx`, `vacinas.test.tsx`, `pets.test.tsx`, `auth-flows.test.tsx`, `vet-search-sharing.test.tsx`, `agenda.test.tsx` e `notificacoes.test.tsx`; autenticação e regras de perfil também são cobertas por `src/mobile/lib/authStorage.test.ts` e `userRole.test.ts`. Os mocks comuns ficam em `src/mobile/test-utils/clinicalTestSetup.ts`, `petTestSetup.ts`, `agendaTestSetup.ts` e `notificacoesTestSetup.ts`.
 
 ### Tabela de Cobertura de Testes Mobile:
@@ -330,16 +330,189 @@ Abaixo detalhe conceitualmente como o aplicativo móvel é empacotado e disponib
 
 ## 5.1. Proposta de Pipeline de Build e Empacotamento Nativo
 
-[Instruções teóricas de como configurar o empacotamento automatizado do app. Explique como seria planejado o pipeline de automação para gerar artefatos de teste (.apk, .ipa) ou usar canais modernos de nuvem para compilação.]
+O projeto já automatiza validações do código mobile no GitHub Actions, mas ainda não configura um empacotamento nativo completo. Essa separação evita confundir um teste aprovado com um aplicativo publicado:
 
-- **Modelo de Pipeline de Build Móvel**: (Ex: Configuração de build utilizando `Expo Application Services (EAS Build)`, `Fastlane` ou workflows do `GitHub Actions` compilando com Gradle locais/nuvem).
+- **Validação contínua implementada**: o workflow [`.github/workflows/mobile-ci.yml`](../.github/workflows/mobile-ci.yml) executa, em Ubuntu com Node.js 20, `npm ci`, `npm run lint` e `npm test -- --ci` para push/pull request que alterem `src/mobile/`. O lint está configurado com `continue-on-error: true`, ou seja, atualmente ele gera informação, mas não bloqueia a pipeline.
+- **Testes com evidência implementados**: o workflow [`.github/workflows/mobile-tests.yml`](../.github/workflows/mobile-tests.yml) usa `npm ci` e `npm run test:ci`, gera os relatórios em `src/mobile/reports/` e publica `mobile-test-evidence-*` como artefato por 30 dias. A Dockerfile em [`src/mobile/Dockerfile`](../src/mobile/Dockerfile) permite reproduzir essa suíte em Node 20/Alpine.
+- **Build nativo proposto**: recomenda-se acrescentar `eas.json` e usar **Expo Application Services (EAS Build)** ou um runner macOS/Linux com Expo prebuild/Gradle. O objetivo é produzir `.apk` de preview para Android e `.ipa` ou artefato de desenvolvimento para iOS.
+
+Fluxo recomendado:
+
+1. `checkout` e `setup-node` com a versão suportada pelo Expo; usar `npm ci` e rejeitar lockfile divergente.
+2. Executar lint, testes Jest e geração de cobertura; os steps de build só devem iniciar com todos os testes aprovados.
+3. Publicar os artefatos de teste antes do build nativo e manter a retenção mínima definida pela equipe.
+4. Selecionar o perfil `development` para depuração, `preview` para APK/TestFlight interno ou `production` para loja.
+5. Configurar uma variável não secreta `EXPO_PUBLIC_API_URL` por perfil. Segredos como credenciais de assinatura, Apple ID, App Store Connect API key e keystore Android devem ficar no EAS Secrets ou nos secrets do GitHub, nunca em `.env` versionado.
+6. Para Android, usar EAS Build ou `npx expo run:android`/Gradle apenas como build local; para iOS, EAS Build ainda é necessário para a maioria dos fluxos sem Xcode em máquina macOS.
+7. Assinar Android com um keystore protegido e iOS com certificados/perfis provisionados; usar arquivos de distribuição diferentes de chaves de desenvolvimento.
+8. Validar o artefato em emulador/dispositivo limpo, coletar nome da versão/commit e anexar evidência à entrega.
+
+Exemplo mínimo de modelo de perfil EAS para implementação futura:
+
+```json
+{
+  "cli": {
+    "version": ">= 16.0.0"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "autoIncrement": true
+    }
+  }
+}
+```
+
+O projeto não exige publicação em App Store ou Google Play nesta etapa. Portanto, o critério operacional desta entrega é: pipeline reproduzível de testes, artefatos `.apk`/`.ipa` ou build de desenvolvimento gerados em ambiente controlado e instruções completas para executar o app.
+
+### Gates de qualidade recomendados
+
+| Gate | Comando/evidência | Bloqueio recomendado |
+| :--- | :--- | :--- |
+| Dependências reproduzíveis | `npm ci` | Falha na instalação bloqueia build |
+| Qualidade estática | `npm run lint` | Remover `continue-on-error` após corrigir os avisos existentes |
+| Testes automatizados | `npm run test:ci` | Qualquer falha bloqueia build e publicação |
+| Build Android | EAS `preview` ou Gradle local | Erro de compilação/assinatura bloqueia artefato |
+| Build iOS | EAS `preview` ou Xcode local | Falha de provisionamento/compilação bloqueia artefato |
+| Evidência | relatório Markdown, JSON Jest e cobertura | Artefato deve ser publicado a cada execução |
 
 ---
 
 ## 5.2. Disponibilização de Ambiente de Teste e Emulação Local
 
-- **Canal de Execução de Teste**: (Ex: Como rodar localmente com `Expo Go QR Code` ou gerando builds de desenvolvimento locais).
-- **Instruções de Emulação**: Descreva o passo a passo necessário para que um desenvolvedor consiga clonar o projeto a partir de `[src/mobile/](src/mobile/)`, configurar as variáveis de backend no emulador local e testar o app em dispositivos ou emuladores locais (Android Studio / iOS Simulator).
+O aplicativo usa React Native 0.88, Expo SDK 58 e Expo Router. A forma mais rápida de validação é Expo Go; para recursos nativos que não são suportados pelo Expo Go ou para validar o empacotamento real, use `expo run:android`, `expo run:ios` ou um build de desenvolvimento.
+
+### Requisitos
+
+- Git
+- Node.js 20 e npm
+- Docker Desktop opcional, para a suíte em container e para subir MongoDB/API/web
+- Android Studio com Android SDK e emulador Android, ou dispositivo físico Android
+- macOS com Xcode e iOS Simulator para o simulador iOS
+- Backend PetLife acessível na rede usada pelo app
+
+### Passo a passo no Android (Windows)
+
+1. Clonar o repositório e entrar no módulo:
+
+```powershell
+git clone <URL_DO_REPOSITORIO>
+cd pmv-ads-2026-2-e4-proj-infra-PetLife
+cd src/mobile
+npm ci
+```
+
+2. Criar o arquivo de ambiente a partir do exemplo:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+3. Subir o backend e o MongoDB pela raiz do repositório:
+
+```powershell
+cd ../..
+docker compose up --build
+```
+
+4. Descobrir o IPv4 da máquina no Windows com `ipconfig`. Para celular físico, o PC e o celular precisam estar na mesma rede. Em `src/mobile/.env`, definir:
+
+```env
+EXPO_PUBLIC_API_URL=http://<IPV4_DO_PC>:5210
+```
+
+Não use `localhost` no dispositivo físico: a URL apontaria para o próprio celular. Na máquina Windows, a porta `5210` do Docker/API precisa aceitar o endereço e não estar bloqueada pelo firewall.
+
+5. Iniciar o Expo no módulo mobile:
+
+```powershell
+cd src/mobile
+npx expo start -c
+```
+
+6. Escolher uma das opções:
+   - pressionar `a` para iniciar no emulador Android;
+   - ler o QR code com Expo Go no celular, usando a mesma rede do backend;
+   - pressionar `w` para executar no navegador.
+
+### Emulador Android sem Docker
+
+Com Android Studio e o backend em execução no Windows, use `http://10.0.2.2:5210` no `.env`, pois esse endereço representa o computador host a partir do emulador padrão do Android.
+
+```env
+EXPO_PUBLIC_API_URL=http://10.0.2.2:5210
+```
+
+No terminal do Expo, pressione `a`. Para um build nativo de desenvolvimento use `npm run android`.
+
+### iOS Simulator
+
+Em macOS com Xcode instalado:
+
+```bash
+cd src/mobile
+npm ci
+cp .env.example .env
+npx expo start -c
+```
+
+No `.env`, use `http://localhost:5210` quando API e simulador iOS estiverem na mesma máquina. Pressione `i` no terminal do Expo para abrir o iOS Simulator ou use `npm run ios` para o build nativo.
+
+### Backend com Docker
+
+Pela raiz do repositório, `docker compose up --build` inicia MongoDB, API, web e suas redes internas. A API fica publicada em `http://localhost:5210` no computador host. O Swagger/Scalar do ambiente local pode ser confirmado em `http://localhost:5210/scalar/v1`, conforme disponibilizado pela API.
+
+### Execução dos testes
+
+```bash
+cd src/mobile
+npm ci
+npm run lint
+npm run test:ci
+```
+
+O relatório de evidência fica em `src/mobile/reports/mobile-test-evidence.md`; os resultados do Jest ficam em `src/mobile/reports/jest-results.json` e a cobertura em `src/mobile/reports/coverage/`.
+
+Para executar exatamente a mesma suíte em container:
+
+```bash
+docker compose run --build --rm mobile-tests
+```
+
+Esse comando usa o perfil `test`, monta `src/mobile/reports/` no volume do relatório e não depende do backend para os testes mocks da suíte atual.
+
+### Configuração e segurança
+
+- Nunca adicione tokens, senhas ou certificados ao `.env` do aplicativo. Variáveis com prefixo `EXPO_PUBLIC_` são incorporadas ao pacote JavaScript e podem ser lidas por terceiros.
+- Reinicie o Metro após alterar o `.env`:
+
+```bash
+npx expo start -c
+```
+
+- Se a API não responder no celular, confirme primeiro: mesma rede Wi-Fi, IPv4 correto, Docker/API ouvindo em `0.0.0.0`, firewall liberando a porta `5210` e backend no perfil HTTP esperado.
+- O aplicativo permite `android.permission.VIBRATE`, câmera, galeria e notificações. Em testes físicos, confirme a concessão dessas permissões no sistema.
+
+### Checklist de registro da validação manual
+
+Em cada execução registrada, informe:
+
+- data e responsável pela execução;
+- commit/branch e versão do `app.json`;
+- dispositivo físico ou emulador e sistema operacional;
+- perfil utilizado (`tutor` ou `veterinário`);
+- resultado dos cenários da seção 4.2;
+- URL/ambiente do backend sem expor IP público ou credenciais;
+- falha observada, passos de reprodução e captura sem dados pessoais.
 
 ---
 
