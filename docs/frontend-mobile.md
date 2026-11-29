@@ -80,6 +80,8 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - Lista **Meus Pacientes** em `PatientCard` (foto, espécie, raça, idade, peso e tutor). O toque abre `/vet/patients/{id}`.
     - Estado vazio ("Nenhum prontuário compartilhado"), busca sem resultado, tela cheia de erro com retry, pull-to-refresh e recarga ao focar.
 
+    <img src="./img/telas-mobile/vet-home-page.png" alt="Home do veterinário" width="300"><br>Figura 02 - Home do Veterinário
+
 - **Tela 3: Gestão de Pets do Tutor (lista, cadastro, edição e perfil)**:
   - **Arquivos**: [`tutor-pets.tsx`](../src/mobile/app/(tabs)/tutor/tutor-pets.tsx), [`add-pet.tsx`](../src/mobile/app/(tabs)/tutor/pets/add-pet.tsx), [`edit.tsx`](../src/mobile/app/(tabs)/tutor/pets/[petId]/edit.tsx), [`index.tsx`](../src/mobile/app/(tabs)/tutor/pets/[petId]/index.tsx). Formulário em [`src/mobile/components/pet-form/`](../src/mobile/components/pet-form/). Cliente HTTP em [`src/mobile/lib/petApi.ts`](../src/mobile/lib/petApi.ts).
   - **Objetivo**: Permitir ao tutor cadastrar, consultar, editar e excluir os próprios pets, e abrir o prontuário a partir do perfil.
@@ -88,9 +90,12 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - Cadastro e edição: nome e espécie obrigatórios; raça, data de nascimento (seletor nativo ou `yyyy-mm-dd` na web), peso (parse com vírgula e sufixo `kg`) e microchip opcionais. Foto via `PetPhotoPicker` (`expo-image-picker`, galeria, recorte 1:1). Após `POST /api/pets`, a foto vai em `POST /api/pets/{id}/photo`. Se o upload falhar, o pet permanece cadastrado e o tutor é avisado.
     - Perfil do tutor: herói com foto e ações **Editar** e **Excluir** (alerta de confirmação; 404 vira "Pet não encontrado"; 403 vira mensagem de permissão). Atalhos (`PetProfileQuickActions`, variante `tutor`): Vacinas, Consultas, Documentos, Remédios e Diário. Abas **Visão Geral** (dados + **Compartilhar Perfil**), **Saúde** e **Rotina**.
     - Perfil do veterinário ([`index.tsx` do paciente](../src/mobile/app/(tabs)/vet/patients/[petId]/index.tsx)): leitura via `GET /api/pets/{id}` (backend exige compartilhamento), atalhos na variante `vet` (diário em `/vet/patients/{id}/diary/patient-diary`) e abas **Visão Geral** / **Histórico**.
-    <img src="./img/perfil-pet.png" alt="Perfil do pet" width="300"><br>Figura 02 - Perfil do pet
-    <img src="./img/edit-pet.png" alt="Edição de pet" width="300"><br>Figura 03 - Edição de pet
-    <img src="./img/add-pet.png" alt="Cadastro de pet" width="300"><br>Figura 04 - Cadastro de pet
+
+    <img src="./img/perfil-pet.png" alt="Perfil do pet" width="300"><br>Figura 03 - Perfil do pet
+
+    <img src="./img/edit-pet.png" alt="Edição de pet" width="300"><br>Figura 04 - Edição de pet
+
+    <img src="./img/add-pet.png" alt="Cadastro de pet" width="300"><br>Figura 05 - Cadastro de pet
 
 - **Tela 4: Diário do Pet (tutor e veterinário)**:
   - **Arquivos**: [`pet-diary.tsx`](../src/mobile/app/shared/pets/[petId]/pet-diary/pet-diary.tsx) e [`add-diary.tsx`](../src/mobile/app/shared/pets/[petId]/pet-diary/add-diary.tsx) (tutor); [`patient-diary.tsx`](../src/mobile/app/(tabs)/vet/patients/[petId]/diary/patient-diary.tsx) (veterinário, somente leitura). Cliente HTTP em [`src/mobile/lib/petDiaryApi.ts`](../src/mobile/lib/petDiaryApi.ts).
@@ -101,7 +106,8 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - Formulário de novo/editar: data (máscara `DD/MM/AAAA` e `DateTimePicker` nativo), tags obrigatórias, descrição obrigatória e suspeita opcional. O payload de `POST`/`PUT /api/pet-diary` envia `pet_id`, `data_registro`, `tags`, `Registro` e `suspeita`; `usuario_id` e `perfil_autor` ficam a cargo do backend.
     - Veterinário: mesma lista, sem **Adicionar**, **Editar** ou **Excluir**; o modal de detalhes permanece disponível.
     - Estados vazio ("Nenhum registro no diário ainda.") e alerta quando a API falha ao carregar, salvar ou excluir.
-    <img src="./img/diario-pet-mobile.png" alt="Diário do pet" width="300"><br>Figura 05 - Diário do pet
+
+    <img src="./img/diario-pet-mobile.png" alt="Diário do pet" width="300"><br>Figura 06 - Diário do pet
 
 - **Tela 5: Autenticação (login, cadastro e seleção de perfil)**:
   - **Arquivos**: [`login.tsx`](../src/mobile/app/login.tsx), [`register.tsx`](../src/mobile/app/register.tsx), [`forgot-password.tsx`](../src/mobile/app/forgot-password.tsx), [`choose-profile.tsx`](../src/mobile/app/choose-profile.tsx) e [`authContext.tsx`](../src/mobile/contexts/authContext.tsx).
