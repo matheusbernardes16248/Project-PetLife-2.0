@@ -154,7 +154,9 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - Veterinário: consultas e vacinas dos pacientes compartilhados (`GET /api/pets/shared`) nas visões Lista e Mês, com cores por situação e aviso de quantos pedidos aguardam resposta. Ao tocar no pedido, **Confirmar** (`PUT /api/consultas/{id}`) ou **Recusar** (com confirmação; a consulta fica cancelada e o tutor é avisado). Vacina agendada é confirmada em `POST /api/vaccines/{id}/confirmar`.
     - O interruptor **Mostrar rotina dos pacientes** exibe a rotina cadastrada pelos tutores, só para leitura. **Novo agendamento** do veterinário cria consulta ou vacina já confirmada.
     - Data e hora pelo seletor nativo do celular: no Android abre a janela do sistema; no iPhone abre uma janela por baixo com **Cancelar** e **Pronto**.
-    - Pull-to-refresh, recarga ao voltar para a aba, carregamento e mensagens de erro e de lista vazia ("Nenhum agendamento de hoje em diante.").
+    - Pull-to-refresh, recarga ao voltar para a aba, carregamento e mensagens de erro e de lista vazia ("Nenhum agendamento de hoje em diante.").  
+    <img src="./img/telas-mobile/12-agenda-tutor.jpg" alt="Agenda do tutor (lista e mês) e novo agendamento"><br>Figura 06 - Agenda do tutor (lista e mês) e novo agendamento<br><br>
+    <img src="./img/telas-mobile/13-agenda-vet.jpg" alt="Agenda do veterinário (lista e mês) e novo agendamento"><br>Figura 07 - Agenda do veterinário (lista e mês) e novo agendamento
 
 - **Tela 10: Notificações (`/notifications`)**:
   - **Arquivos**: [`notifications.tsx`](../src/mobile/app/(tabs)/notifications.tsx), [`notification-item.tsx`](../src/mobile/components/notification-item.tsx) e [`PreferenciasNotificacao.tsx`](../src/mobile/components/PreferenciasNotificacao.tsx). Cliente HTTP em [`notificacoesApi.ts`](../src/mobile/lib/notificacoesApi.ts); contagem do sininho em [`notificationsContext.tsx`](../src/mobile/contexts/notificationsContext.tsx); abertura da tela certa em [`useAbrirNotificacao.ts`](../src/mobile/hooks/useAbrirNotificacao.ts).
@@ -165,6 +167,8 @@ Os alvos de toque usam `Pressable` com `accessibilityRole="button"` e `accessibi
     - Tocar em um aviso marca como lido (`PATCH /api/Notificacoes/{id}/lida`) e abre a tela relacionada (por exemplo, a consulta na agenda). Segurar o aviso apaga com confirmação (`DELETE /api/Notificacoes/{id}`).
     - **Preferências** (`GET`/`PUT /api/Notificacoes/config`): ligar ou desligar os avisos no app (com vibração do celular) e a cópia por e-mail. Avisos de remédio vão só para o celular.
     - Pull-to-refresh, estado vazio e tela de erro com **Tentar novamente**.
+
+        <img src="./img/telas-mobile/14-notificacoes.jpg" alt="Notificações e preferências (tutor e veterinário)"><br>Figura 08 - Notificações e preferências (tutor e veterinário)
 
 ## 2.2. Integração de Hardware e Recursos Nativos
 
