@@ -14,3 +14,19 @@
   overflow-y: auto;
   max-height: 100vh;
 }
+
+/*
+ * No mobile a sidebar vira drawer fixo (fora do fluxo) e surge uma topbar.
+ * Empilhamos o layout em coluna para a topbar ocupar a largura toda acima
+ * do conteúdo, e liberamos a altura travada em 100vh para o scroll da página.
+ */
+@media (max-width: 768px) {
+  .layout {
+    flex-direction: column;
+  }
+
+  .mainContent {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
