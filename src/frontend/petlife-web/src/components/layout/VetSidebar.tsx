@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home,
@@ -7,6 +8,8 @@ import {
   User as UserIcon,
   FileText,
   LogOut,
+  Menu,
+  X,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import styles from "./VetSidebar.module.css";
@@ -20,6 +23,12 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
   const navigate = useNavigate();
   const currentPath = activePath ?? location.pathname;
   const { user, logout } = useAuth();
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Fecha o menu mobile sempre que a rota muda (ex.: ao tocar num item).
+  useEffect(() => {
+    setIsOpen(false);
+  }, [location.pathname]);
 
   const handleLogout = () => {
     logout();
@@ -39,7 +48,51 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
   ];
 
   return (
-    <aside className={styles.sidebar}>
+    <>
+      <header className={styles.mobileTopbar}>
+        <Link
+          to="/vet"
+          className={styles.logoContainer}
+          aria-label="PetLife Veterinário"
+        >
+          <div className={styles.logoIconWrapper}>
+            <PawPrint size={20} strokeWidth={2.4} />
+          </div>
+          <span className={styles.logoText}>
+            <span className={styles.logoPet}>Pet</span>
+            <span className={styles.logoLife}>Life</span>
+          </span>
+        </Link>
+        <button
+          type="button"
+          className={styles.menuToggle}
+          onClick={() => setIsOpen(true)}
+          aria-label="Abrir menu"
+          aria-expanded={isOpen}
+        >
+          <Menu size={24} />
+        </button>
+      </header>
+
+      {isOpen && (
+        <div
+          className={styles.overlay}
+          onClick={() => setIsOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`${styles.sidebar} ${isOpen ? styles.sidebarOpen : ""}`}
+      >
+      <button
+        type="button"
+        className={styles.closeBtn}
+        onClick={() => setIsOpen(false)}
+        aria-label="Fechar menu"
+      >
+        <X size={22} />
+      </button>
       <Link
         to="/vet"
         className={styles.logoContainer}
@@ -109,6 +162,7 @@ export default function VetSidebar({ activePath }: VetSidebarProps) {
           <span>Sair</span>
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }
