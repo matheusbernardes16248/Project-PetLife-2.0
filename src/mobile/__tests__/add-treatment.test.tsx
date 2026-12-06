@@ -49,6 +49,10 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: any) => children,
 }));
 
+const FUTURE_YEAR = new Date().getFullYear() + 1;
+const FUTURE_DATE_BR = `01/12/${FUTURE_YEAR}`;
+const FUTURE_DATE_ISO = `${FUTURE_YEAR}-12-01`;
+
 describe('AddTreatmentScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -98,7 +102,7 @@ describe('AddTreatmentScreen', () => {
     await fireEvent.changeText(getByPlaceholderText('Ex: Antibiótico'), 'Amoxicilina');
     await fireEvent.changeText(getByPlaceholderText('Ex: 500'), '250');
     await fireEvent.changeText(getByPlaceholderText('Ex: 12'), '12');
-    await fireEvent.changeText(getByPlaceholderText('DD/MM/AAAA'), '01/12/2026');
+    await fireEvent.changeText(getByPlaceholderText('DD/MM/AAAA'), FUTURE_DATE_BR);
 
     await fireEvent.press(getByText('Salvar'));
 
@@ -109,7 +113,7 @@ describe('AddTreatmentScreen', () => {
           medicamento: 'Amoxicilina',
           dose: '250 mg',
           frequencia_horas: 12,
-          data_inicio: '2026-12-01',
+          data_inicio: FUTURE_DATE_ISO,
           veterinario_id: 'vet-123',
           prescrito_por: 'Veterinário',
         })
@@ -134,7 +138,7 @@ describe('AddTreatmentScreen', () => {
     await fireEvent.changeText(getByPlaceholderText('Ex: Antibiótico'), 'Vitamina');
     await fireEvent.changeText(getByPlaceholderText('Ex: 500'), '1');
     await fireEvent.changeText(getByPlaceholderText('Ex: 12'), '24');
-    await fireEvent.changeText(getByPlaceholderText('DD/MM/AAAA'), '01/12/2026');
+    await fireEvent.changeText(getByPlaceholderText('DD/MM/AAAA'), FUTURE_DATE_BR);
 
     await fireEvent.press(getByText('Salvar'));
 
