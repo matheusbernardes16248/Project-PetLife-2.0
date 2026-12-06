@@ -26,7 +26,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("PetLifeCorsPolicy", policy =>
     {
-        policy.WithOrigins("http://localhost:5173") // Domínios permitidos, adicionar dominio do deploy
+        policy.WithOrigins("https://petlife-web-gfcsbderc5f6b3aa.brazilsouth-01.azurewebsites.net") // Domínios permitidos, adicionar dominio do deploy
               .AllowAnyHeader()
               .AllowAnyMethod();
     });

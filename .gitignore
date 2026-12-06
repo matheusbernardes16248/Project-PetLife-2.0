@@ -34,3 +34,14 @@ src/backend/appsettings.Local.json
 docs/deploy-azure.md
 
 src/mobile/appsettings.json
+
+# Backend appsettings com credenciais reais (versionar só o *.example.json)
+src/backend/appsettings.json
+
+# Scripts de deploy com segredos preenchidos (não versionar)
+scripts/deploy-api-settings.ps1
+scripts/fix-mongo-password.ps1
+
+# Scripts e logs temporários de deploy
+scripts/*.txt
+src/mobile/.env
