@@ -119,8 +119,22 @@
   margin: 0;
 }
 
+.footerWrapper {
+  width: calc(100% + 96px);
+  margin-top: auto;
+  margin-left: -48px;
+  margin-right: -48px;
+  margin-bottom: calc(-1 * var(--space-3xl));
+}
+
 @media (max-width: 640px) {
   .sectionHeader {
     flex-wrap: wrap;
+  }
+
+  .footerWrapper {
+    width: calc(100% + 32px);
+    margin-left: -16px;
+    margin-right: -16px;
   }
 }

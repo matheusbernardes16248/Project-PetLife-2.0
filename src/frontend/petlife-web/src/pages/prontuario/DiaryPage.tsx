@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import ProntuarioLayout from "../../components/layout/ProntuarioLayout";
+import SiteFooter from "../../components/layout/SiteFooter";
 import { getPet } from "../../services/petService";
 import { fetchDiaryByPet, formatDiaryDate } from "../../services/diaryService";
 import type { Pet, PetDiaryEntry } from "../../types";
@@ -65,6 +66,7 @@ export default function DiaryPage() {
       activeTab="diario"
       petSummary={petSummary}
       petPhoto={petPhoto}
+      fullWidth
     >
       <div className={styles.sectionHeader}>
         <h2 className={styles.sectionTitle}>Diário do Pet</h2>
@@ -104,6 +106,10 @@ export default function DiaryPage() {
           ))}
         </div>
       )}
+
+      <div className={styles.footerWrapper}>
+        <SiteFooter showBrand={false} />
+      </div>
     </ProntuarioLayout>
   );
 }
